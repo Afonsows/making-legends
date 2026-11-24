@@ -2,7 +2,7 @@ import React from 'react';
 import { useUserStore } from '../../state/useUserStore';
 import { useTodayXp } from '../../state/challengeSelectors';
 import { addDaysToDateString, formatDateBR, getTodayString, parseDate } from '../../core/dateUtils';
-import { Menu, MenuItem, Ring } from '../ui/kit';
+import { Menu, MenuItem, Ring, SystemWindow } from '../ui/kit';
 import { Check, Flame, Shield } from 'lucide-react';
 import { DailyXpProgress } from '../../core/dayLog';
 import { UserProfile } from '../../core/types';
@@ -30,7 +30,7 @@ const DayGoal: React.FC<{ xp: DailyXpProgress }> = ({ xp }) => {
       </Ring>
       <div className="min-w-0 flex-1">
         <div className="t-label">Meta de hoje</div>
-        <div className="t-num text-[26px] text-ink mt-2">
+        <div className={`t-num text-[26px] mt-2 ${done ? 'text-ok' : 'text-ink'}`}>
           {xp.currentXp}
           <span className="text-sm text-ink3 font-semibold"> / {xp.target50PctXp} XP</span>
         </div>
@@ -38,8 +38,8 @@ const DayGoal: React.FC<{ xp: DailyXpProgress }> = ({ xp }) => {
           {empty
             ? 'Sem hábitos para hoje. Comece um desafio para definir a meta.'
             : done
-            ? 'Dia garantido na sequência. O que vier a mais é bônus.'
-            : `Faltam ${xp.remainingXpToUnlock} XP (metade do previsto) para o dia contar na sequência.`}
+            ? 'Missão diária concluída. O que vier a mais é bônus.'
+            : `Faltam ${xp.remainingXpToUnlock} XP para concluir a missão diária.`}
         </p>
       </div>
     </div>
@@ -70,13 +70,13 @@ const WeekStrip: React.FC<{ profile: UserProfile; todayDone: boolean }> = ({ pro
             <span
               className={`w-8 h-8 rounded-full flex items-center justify-center border ${
                 done
-                  ? 'bg-ink border-ink text-bg'
+                  ? 'bg-accent/20 border-accent text-accent shadow-[0_0_10px_-2px_rgb(var(--accent)/calc(0.9*var(--glow)))]'
                   : isShielded
-                  ? 'border-ok/50 text-ok'
+                  ? 'border-arcane/60 text-arcane'
                   : isToday
                   ? 'border-accent text-ink'
                   : missed
-                  ? 'border-line text-ink3'
+                  ? 'border-danger/40 text-danger/70'
                   : 'border-transparent bg-surface2 text-ink3'
               }`}
             >
@@ -104,7 +104,7 @@ export const DailyCheckInCard: React.FC<{ menuItems?: MenuItem[] }> = ({ menuIte
   const xp = useTodayXp();
 
   return (
-    <section className="card p-5 space-y-5">
+    <SystemWindow tone={xp.isUnlocked ? 'green' : 'blue'} title="Missão diária" bodyClassName="p-5 pt-4 space-y-5">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <DayGoal xp={xp} />
@@ -115,28 +115,38 @@ export const DailyCheckInCard: React.FC<{ menuItems?: MenuItem[] }> = ({ menuIte
           </div>
         )}
       </div>
-      <div className="border-t border-line pt-4">
+      <div className="border-t border-accent/15 pt-4">
         <WeekStrip profile={profile} todayDone={xp.isUnlocked} />
       </div>
+      {!xp.isUnlocked && xp.totalTargetXp > 0 && (
+        <p
+          className={`text-[12px] leading-snug -mt-1 ${
+            profile.isHardModeEnabled || profile.weeklyShieldsRemaining <= 0 ? 'text-danger' : 'text-warn'
+          }`}
+        >
+          <span className="font-bold tracking-wider uppercase">Aviso:</span> se a missão diária não for concluída até o fim do dia,
+          {profile.isHardModeEnabled || profile.weeklyShieldsRemaining <= 0 ? ' a sequência será zerada.' : ' um escudo será usado para proteger a sequência.'}
+        </p>
+      )}
       <div className="flex items-center justify-between gap-3 text-[13px] -mt-1">
         <span className="inline-flex items-center gap-1.5 text-ink2 tabular">
-          <Flame className={`w-3.5 h-3.5 ${profile.currentStreak > 0 ? 'text-accent' : 'text-ink3'}`} />
+          <Flame className={`w-3.5 h-3.5 ${profile.currentStreak > 0 ? 'text-gold' : 'text-ink3'}`} />
           Sequência de {profile.currentStreak} {profile.currentStreak === 1 ? 'dia' : 'dias'}
         </span>
         {profile.isHardModeEnabled ? (
-          <span className="text-accent font-semibold">Modo Elite: sem escudo</span>
+          <span className="text-danger font-semibold">Modo Elite: sem escudo</span>
         ) : (
           <span
             className={`shrink-0 inline-flex items-center gap-1.5 tabular ${
               profile.weeklyShieldsRemaining > 0 ? 'text-ink2' : 'text-ink3'
             }`}
-            title="Escudo de Chakra: protege a sequência de 1 falta na semana"
+            title="Escudo de Tenacidade: protege a sequência de 1 falta na semana"
           >
-            <Shield className={`w-3.5 h-3.5 ${profile.weeklyShieldsRemaining > 0 ? 'text-ok' : ''}`} />
+            <Shield className={`w-3.5 h-3.5 ${profile.weeklyShieldsRemaining > 0 ? 'text-arcane' : ''}`} />
             {profile.weeklyShieldsRemaining}/{profile.weeklyShieldsMax}
           </span>
         )}
       </div>
-    </section>
+    </SystemWindow>
   );
 };

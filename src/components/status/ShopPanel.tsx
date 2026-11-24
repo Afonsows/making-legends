@@ -9,11 +9,11 @@ import { CheckCircle2, ShoppingBag } from 'lucide-react';
 const BUFF_TEXT: Record<string, (v: number) => string> = {
   xp_boost_all: (v) => `+${v}% XP em todas as missões`,
   xp_boost_pillar: (v) => `+${v}% XP no pilar`,
-  extra_shield: (v) => `+${v} Escudo de Chakra por semana`,
-  damage_boost: (v) => `+${v}% de dano na Arena`,
+  extra_shield: (v) => `+${v} Escudo de Tenacidade por semana`,
+  damage_boost: (v) => `+${v}% de dano nos chefes`,
 };
 
-/** Mercado da vila: dá uso real ao Ryō conquistado. */
+/** Loja do Sistema: dá uso real ao Ouro conquistado. */
 export const ShopPanel: React.FC = () => {
   const { profile, buyItem, buySoldierPill, buyShieldScroll } = useUserStore();
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
@@ -35,20 +35,20 @@ export const ShopPanel: React.FC = () => {
     {
       id: 'pill',
       icon: '💊',
-      kanji: '兵',
-      name: 'Pílula de Soldado',
+      kanji: 'P',
+      name: 'Poção de Foco',
       desc: `+${SOLDIER_PILL_XP_BONUS_PCT}% de XP em tudo que você concluir hoje. Ideal para dias de treino pesado.`,
       price: SOLDIER_PILL_PRICE,
       disabled: pillActive,
       status: pillActive ? 'Ativa hoje' : 'Vale até 23:59',
-      onBuy: () => handle(buySoldierPill(), 'Pílula de Soldado ativada! Seu XP está ampliado até o fim do dia.'),
+      onBuy: () => handle(buySoldierPill(), 'Poção de Foco ativada! Seu XP está ampliado até o fim do dia.'),
     },
     {
       id: 'shield',
       icon: '📜',
-      kanji: '護',
-      name: 'Pergaminho de Proteção',
-      desc: 'Reforça o Escudo de Chakra: +1 falta protegida nesta semana para a sua sequência.',
+      kanji: 'E',
+      name: 'Selo de Proteção',
+      desc: 'Reforça o Escudo de Tenacidade: +1 falta protegida nesta semana para a sua sequência.',
       price: SHIELD_SCROLL_PRICE,
       disabled: shieldBought || profile.isHardModeEnabled,
       status: profile.isHardModeEnabled ? 'Indisponível no Modo Elite' : shieldBought ? 'Já usado nesta semana' : '1 por semana',
@@ -59,14 +59,14 @@ export const ShopPanel: React.FC = () => {
   return (
     <div className="space-y-4 animate-in fade-in">
       <div className="pergaminho-bg rounded-2xl border border-shinobi-orange/40 p-5 relative overflow-hidden">
-        <div className="absolute -top-6 right-2 font-kanji text-[110px] leading-none text-white/[0.04] select-none pointer-events-none">店</div>
+        <div className="absolute -top-6 right-2 font-kanji text-[110px] leading-none text-white/[0.04] select-none pointer-events-none"></div>
         <div className="flex items-center justify-between gap-3 relative">
           <div>
             <h2 className="font-cinzel text-lg sm:text-xl text-slate-100 flex items-center gap-2">
               <ShoppingBag className="w-5 h-5 text-shinobi-orange" />
-              Mercado da Vila
+              Loja do Sistema
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">Troque o Ryō das suas missões por vantagens reais.</p>
+            <p className="text-xs text-slate-400 mt-0.5">Troque o Ouro das suas missões por vantagens reais.</p>
           </div>
           <div className="text-right shrink-0">
             <div className="text-[10px] font-mono text-slate-400 uppercase">Sua bolsa</div>
@@ -140,7 +140,7 @@ export const ShopPanel: React.FC = () => {
                   <div className="min-w-0">
                     <div className="font-bold text-sm text-slate-100">{item.name}</div>
                     <div className="text-[10px] font-mono text-shinobi-orange uppercase">
-                      {item.type === 'gear' ? 'Equipamento' : item.type === 'relic' ? 'Relíquia' : item.type === 'scroll' ? 'Pergaminho' : 'Elixir'} •{' '}
+                      {item.type === 'gear' ? 'Equipamento' : item.type === 'relic' ? 'Relíquia' : item.type === 'scroll' ? 'Grimório' : 'Elixir'} •{' '}
                       {item.rarity}
                     </div>
                     <p className="text-[11px] text-slate-400 leading-snug mt-1">{item.description}</p>

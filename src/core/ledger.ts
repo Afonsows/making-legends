@@ -7,9 +7,9 @@ import { addDaysToDateString } from './dateUtils';
 /**
  * LIVRO-RAZÃO DE RECOMPENSAS
  * ─────────────────────────────────────────────────────────────
- * Toda variação de XP e Ryō é um lançamento com chave única
+ * Toda variação de XP e Ouro é um lançamento com chave única
  * (`mission:<id>:<data>`, `checkin:<data>`, `shop:pill:<data>`...).
- * XP total, XP por pilar, nível, patente e Ryō NUNCA são somados
+ * XP total, XP por pilar, nível, rank e Ouro NUNCA são somados
  * "na mão": são sempre recalculados a partir dos lançamentos.
  *
  * Isso torna impossível o saldo "desandar":
@@ -52,12 +52,12 @@ export interface DerivedTotals {
   ryo: number;
 }
 
-/** Soma do Ryō de promoção de todos os níveis já alcançados. */
+/** Soma do Ouro de promoção de todos os níveis já alcançados. */
 export function getLevelUpRyoTotal(level: number): number {
   return getLevelUpRyoBetween(1, level);
 }
 
-/** Recalcula XP, pilares, nível, patente e Ryō a partir do livro-razão. */
+/** Recalcula XP, pilares, nível, rank e Ouro a partir do livro-razão. */
 export function deriveTotals(grants: Ledger): DerivedTotals {
   let xp = 0;
   let ryo = 0;

@@ -61,7 +61,7 @@ export function dateRange(from: string, to: string): string[] {
   return out;
 }
 
-/** Chave da semana (segunda-feira daquela semana), usada para os Escudos de Chakra. */
+/** Chave da semana (segunda-feira daquela semana), usada para os Escudos de Tenacidade. */
 export function getWeekKey(dateStr: string): string {
   const d = parseDate(dateStr);
   const dow = d.getDay(); // 0 = domingo

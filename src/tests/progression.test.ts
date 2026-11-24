@@ -61,7 +61,7 @@ const shield = { isEliteMode: false, equippedItems: [], extraShieldWeeks: [] };
 const profile = (extra: Partial<UserProfile> = {}): UserProfile =>
   ({
     id: 'user-1',
-    name: 'Shinobi',
+    name: 'Caçador',
     gender: 'male',
     avatarConfig: { silhouette: 'shadow', outfit: 'tunic_dark', headband: 'iron_slate', auraColor: 'chakra' },
     notificationSettings: { morningTime: '07:30', eveningTime: '21:00', enabled: false, soundEnabled: true },
@@ -99,14 +99,14 @@ const snapshot = (p: UserProfile, missions: Mission[] = []): SyncSnapshot => ({ 
 
 // ─────────────────────────────────────────────────────────────
 
-describe('livro-razão: XP e Ryō sempre derivados', () => {
+describe('livro-razão: XP e Ouro sempre derivados', () => {
   it('conceder e estornar devolve exatamente o estado anterior', () => {
     let ledger = addGrant(emptyLedger(), grant('mission:a:2026-11-10', 140, 130, '2026-11-10T09:00:00.000Z'));
     const before = deriveTotals(ledger.grants);
     ledger = addGrant(ledger, grant('mission:b:2026-11-10', 5000, 400, '2026-11-10T10:00:00.000Z'));
     expect(deriveTotals(ledger.grants).level).toBeGreaterThan(before.level);
     ledger = removeGrant(ledger, 'mission:b:2026-11-10', '2026-11-10T11:00:00.000Z');
-    // Inclui o Ryō de promoção dos níveis perdidos — nada "sobra"
+    // Inclui o Ouro de promoção dos níveis perdidos — nada "sobra"
     expect(deriveTotals(ledger.grants)).toEqual(before);
   });
 

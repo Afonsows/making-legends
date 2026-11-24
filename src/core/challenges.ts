@@ -2,13 +2,13 @@ import { ChallengeState, HabitLink, Mission, ProtocolChallengeCycle, UserChallen
 import { addDaysToDateString, daysBetween, getTodayString, isValidDateString, localDateFromIso } from './dateUtils';
 import { boardDayProgress, isBoard } from './board';
 import { getCycleGraceBefore, isUserEndedCycle } from './cycle';
-import { shinobiTheme } from '../theme/shinobi.theme';
+import { systemTheme } from '../theme/system.theme';
 
 /**
  * DESAFIOS — MODELO ÚNICO
  * ─────────────────────────────────────────────────────────────
  * Um desafio guarda só a DEFINIÇÃO (título, início, duração, regras) e as
- * DECISÕES do shinobi (encerrar). Tudo o mais é calculado aqui, a partir
+ * DECISÕES do caçador (encerrar). Tudo o mais é calculado aqui, a partir
  * das marcações: dia atual, dias cumpridos, faltas, adesão e o estado.
  *
  *  - Hábitos são missões. Cada missão aponta para o seu desafio por um
@@ -44,7 +44,7 @@ export function challengeEndDate(c: Pick<UserChallenge, 'startDate' | 'targetDay
   return addDaysToDateString(c.startDate, Math.max(1, Math.round(c.targetDays || 1)) - 1);
 }
 
-/** Último dia que conta: o fim previsto ou o dia em que o shinobi encerrou. */
+/** Último dia que conta: o fim previsto ou o dia em que o caçador encerrou. */
 export function lastCountedDate(c: Pick<UserChallenge, 'startDate' | 'targetDays' | 'closedOn'>): string {
   const end = challengeEndDate(c);
   return c.closedOn && c.closedOn < end ? c.closedOn : end;
@@ -357,7 +357,7 @@ export function getChallengeCompletionReward(targetDays: number): { xp: number; 
 // Conversão do formato antigo (idempotente)
 // ─────────────────────────────────────────────────────────────
 
-const RANK_E = shinobiTheme.missionRanks.E;
+const RANK_E = systemTheme.missionRanks.E;
 
 /** Ciclo do antigo "desafio principal" → desafio do modelo único. */
 export function cycleToChallenge(cycle: ProtocolChallengeCycle): UserChallenge {
@@ -380,7 +380,7 @@ export function cycleToChallenge(cycle: ProtocolChallengeCycle): UserChallenge {
     ...(cycle.graceBefore ? { graceBefore: cycle.graceBefore } : {}),
     ...(cycle.cycleNumber ? { cycleNumber: cycle.cycleNumber } : {}),
     // Encerramento pela antiga regra de faltas é derivado e deixa de valer;
-    // encerramento pelo próprio shinobi é decisão e é mantido.
+    // encerramento pelo próprio caçador é decisão e é mantido.
     ...(userEnded ? { closedAt: `${closedOn}T23:59:59.000Z`, closedOn, closeKind: 'abandoned' as const } : {}),
     ...(cycle.rewardXp !== undefined ? { rewardXp: cycle.rewardXp } : {}),
     ...(cycle.rewardRyo !== undefined ? { rewardRyo: cycle.rewardRyo } : {}),
@@ -492,7 +492,7 @@ export function normalizeChallengeData(input: {
     if (!byId.has(c.id)) byId.set(c.id, c);
   });
 
-  // Ciclo "atual": o mais recente, não encerrado pelo shinobi e ainda dentro do prazo
+  // Ciclo "atual": o mais recente, não encerrado pelo caçador e ainda dentro do prazo
   const current = cycles
     .map((c) => byId.get(c.id)!)
     .filter((c) => c && !c.closedAt && input.today <= challengeEndDate(c))

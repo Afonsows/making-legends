@@ -24,10 +24,10 @@ export const ACHIEVEMENT_GROUP_LABEL: Record<AchievementGroup, string> = {
   days: 'Dias cumpridos',
   challenges: 'Desafios',
   missions: 'Missões',
-  level: 'Patente',
-  pillars: 'Pilares',
+  level: 'Rank',
+  pillars: 'Atributos',
   measures: 'Antes e depois',
-  duel: 'Duelos',
+  duel: 'Masmorras',
 };
 
 export const ACHIEVEMENT_GROUP_ORDER: AchievementGroup[] = [
@@ -119,18 +119,20 @@ const DEFINITIONS: Definition[] = [
   ['missions_250', 'missions', 'Rotina', '250 missões concluídas', 'missionsCompleted', 250],
   ['missions_1000', 'missions', 'Mil vezes', '1.000 missões concluídas', 'missionsCompleted', 1000],
 
-  ['level_5', 'level', 'Genin', 'Chegar ao nível 5', 'level', 5],
-  ['level_12', 'level', 'Chunin', 'Chegar ao nível 12', 'level', 12],
-  ['level_22', 'level', 'Jonin', 'Chegar ao nível 22', 'level', 22],
+  ['level_5', 'level', 'Rank D', 'Chegar ao nível 5 (Rank D)', 'level', 5],
+  ['level_12', 'level', 'Rank C', 'Chegar ao nível 12 (Rank C)', 'level', 12],
+  ['level_22', 'level', 'Rank B', 'Chegar ao nível 22 (Rank B)', 'level', 22],
+  ['level_35', 'level', 'Rank A', 'Chegar ao nível 35 (Rank A)', 'level', 35],
+  ['level_50', 'level', 'Rank S', 'Chegar ao nível 50 (Rank S)', 'level', 50],
 
-  ['pillar_500', 'pillars', 'Especialista', '500 XP em um único pilar', 'topPillarXp', 500],
-  ['pillars_balanced', 'pillars', 'Equilíbrio', '100 XP em cada um dos cinco pilares', 'lowestPillarXp', 100],
+  ['pillar_500', 'pillars', 'Especialista', '500 XP em um único atributo', 'topPillarXp', 500],
+  ['pillars_balanced', 'pillars', 'Equilíbrio', '100 XP em cada um dos cinco atributos', 'lowestPillarXp', 100],
 
   ['measure_first', 'measures', 'Ponto de partida', 'Registrar a primeira medida', 'measuresTracked', 1],
   ['measure_improved', 'measures', 'Prova de que mudou', 'Melhorar uma medida em relação ao primeiro registro', 'measuresImproved', 1],
 
-  ['boss_1', 'duel', 'Primeira vitória', 'Derrotar um adversário', 'bossesDefeated', 1],
-  ['boss_10', 'duel', 'Dez quedas', 'Derrotar dez adversários', 'bossesDefeated', 10],
+  ['boss_1', 'duel', 'Primeira vitória', 'Derrotar um chefe de masmorra', 'bossesDefeated', 1],
+  ['boss_10', 'duel', 'Dez quedas', 'Derrotar dez chefes de masmorra', 'bossesDefeated', 10],
 ];
 
 export function evaluateAchievements(profile: UserProfile, challenges: UserChallenge[] = []): Achievement[] {

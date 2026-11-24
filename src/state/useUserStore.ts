@@ -12,6 +12,7 @@ import {
 } from '../core/types';
 import { PillarId, UserRankId } from '../theme/types';
 import { calculateXpGainWithBuffs } from '../core/xpEngine';
+import { classXpBonusPct, getHunterClass, skillEffectItems } from '../core/hunter';
 import { getDailyCheckInRyoBonus, calculateRyoGainWithBuffs } from '../core/ryoEngine';
 import {
   computeCurrentStreak,
@@ -83,7 +84,7 @@ export interface Toast {
 
 export const createDefaultProfile = (): UserProfile => ({
   id: 'local_shinobi',
-  name: 'Aspirante Shinobi',
+  name: 'Caçador',
   gender: 'male',
   ryo: 0,
   avatarConfig: {
@@ -91,7 +92,7 @@ export const createDefaultProfile = (): UserProfile => ({
     outfit: 'tunic_dark',
     headband: 'iron_slate',
     auraColor: 'chakra',
-    customEmoji: '🥷',
+    customEmoji: '🧍‍♂️',
   },
   level: 1,
   totalXp: 0,
@@ -155,7 +156,7 @@ export function migrateProfile(
 ): UserProfile {
   const base = createDefaultProfile();
   const today = getTodayString();
-  // Perfis anteriores ao livro-razão guardavam XP/Ryō como totais soltos
+  // Perfis anteriores ao livro-razão guardavam XP/Ouro como totais soltos
   const isLegacyLedger = Boolean(raw) && raw!.revoked === undefined;
   const p: UserProfile = { ...base, ...(raw || {}) } as UserProfile;
 
@@ -188,7 +189,7 @@ export function migrateProfile(
     // Os dias anteriores à migração já tiveram seus escudos avaliados
     if (!isValidDateString(p.shieldsThrough)) p.shieldsThrough = addDaysToDateString(p.lastActiveDate, -1);
   }
-  // XP, pilares, nível, patente e Ryō sempre saem do livro-razão
+  // XP, pilares, nível, rank e Ouro sempre saem do livro-razão
   Object.assign(p, deriveTotals(p.grants));
 
   if (!p.dayLog || typeof p.dayLog !== 'object' || Object.keys(p.dayLog).length === 0) {
@@ -244,7 +245,7 @@ interface UserStoreState {
 
   // Perfil
   updateProfile: (updates: Partial<UserProfile>) => void;
-  /** Marca que o shinobi alterou algo neste aparelho (usado para decidir preferências na sincronização). */
+  /** Marca que o caçador alterou algo neste aparelho (usado para decidir preferências na sincronização). */
   touch: () => void;
   /** Zera toda a progressão, preservando a identidade e as preferências do cadastro. */
   resetProgress: () => void;
@@ -317,13 +318,17 @@ export const useUserStore = create<UserStoreState>()(
 
       const shieldContext = (profile: UserProfile): ShieldContext => ({
         isEliteMode: profile.isHardModeEnabled,
-        equippedItems: profile.equippedItems.map((id) => allGameItems[id]).filter(Boolean),
+        equippedItems: [
+          ...profile.equippedItems.map((id) => allGameItems[id]).filter(Boolean),
+          // Habilidades do caçador (ex.: Vontade Inabalável = +1 escudo)
+          ...skillEffectItems(profile.level),
+        ],
         extraShieldWeeks: profile.extraShieldWeeks,
       });
 
       /**
        * Grava o livro-razão e recalcula TODOS os totais (XP, pilares, nível,
-       * patente, Ryō). É o único lugar onde esses números mudam.
+       * rank, Ouro). É o único lugar onde esses números mudam.
        */
       const commitLedger = (ledger: LedgerState) => {
         const before = get().profile;
@@ -344,7 +349,7 @@ export const useUserStore = create<UserStoreState>()(
         }
       };
 
-      /** Lança uma despesa de Ryō (compra). A chave garante que nunca é cobrada duas vezes. */
+      /** Lança uma despesa de Ouro (compra). A chave garante que nunca é cobrada duas vezes. */
       const spend = (key: string, label: string, price: number) => {
         commitLedger(
           addGrant(ledgerOf(get().profile), { key, date: getTodayString(), label, xp: 0, ryo: -Math.abs(price), createdAt: stamp() })
@@ -502,7 +507,7 @@ export const useUserStore = create<UserStoreState>()(
             soundFx.playShield();
             get().pushToast({
               kind: 'shield',
-              title: 'Escudo de Chakra ativado!',
+              title: '[Tenacidade] ativada',
               message:
                 event.dates.length === 1
                   ? 'Uma falta foi absorvida e sua sequência foi preservada.'
@@ -524,7 +529,7 @@ export const useUserStore = create<UserStoreState>()(
           const stipend = getDailyCheckInRyoBonus(after.currentStreak, after.level);
           get().grantReward({
             key: stipendKey,
-            label: 'Sequência de perseverança — estipêndio da vila',
+            label: 'Sequência de perseverança — bônus diário do Sistema',
             baseXp: 0,
             baseRyo: stipend,
             applyRyoBuffs: false,
@@ -533,24 +538,24 @@ export const useUserStore = create<UserStoreState>()(
             soundFx.playDayComplete();
             triggerDayCompleteConfetti();
             get().pushToast({
-              kind: 'success',
-              title: 'Sequência de Perseverança Garantida! 🔥',
-              message: `Você atingiu 50% do XP diário e ganhou +1 dia na sequência. +${stipend} Ryō de estipêndio; sequência atual: ${after.currentStreak} ${after.currentStreak === 1 ? 'dia' : 'dias'}.`,
+              kind: 'reward',
+              title: 'Missão diária concluída',
+              message: `Recompensa: +${stipend} Ouro e +1 dia na sequência (agora ${after.currentStreak} ${after.currentStreak === 1 ? 'dia' : 'dias'}).`,
             });
           }
         } else if (record && !record.completed && hasStipend) {
           get().revokeReward(stipendKey);
         }
 
-        // ── Novos pergaminhos ──
+        // ── Novos registros de sabedoria ──
         const newCards = unlockedCards.filter((id) => !before.unlockedCards.includes(id));
         if (newCards.length > 0 && before.unlockedCards.length > 0 && !options?.silent) {
           const card = teachingCards.find((c) => c.id === newCards[newCards.length - 1]);
           if (card) {
             get().pushToast({
               kind: 'card',
-              title: 'Novo Pergaminho de Ensinamento!',
-              message: `"${card.title}" foi desbloqueado na aba Pergaminhos.`,
+              title: 'Novo registro de sabedoria',
+              message: `"${card.title}" foi liberado na aba Sabedoria.`,
             });
           }
         }
@@ -650,7 +655,7 @@ export const useUserStore = create<UserStoreState>()(
           }),
 
         setProfileName: (name) =>
-          set((state) => ({ profile: touch({ ...state.profile, name: name.trim() || 'Aspirante Shinobi' }) })),
+          set((state) => ({ profile: touch({ ...state.profile, name: name.trim() || 'Caçador' }) })),
 
         updateAvatar: (config) =>
           set((state) => ({
@@ -671,13 +676,13 @@ export const useUserStore = create<UserStoreState>()(
           set((state) => ({
             profile: touch({
               ...state.profile,
-              name: name.trim() || 'Aspirante Shinobi',
+              name: name.trim() || 'Caçador',
               gender,
               email: email || state.profile.email,
               whatsapp: whatsapp || state.profile.whatsapp,
               avatarConfig: {
                 ...state.profile.avatarConfig,
-                customEmoji: gender === 'female' ? '🥷‍♀️' : '🥷',
+                customEmoji: gender === 'female' ? '🧍‍♀️' : '🧍‍♂️',
               },
               hasCompletedOnboarding: true,
               lastActiveDate: getTodayString(),
@@ -698,14 +703,19 @@ export const useUserStore = create<UserStoreState>()(
           const { profile } = get();
           if (profile.grants?.[params.key]) return null;
           const equipped = get().getEquippedItems();
+          // Relíquias + habilidades liberadas pelo rank (bônus de XP e de dano)
+          const withSkills = [...equipped, ...skillEffectItems(profile.level)];
+          const hunterClass = getHunterClass(profile.level, profile.pillarXp);
           const pillarId = params.pillarId;
 
           const finalXp =
             params.applyXpBuffs === false || !pillarId
               ? Math.max(0, Math.round(params.baseXp))
-              : calculateXpGainWithBuffs(params.baseXp, pillarId, equipped, {
+              : calculateXpGainWithBuffs(params.baseXp, pillarId, withSkills, {
                   isEliteMode: get().isEliteActive(),
                   soldierPillActive: get().isSoldierPillActive(),
+                  classBonusPct: classXpBonusPct(hunterClass, pillarId),
+                  className: hunterClass.name,
                 }).finalXp;
 
           const finalRyo =
@@ -715,7 +725,7 @@ export const useUserStore = create<UserStoreState>()(
 
           const damage =
             params.dealDamage && finalXp > 0 && pillarId
-              ? useDuelStore.getState().strike(finalXp, pillarId, equipped)
+              ? useDuelStore.getState().strike(finalXp, pillarId, withSkills)
               : undefined;
 
           const grant: RewardGrant = {
@@ -796,7 +806,7 @@ export const useUserStore = create<UserStoreState>()(
           if (!item || !item.shopPrice) return { success: false, reason: 'Item indisponível na loja.' };
           if (profile.inventory.includes(itemId)) return { success: false, reason: 'Você já possui este item.' };
           if (profile.ryo < item.shopPrice) {
-            return { success: false, reason: `Faltam ${item.shopPrice - profile.ryo} Ryō para comprar.` };
+            return { success: false, reason: `Faltam ${item.shopPrice - profile.ryo} Ouro para comprar.` };
           }
           spend(`shop:item:${itemId}`, `Compra: ${item.name}`, item.shopPrice);
           set((state) => ({
@@ -810,11 +820,11 @@ export const useUserStore = create<UserStoreState>()(
         buySoldierPill: () => {
           const { profile } = get();
           const today = getTodayString();
-          if (profile.soldierPillDates.includes(today)) return { success: false, reason: 'A Pílula de Soldado já está ativa hoje.' };
+          if (profile.soldierPillDates.includes(today)) return { success: false, reason: 'A Poção de Foco já está ativa hoje.' };
           if (profile.ryo < SOLDIER_PILL_PRICE) {
-            return { success: false, reason: `Faltam ${SOLDIER_PILL_PRICE - profile.ryo} Ryō.` };
+            return { success: false, reason: `Faltam ${SOLDIER_PILL_PRICE - profile.ryo} Ouro.` };
           }
-          spend(`shop:pill:${today}`, 'Compra: Pílula de Soldado', SOLDIER_PILL_PRICE);
+          spend(`shop:pill:${today}`, 'Compra: Poção de Foco', SOLDIER_PILL_PRICE);
           set((state) => ({
             profile: touch({ ...state.profile, soldierPillDates: [...state.profile.soldierPillDates, today] }),
           }));
@@ -825,12 +835,12 @@ export const useUserStore = create<UserStoreState>()(
         buyShieldScroll: () => {
           const { profile } = get();
           const week = getWeekKey(getTodayString());
-          if (profile.isHardModeEnabled) return { success: false, reason: 'No Modo Elite não há Escudos de Chakra.' };
+          if (profile.isHardModeEnabled) return { success: false, reason: 'No Modo Elite não há Escudos de Tenacidade.' };
           if (profile.extraShieldWeeks.includes(week)) return { success: false, reason: 'Você já reforçou o escudo nesta semana.' };
           if (profile.ryo < SHIELD_SCROLL_PRICE) {
-            return { success: false, reason: `Faltam ${SHIELD_SCROLL_PRICE - profile.ryo} Ryō.` };
+            return { success: false, reason: `Faltam ${SHIELD_SCROLL_PRICE - profile.ryo} Ouro.` };
           }
-          spend(`shop:shield:${week}`, 'Compra: Pergaminho de Proteção', SHIELD_SCROLL_PRICE);
+          spend(`shop:shield:${week}`, 'Compra: Selo de Proteção', SHIELD_SCROLL_PRICE);
           set((state) => ({
             profile: touch({ ...state.profile, extraShieldWeeks: [...state.profile.extraShieldWeeks.slice(-12), week] }),
           }));

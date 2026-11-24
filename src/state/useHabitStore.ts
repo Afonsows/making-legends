@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { Mission, MissionLogEntry, TimeOfDay } from '../core/types';
 import { PillarId, MissionRank } from '../theme/types';
-import { shinobiTheme } from '../theme/shinobi.theme';
+import { systemTheme } from '../theme/system.theme';
 import { addDaysToDateString, getTodayString, isValidDateString } from '../core/dateUtils';
 import { habitActiveOn, makeChallengeContext } from '../core/challenges';
 import { useChallengeStore } from './useChallengeStore';
@@ -14,7 +14,7 @@ import { triggerMissionConfetti } from '../utils/confetti';
 export { getDefaultRyoReward, calculateRyoGainWithBuffs };
 
 export function getRankRewards(rank: MissionRank): { xp: number; ryo: number } {
-  const info = shinobiTheme.missionRanks[rank] || shinobiTheme.missionRanks.D;
+  const info = systemTheme.missionRanks[rank] || systemTheme.missionRanks.D;
   return { xp: info.xpReward, ryo: info.ryoReward || getDefaultRyoReward(rank) };
 }
 
@@ -44,10 +44,10 @@ const mk = (
 
 export const initialMissions: Mission[] = [
   mk('mis_01', 'Despertar Sem Telas & Hidratação', 'Beber 500ml de água e passar 15 minutos sem redes sociais após acordar.', 'chakra', 'E', 'morning', 1),
-  mk('mis_02', 'Treinamento de Taijutsu (Corpo)', '30 a 45 minutos de treino de força, corrida ou calistenia com postura correta.', 'taijutsu', 'C', 'morning', 2),
-  mk('mis_03', 'Estudo dos Pergaminhos (Ninjutsu)', 'Ler 10 a 20 páginas de um livro de não-ficção ou estudo técnico com anotações.', 'ninjutsu', 'D', 'afternoon', 3),
-  mk('mis_04', 'Sessão de Foco Profundo (Genjutsu)', '45 minutos de trabalho focado com celular em outro cômodo e zero abas inúteis.', 'genjutsu', 'B', 'afternoon', 4),
-  mk('mis_05', 'Ato de Coragem (Espírito)', 'Resolver a tarefa mais desconfortável da lista sem procrastinar.', 'espirito', 'D', 'evening', 5),
+  mk('mis_02', 'Treinamento de Força (Corpo)', '30 a 45 minutos de treino de força, corrida ou calistenia com postura correta.', 'taijutsu', 'C', 'morning', 2),
+  mk('mis_03', 'Estudo diário (Inteligência)', 'Ler 10 a 20 páginas de um livro de não-ficção ou estudo técnico com anotações.', 'ninjutsu', 'D', 'afternoon', 3),
+  mk('mis_04', 'Sessão de Foco Profundo (Percepção)', '45 minutos de trabalho focado com celular em outro cômodo e zero abas inúteis.', 'genjutsu', 'B', 'afternoon', 4),
+  mk('mis_05', 'Ato de Coragem (Vitalidade)', 'Resolver a tarefa mais desconfortável da lista sem procrastinar.', 'espirito', 'D', 'evening', 5),
   mk('mis_06', 'Desligamento Noturno & Preparação', 'Ajustar as missões de amanhã e desligar aparelhos 30 minutos antes do descanso.', 'chakra', 'E', 'evening', 6),
 ];
 
@@ -120,7 +120,7 @@ interface HabitStoreState {
   updateMission: (id: string, updates: Partial<Mission>) => void;
   deleteMission: (id: string) => void;
   resetDailyMissionsIfNewDay: () => void;
-  /** Troca a lista de missões por decisão do shinobi (onboarding, novo desafio). */
+  /** Troca a lista de missões por decisão do caçador (onboarding, novo desafio). */
   setCustomMissionList: (missions: Mission[]) => void;
   /** Recebe a lista já mesclada pela sincronização (não gera lápides). */
   replaceMissions: (missions: Mission[]) => void;
@@ -481,10 +481,10 @@ export const useHabitStore = create<HabitStoreState>()(
 
         /**
          * Verificação de integridade NÃO destrutiva: normaliza missões e recalcula
-         * nível, patente, sequência e inventário a partir dos dados existentes.
+         * nível, rank, sequência e inventário a partir dos dados existentes.
          */
         recalibrateFromMissions: () => {
-          // XP, nível e Ryō são derivados do livro-razão: basta reconciliar.
+          // XP, nível e Ouro são derivados do livro-razão: basta reconciliar.
           get().resetDailyMissionsIfNewDay();
           const userStore = useUserStore.getState();
           userStore.syncInventory();

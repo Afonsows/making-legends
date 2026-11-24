@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { ThemeConfig, PillarId, UserRankId, MissionRank } from './types';
-import { shinobiTheme } from './shinobi.theme';
+import { systemTheme } from './system.theme';
 import { getRankIdFromLevel } from '../core/xpEngine';
 import { challengePhase } from '../core/challenges';
 
@@ -16,7 +16,7 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [theme, setTheme] = useState<ThemeConfig>(shinobiTheme);
+  const [theme, setTheme] = useState<ThemeConfig>(systemTheme);
 
   const getPillar = (id: PillarId) => {
     return theme.pillars[id] || theme.pillars.taijutsu;

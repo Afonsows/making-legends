@@ -13,8 +13,8 @@ interface BottomNavProps {
 const NAV_ITEMS: { id: TabType; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { id: 'missions', label: 'Hoje', icon: ListChecks },
   { id: 'challenges', label: 'Desafios', icon: Target },
-  { id: 'status', label: 'Perfil', icon: User },
-  { id: 'tools', label: 'Dojo', icon: Swords },
+  { id: 'status', label: 'Status', icon: User },
+  { id: 'tools', label: 'Arsenal', icon: Swords },
   { id: 'cards', label: 'Sabedoria', icon: BookOpen },
 ];
 
@@ -32,10 +32,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onSelectTab, pe
             onClick={() => onSelectTab(item.id)}
             aria-current={isActive ? 'page' : undefined}
             className={`relative flex flex-col items-center justify-center gap-1 touch-manipulation transition-colors ${
-              isActive ? 'text-ink' : 'text-ink3 hover:text-ink2'
+              isActive ? 'text-accent' : 'text-ink3 hover:text-ink2'
             }`}
           >
-            {isActive && <span className="absolute top-0 w-8 h-0.5 rounded-full bg-accent" aria-hidden="true" />}
+            {isActive && <span className="absolute top-0 w-10 h-0.5 rounded-full bg-accent shadow-[0_0_10px_rgb(var(--accent)/calc(1*var(--glow)))]" aria-hidden="true" />}
             <span className="relative">
               <Icon className="w-[22px] h-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
               {item.id === 'missions' && pendingMissionsCount > 0 && (

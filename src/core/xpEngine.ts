@@ -82,10 +82,19 @@ export const SOLDIER_PILL_XP_BONUS_PCT = 25;
 export interface XpBuffContext {
   isEliteMode?: boolean;
   soldierPillActive?: boolean;
+  /** Bônus da classe do caçador para este atributo (em %). */
+  classBonusPct?: number;
+  className?: string;
+  /** Liga o bônus de atividade física (Força). Padrão: ligado. */
+  physicalBonus?: boolean;
 }
 
+/** Atividade física (Força) rende +50% de XP — é o que mais faz o caçador subir. */
+export const PHYSICAL_XP_BONUS_PCT = 50;
+export const PHYSICAL_PILLAR: PillarId = 'taijutsu';
+
 /**
- * Aplica relíquias equipadas, Modo Elite e Pílula de Soldado ao ganho de XP.
+ * Aplica relíquias equipadas, Modo Elite e Poção de Foco ao ganho de XP.
  * Os bônus são somados (aditivos), nunca multiplicados entre si.
  */
 export function calculateXpGainWithBuffs(
@@ -112,7 +121,15 @@ export function calculateXpGainWithBuffs(
   }
   if (context.soldierPillActive) {
     bonusPct += SOLDIER_PILL_XP_BONUS_PCT;
-    appliedBuffs.push(`Pílula de Soldado (+${SOLDIER_PILL_XP_BONUS_PCT}%)`);
+    appliedBuffs.push(`Poção de Foco (+${SOLDIER_PILL_XP_BONUS_PCT}%)`);
+  }
+  if (context.physicalBonus !== false && pillarId === PHYSICAL_PILLAR) {
+    bonusPct += PHYSICAL_XP_BONUS_PCT;
+    appliedBuffs.push(`Corpo em Movimento (+${PHYSICAL_XP_BONUS_PCT}%)`);
+  }
+  if (context.classBonusPct) {
+    bonusPct += context.classBonusPct;
+    appliedBuffs.push(`Classe ${context.className || ''} (+${context.classBonusPct}%)`);
   }
 
   const finalXp = Math.max(0, Math.round(baseXp * (1 + bonusPct / 100)));

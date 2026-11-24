@@ -1,7 +1,7 @@
 # 🗺️ ROADMAP DO PROJETO — MAKING LEGENDS
 > **Versão:** 1.0.0  
 > **Status Geral:** 🟢 Versão Completa e Forjada  
-> **Tema:** Shinobi Gamified RPG (Original Lore)  
+> **Tema:** O Sistema — RPG de caçador (ranks E→S→Nacional), inspirado em Solo Leveling  
 > **Protocolo Central:** 66 Dias de Formação de Hábitos (UCL / Phillippa Lally)
 
 Este documento atua como o registro mestre de estado, marcos de desenvolvimento e especificações funcionais do **Making Legends**.

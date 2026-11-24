@@ -5,6 +5,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { calculateDailyXpProgress } from '../../core/streakEngine';
 import { AppTab } from '../../state/useUIStore';
 import { Flame, Settings2 } from 'lucide-react';
+import { RankBadge, avatarOf } from '../ui/kit';
 
 interface NavbarProps {
   activeTab: AppTab;
@@ -16,14 +17,14 @@ interface NavbarProps {
 const TITLES: Record<AppTab, string> = {
   missions: 'Hoje',
   challenges: 'Desafios',
-  status: 'Perfil',
-  tools: 'Dojo',
+  status: 'Status',
+  tools: 'Arsenal',
   cards: 'Sabedoria',
 };
 
 /**
  * Cabeçalho enxuto: título da tela à esquerda; sequência, ajustes e avatar à direita.
- * Ryō, escudo, nuvem, som e lembretes saíram daqui — vivem no Perfil e nos Ajustes.
+ * Ouro, escudo, nuvem, som e lembretes saíram daqui — vivem no Perfil e nos Ajustes.
  */
 export const Navbar: React.FC<NavbarProps> = ({ activeTab, onOpenStatus, onOpenSettings, isCloudSynced }) => {
   const profile = useUserStore((s) => s.profile);
@@ -32,16 +33,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onOpenStatus, onOpenS
 
   const rankInfo = getRankByLevel(profile.level);
   const todayDone = calculateDailyXpProgress(missions).isUnlocked;
-  const avatar =
-    profile.avatarConfig.customEmoji ||
-    (profile.gender === 'female' ? '🥷‍♀️' : rankInfo.badge === '🌱' ? '🥷' : rankInfo.badge);
+  const avatar = avatarOf(profile);
 
   const eyebrow: Record<AppTab, string> = {
     missions: new Date()
       .toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })
       .replace(/\./g, ''),
-    challenges: 'Jornadas',
-    status: `Nível ${profile.level}`,
+    challenges: 'Portões abertos',
+    status: `Nível ${profile.level} · ${rankInfo.reading}`,
     tools: 'Ferramentas',
     cards: 'Ensinamentos',
   };
@@ -59,9 +58,13 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onOpenStatus, onOpenS
             className="chip !h-9 !px-3 mr-1"
             title={`Sequência: ${profile.currentStreak} dias seguidos (recorde: ${profile.bestStreak})`}
           >
-            <Flame className={`w-4 h-4 ${todayDone ? 'text-accent' : 'text-ink3'}`} />
+            <Flame className={`w-4 h-4 ${todayDone ? 'text-gold' : 'text-ink3'}`} />
             <span className="text-sm font-bold text-ink tabular">{profile.currentStreak}</span>
           </div>
+
+          <span className="mr-1" title={rankInfo.name}>
+            <RankBadge letter={rankInfo.badge} color={rankInfo.titleColor} />
+          </span>
 
           <button type="button" className="icon-btn" onClick={onOpenSettings} aria-label="Ajustes">
             <Settings2 className="w-5 h-5" />
@@ -71,7 +74,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onOpenStatus, onOpenS
             type="button"
             onClick={onOpenStatus}
             aria-label={`Perfil de ${profile.name}`}
-            className="relative w-10 h-10 rounded-full bg-surface2 border border-line flex items-center justify-center text-lg"
+            className="relative w-10 h-10 rounded-lg bg-surface2 border border-accent/40 flex items-center justify-center text-lg"
           >
             <span aria-hidden="true">{avatar}</span>
             <span

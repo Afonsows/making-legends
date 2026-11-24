@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
 import { useUserStore } from '../../state/useUserStore';
 import { useHabitStore } from '../../state/useHabitStore';
-import { useTheme } from '../../theme/ThemeContext';
-import { getLevelProgress } from '../../core/xpEngine';
 import { useChallengeViews, useTodayXp } from '../../state/challengeSelectors';
 import { addDaysToDateString, getTodayString, parseDate } from '../../core/dateUtils';
-import { PillarId } from '../../theme/types';
-import { Bar, SectionHeader, Stat, pillarColor } from '../ui/kit';
-import { Pencil } from 'lucide-react';
+import { SectionHeader, Stat } from '../ui/kit';
 import { AchievementsSection } from './Achievements';
+import { MissionAccessPanel, SkillsPanel, StatusPanel } from './HunterPanels';
 import { BeforeAfterSection } from './BeforeAfter';
 import { WeekSummaryCard } from './WeekSummary';
 
@@ -17,7 +14,6 @@ interface ProfileOverviewProps {
   onOpenInventory: () => void;
 }
 
-const PILLAR_ORDER: PillarId[] = ['taijutsu', 'ninjutsu', 'chakra', 'espirito', 'genjutsu'];
 const CHART_DAYS = 14;
 const HEATMAP_WEEKS = 18;
 
@@ -78,7 +74,7 @@ const XpChart: React.FC<{ points: DayPoint[] }> = ({ points }) => {
             className="flex-1 h-full flex items-end"
           >
             <span
-              className={`block w-full rounded-t-[4px] transition-opacity ${p.met ? 'bg-ink' : 'bg-ink3'} ${
+              className={`block w-full rounded-t-[4px] transition-opacity ${p.met ? 'bg-accent shadow-[0_0_8px_rgb(var(--accent)/calc(0.7*var(--glow)))]' : 'bg-ink3'} ${
                 selected !== null && selected !== i ? 'opacity-40' : p.met ? 'opacity-100' : 'opacity-60'
               }`}
               style={{ height: p.xp > 0 ? `${Math.max(4, (p.xp / max) * 100)}%` : '2px' }}
@@ -93,7 +89,7 @@ const XpChart: React.FC<{ points: DayPoint[] }> = ({ points }) => {
 
       <div className="flex items-center gap-4 mt-3 text-xs text-ink2">
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-[3px] bg-ink" /> Meta cumprida
+          <span className="w-2.5 h-2.5 rounded-[3px] bg-accent" /> Meta cumprida
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-[3px] bg-ink3 opacity-60" /> Abaixo da meta
@@ -141,9 +137,9 @@ const ConsistencyMap: React.FC<{ doneDates: Set<string>; shielded: Set<string> }
                     future
                       ? 'bg-transparent'
                       : done
-                      ? 'bg-ink'
+                      ? 'bg-accent'
                       : isShielded
-                      ? 'bg-surface2 ring-1 ring-inset ring-ok/60'
+                      ? 'bg-surface2 ring-1 ring-inset ring-arcane/70'
                       : 'bg-surface2'
                   } ${date === today && !done ? 'ring-1 ring-inset ring-accent' : ''}`}
                 />
@@ -156,18 +152,11 @@ const ConsistencyMap: React.FC<{ doneDates: Set<string>; shielded: Set<string> }
   );
 };
 
-/** Aba "Resumo" do Perfil: nível, indicadores, gráficos e os cinco pilares. */
+/** Aba "Resumo" do Perfil: janela de status, habilidades, indicadores e gráficos. */
 export const ProfileOverview: React.FC<ProfileOverviewProps> = ({ onEditProfile, onOpenInventory }) => {
   const { profile, getEquippedItems, unequipItem } = useUserStore();
   const eliteChallenges = useChallengeViews().open.filter((v) => v.challenge.isEliteMode && v.stats.state === 'active');
-  const { getRankByLevel, theme } = useTheme();
-
-  const rankInfo = getRankByLevel(profile.level);
-  const { currentLevel, currentLevelXp, nextLevelXpThreshold, progressPercent } = getLevelProgress(profile.totalXp);
   const equipped = getEquippedItems();
-  const avatar =
-    profile.avatarConfig.customEmoji ||
-    (profile.gender === 'female' ? '🥷‍♀️' : rankInfo.badge === '🌱' ? '🥷' : rankInfo.badge);
 
   const today = getTodayString();
   const todayXp = useTodayXp();
@@ -187,42 +176,11 @@ export const ProfileOverview: React.FC<ProfileOverviewProps> = ({ onEditProfile,
     };
   });
 
-  const maxPillarXp = Math.max(1, ...PILLAR_ORDER.map((id) => profile.pillarXp[id] || 0));
 
   return (
     <div className="space-y-6">
-      {/* Identidade e nível */}
-      <div className="card p-5">
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={onEditProfile}
-            aria-label="Editar perfil e avatar"
-            className="relative w-16 h-16 rounded-full bg-surface2 border border-line flex items-center justify-center text-3xl shrink-0"
-          >
-            <span aria-hidden="true">{avatar}</span>
-            <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-ink text-bg flex items-center justify-center border-2 border-surface">
-              <Pencil className="w-3 h-3" />
-            </span>
-          </button>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-bold text-ink truncate leading-tight">{profile.name}</h2>
-            <div className="text-[13px] text-gold font-semibold mt-1 truncate">{rankInfo.name}</div>
-          </div>
-          <div className="text-right shrink-0">
-            <div className="t-num text-[40px] text-ink">{currentLevel}</div>
-            <div className="t-label mt-2">Nível</div>
-          </div>
-        </div>
-
-        <Bar value={progressPercent} className="mt-5" />
-        <div className="flex justify-between mt-2.5 text-[13px] text-ink2 tabular">
-          <span>
-            {currentLevelXp} / {nextLevelXpThreshold} XP
-          </span>
-          <span>{profile.totalXp} XP no total</span>
-        </div>
-      </div>
+      {/* Janela de status: nome, nível, classe, rank e atributos */}
+      <StatusPanel profile={profile} onEditProfile={onEditProfile} />
 
       {/* Indicadores */}
       <div className="card grid grid-cols-2 divide-x divide-line">
@@ -235,7 +193,7 @@ export const ProfileOverview: React.FC<ProfileOverviewProps> = ({ onEditProfile,
           <div className="text-xs text-ink3 mt-1.5">desde o início</div>
         </div>
         <div className="p-5">
-          <Stat value={profile.ryo || 0} label="Ryō" tone="gold" />
+          <Stat value={profile.ryo || 0} label="Ouro" tone="gold" />
           <div className="text-xs text-ink3 mt-1.5">para gastar na loja</div>
         </div>
         <div className="p-5">
@@ -249,6 +207,10 @@ export const ProfileOverview: React.FC<ProfileOverviewProps> = ({ onEditProfile,
           </div>
         </div>
       </div>
+
+      {/* Habilidades e acesso às missões */}
+      <SkillsPanel level={profile.level} />
+      <MissionAccessPanel level={profile.level} />
 
       {/* Resumo semanal */}
       <section>
@@ -277,30 +239,6 @@ export const ProfileOverview: React.FC<ProfileOverviewProps> = ({ onEditProfile,
         <SectionHeader title="Consistência" />
         <div className="mt-2">
           <ConsistencyMap doneDates={doneDates} shielded={shielded} />
-        </div>
-      </section>
-
-      {/* Pilares */}
-      <section>
-        <SectionHeader title="Pilares" meta="XP acumulado" />
-        <div className="card mt-2 px-5 divide-y divide-line">
-          {PILLAR_ORDER.map((id) => {
-            const pillar = theme.pillars[id];
-            const xp = profile.pillarXp[id] || 0;
-            return (
-              <div key={id} className="py-4">
-                <div className="flex items-baseline justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-2 h-2 rounded-full shrink-0" style={{ background: pillarColor(id) }} />
-                    <span className="t-label !text-ink truncate">{pillar.categoryLabel}</span>
-                    <span className="text-xs text-ink3 truncate">{pillar.name}</span>
-                  </div>
-                  <span className="t-num text-xl text-ink shrink-0">{xp}</span>
-                </div>
-                <Bar value={(xp / maxPillarXp) * 100} color={pillarColor(id)} className="mt-3" />
-              </div>
-            );
-          })}
         </div>
       </section>
 

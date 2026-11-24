@@ -11,7 +11,7 @@ import { mergeMeasures } from './measures';
  * Sincronizar NÃO é "o mais recente sobrescreve o outro". Cada tipo de
  * dado tem a sua regra, e nenhuma delas perde progresso:
  *
- *  - Livro-razão (XP/Ryō)     união dos lançamentos + estornos
+ *  - Livro-razão (XP/Ouro)     união dos lançamentos + estornos
  *  - Datas das missões        união, respeitando o que foi desmarcado
  *  - Registro diário          por dia: um dia cumprido nunca vira falta
  *  - Escudos, compras         união

@@ -24,44 +24,44 @@ export const TeachingCardModal: React.FC<TeachingCardModalProps> = ({ card, onCl
   // Configurações cromáticas e temáticas por raridade
   const rarityConfig = {
     common: {
-      tierName: '✦ FUNDAMENTOS SHINOBI ✦',
+      tierName: '◆ REGISTRO COMUM ◆',
       emblemImg: '/images/cards/emblem_common.png',
-      modalBorder: 'border border-slate-700/80 ',
-      modalBg: 'bg-[#161618]/95',
+      modalBorder: 'sys-window sys-blue ',
+      modalBg: '',
       ribbonBg: 'bg-slate-800 text-slate-300 border-slate-600',
-      accentColor: '#94a3b8',
+      accentColor: '#2EB6FF',
       emblemBg: 'bg-slate-900/80 border border-slate-700 ',
-      kanjiWatermark: 'text-slate-500/10',
-      sealBg: '#ef4444',
-      sealText: '印',
+      kanjiWatermark: 'text-accent/10',
+      sealBg: '#2EB6FF',
+      sealText: 'C',
       btnGradient: 'bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600',
       cornerGlyph: null,
     },
     rare: {
-      tierName: '⚡ FLUXO DE CHAKRA ARCANO ⚡',
+      tierName: '◆ REGISTRO RARO ◆',
       emblemImg: '/images/cards/emblem_rare.png',
-      modalBorder: 'border border-cyan-400/90 ',
-      modalBg: ' bg-[#082032]/98 ',
+      modalBorder: 'sys-window sys-purple ',
+      modalBg: '',
       ribbonBg: 'bg-cyan-950 text-cyan-300 border-cyan-400 font-bold ',
-      accentColor: '#06b6d4',
+      accentColor: '#B270FF',
       emblemBg: 'bg-cyan-950/70 border border-cyan-400 ',
-      kanjiWatermark: 'text-cyan-400/15',
-      sealBg: '#0891b2',
-      sealText: '気',
+      kanjiWatermark: 'text-arcane/15',
+      sealBg: '#B270FF',
+      sealText: 'R',
       btnGradient: 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black ',
-      cornerGlyph: '⚡',
+      cornerGlyph: '◆',
     },
     legendary: {
-      tierName: '👑 MESTRIA ANCESTRAL DOS SANNIN 👑',
+      tierName: '◆ REGISTRO LENDÁRIO ◆',
       emblemImg: '/images/cards/emblem_legendary.png',
-      modalBorder: 'border border-amber-400 ',
-      modalBg: ' bg-[#2b1602]/98 ',
+      modalBorder: 'sys-window sys-gold ',
+      modalBg: '',
       ribbonBg: ' bg-amber-500 text-slate-950 font-black border-amber-300 ',
-      accentColor: '#f59e0b',
+      accentColor: '#FFD23F',
       emblemBg: 'bg-amber-950/70 border border-amber-400 ',
-      kanjiWatermark: 'text-amber-400/20',
-      sealBg: '#d97706',
-      sealText: '龍',
+      kanjiWatermark: 'text-gold/15',
+      sealBg: '#FFD23F',
+      sealText: 'L',
       btnGradient: ' bg-shinobi-gold hover:opacity-95 text-slate-950 font-black ',
       cornerGlyph: '❖',
     },
@@ -76,10 +76,10 @@ export const TeachingCardModal: React.FC<TeachingCardModalProps> = ({ card, onCl
       }}
       className="modal-overlay z-[100] bg-black/50 animate-in fade-in duration-200"
     >
-      {/* Container Centralizado do Pergaminho - Cabe 100% na tela sem rolagem */}
+      {/* Registro centralizado — cabe na tela sem rolagem */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-md sm:max-w-lg rounded-2xl sm:rounded-2xl p-4 sm:p-5 relative transition-all duration-300 flex flex-col justify-between overflow-hidden ${rarityConfig.modalBorder} ${rarityConfig.modalBg}`}
+        className={`w-full max-w-md sm:max-w-lg p-4 sm:p-5 relative transition-all duration-300 flex flex-col justify-between animate-sys-open ${rarityConfig.modalBorder} ${rarityConfig.modalBg}`}
       >
         {/* Efeitos Sutis de Fundo */}
         {card.rarity === 'legendary' && (
@@ -96,8 +96,8 @@ export const TeachingCardModal: React.FC<TeachingCardModalProps> = ({ card, onCl
         )}
 
         {/* Kanji Gigante de Fundo (Watermark) */}
-        <div className={`absolute right-3 top-1/2 -translate-y-1/2 text-8xl sm:text-9xl font-serif font-black select-none pointer-events-none ${rarityConfig.kanjiWatermark}`}>
-          {card.kanji || '忍'}
+        <div className={`absolute right-3 top-1/2 -translate-y-1/2 text-7xl sm:text-8xl font-black font-wide select-none pointer-events-none ${rarityConfig.kanjiWatermark}`}>
+          {card.kanji}
         </div>
 
         {/* Cantoneiras Estilizadas para Raro e Lendário */}
@@ -161,23 +161,23 @@ export const TeachingCardModal: React.FC<TeachingCardModalProps> = ({ card, onCl
         {/* CORPO CENTRAL DO PERGAMINHO                               */}
         {/* ========================================================= */}
         <div className="relative z-10 py-3 sm:py-3.5 text-center space-y-2.5 my-auto">
-          {/* Emblema Shinobi */}
+          {/* Emblema do atributo */}
           <div className="relative inline-block mx-auto">
-            <div className={`w-14 h-14 sm:w-16 sm:h-16 mx-auto rounded-2xl flex items-center justify-center p-1.5 relative transition-transform ${rarityConfig.emblemBg}`}>
-              <img
-                src={rarityConfig.emblemImg}
-                alt={card.title}
-                className="w-full h-full object-contain filter "
-              />
+            <div
+              className="w-14 h-14 sm:w-16 sm:h-16 mx-auto rounded-lg flex items-center justify-center relative border-2 font-black font-wide text-lg"
+              style={{ borderColor: rarityConfig.accentColor, color: rarityConfig.accentColor, boxShadow: `0 0 18px -4px ${rarityConfig.accentColor}`, textShadow: `0 0 10px ${rarityConfig.accentColor}` }}
+              aria-hidden="true"
+            >
+              {card.kanji}
             </div>
 
             {/* Selo Kanji */}
             {card.kanji && (
               <div
-                className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center font-serif text-[10px] font-bold text-white border border-white/20"
+                className="absolute -bottom-1.5 -right-1.5 w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-black text-[#04070F]"
                 style={{ backgroundColor: rarityConfig.sealBg }}
               >
-                {card.kanji}
+                {rarityConfig.sealText}
               </div>
             )}
           </div>

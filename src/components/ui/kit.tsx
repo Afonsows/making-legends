@@ -4,10 +4,69 @@ import { PillarId } from '../../theme/types';
 import { ThemeMode, useUIStore } from '../../state/useUIStore';
 
 /**
- * Peças básicas do sistema visual "Obsidiana".
- * Tudo aqui usa só os tokens de cor (bg, surface, ink, accent...), então
- * funciona igual no tema claro e no escuro.
+ * Peças básicas do sistema visual "O Sistema".
+ * Tudo aqui usa só os tokens de cor (bg, surface, ink, accent, arcane, gold, danger),
+ * então funciona igual no tema claro e no escuro.
  */
+
+export type SystemTone = 'blue' | 'purple' | 'gold' | 'red' | 'green';
+
+/**
+ * Janela do Sistema: o aviso em neon que o jogador recebe.
+ *  - blue   → aviso padrão, missão, informação
+ *  - purple → classe, habilidade, algo oculto
+ *  - gold   → recompensa, subir de nível ou de rank
+ *  - red    → penalidade, alerta
+ */
+export const SystemWindow: React.FC<{
+  tone?: SystemTone;
+  title?: string;
+  /** Mostra a caixa "!" antes do título. */
+  bang?: boolean;
+  className?: string;
+  bodyClassName?: string;
+  animate?: boolean;
+  children?: React.ReactNode;
+}> = ({ tone = 'blue', title, bang = true, className = '', bodyClassName = 'p-5', animate = false, children }) => (
+  <div className={`sys-window sys-${tone} ${animate ? 'animate-sys-open' : ''} ${className}`}>
+    {title && (
+      <div className="pt-4 px-4">
+        <div className="sys-head">
+          {bang && <span className="sys-bang" aria-hidden="true">!</span>}
+          <span className="sys-title">{title}</span>
+        </div>
+      </div>
+    )}
+    <div className={bodyClassName}>{children}</div>
+  </div>
+);
+
+/** Selo com a letra do rank (E, D, C, B, A, S, N), na cor do rank. */
+export const RankBadge: React.FC<{ letter: string; color?: string; size?: 'sm' | 'md' | 'lg'; className?: string }> = ({
+  letter,
+  color,
+  size = 'md',
+  className = '',
+}) => {
+  const sizeClass = { sm: '!min-w-[1.375rem] !h-[1.375rem] text-[11px]', md: 'text-sm', lg: '!min-w-[3.25rem] !h-[3.25rem] text-2xl !border-2' }[size];
+  return (
+    <span
+      className={`rank-badge ${sizeClass} ${className}`}
+      style={color ? ({ ['--sys' as string]: hexToChannels(color) } as React.CSSProperties) : undefined}
+      aria-label={`Rank ${letter}`}
+    >
+      {letter}
+    </span>
+  );
+};
+
+/** "#22D3EE" → "34 211 238" (para usar dentro de rgb(var(--x))). */
+export function hexToChannels(hex: string): string {
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const n = parseInt(full, 16);
+  return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
+}
 
 /** Cor do pilar como variável CSS (acompanha o tema). */
 export const pillarColor = (id?: PillarId | null): string => `rgb(var(--pillar-${id || 'chakra'}))`;
@@ -26,7 +85,7 @@ export function useApplyTheme(): void {
       root.classList.add(resolved);
       document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', resolved === 'light' ? '#161410' : '#0C0B0A');
+        ?.setAttribute('content', resolved === 'light' ? '#091328' : '#04070F');
     };
     apply();
     if (themeMode !== 'system') return;
@@ -102,14 +161,14 @@ export const CheckButton: React.FC<{
     aria-checked={checked}
     aria-label={label}
     onClick={onClick}
-    className={`shrink-0 flex items-center justify-center rounded-full touch-manipulation ${
+    className={`shrink-0 flex items-center justify-center rounded-md touch-manipulation ${
       size === 'md' ? 'w-11 h-11 -m-1.5' : 'w-9 h-9 -m-1'
     }`}
   >
     <span
-      className={`flex items-center justify-center rounded-full border transition-colors ${
+      className={`flex items-center justify-center rounded-[6px] border-[1.5px] transition-all ${
         size === 'md' ? 'w-7 h-7' : 'w-6 h-6'
-      } ${checked ? 'bg-ink border-ink text-bg' : 'border-ink3 text-transparent'}`}
+      } ${checked ? 'bg-accent border-accent text-onaccent shadow-[0_0_12px_rgb(var(--accent)/calc(0.9*var(--glow)))]' : 'border-accent/40 text-transparent'}`}
     >
       {checked && <Check key="on" className="w-4 h-4 animate-pop" strokeWidth={3} />}
     </span>
@@ -129,7 +188,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={`flex p-1 rounded-xl bg-surface2 ${className}`} role="tablist">
+    <div className={`flex p-1 rounded-lg bg-surface2/80 border border-accent/15 ${className}`} role="tablist">
       {options.map((opt) => {
         const active = opt.id === value;
         return (
@@ -140,7 +199,7 @@ export function Segmented<T extends string>({
             aria-selected={active}
             onClick={() => onChange(opt.id)}
             className={`flex-1 min-h-[2.25rem] px-2 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-colors ${
-              active ? 'bg-surface text-ink border border-line' : 'text-ink2 border border-transparent'
+              active ? 'bg-accent/15 text-ink border border-accent/70 shadow-[0_0_12px_-4px_rgb(var(--accent)/calc(0.9*var(--glow)))]' : 'text-ink2 border border-transparent'
             }`}
           >
             {opt.label}
@@ -222,7 +281,7 @@ export const Menu: React.FC<{ items: MenuItem[]; label?: string; align?: 'right'
                   item.onSelect();
                 }}
                 className={`w-full flex items-center gap-3 min-h-[2.75rem] px-3 rounded-lg text-sm font-medium text-left hover:bg-surface2 ${
-                  item.danger ? 'text-accent' : 'text-ink'
+                  item.danger ? 'text-danger' : 'text-ink'
                 }`}
               >
                 {Icon && <Icon className="w-4 h-4 shrink-0 opacity-80" />}
@@ -299,7 +358,7 @@ export const Sheet: React.FC<{
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md bg-surface border border-line rounded-t-3xl sm:rounded-2xl shadow-sheet flex flex-col animate-in slide-in-from-bottom"
+        className="w-full sm:max-w-md bg-surface border border-accent/40 rounded-t-2xl sm:rounded-xl shadow-[0_0_40px_-12px_rgb(var(--accent)/calc(0.7*var(--glow)))] flex flex-col animate-in slide-in-from-bottom"
         style={{ maxHeight: 'calc(100dvh - var(--safe-top) - 1.5rem)' }}
       >
         <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
@@ -335,10 +394,20 @@ export const Switch: React.FC<{ checked: boolean; onChange: (next: boolean) => v
     aria-checked={checked}
     aria-label={label}
     onClick={() => onChange(!checked)}
-    className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${checked ? 'bg-ink' : 'bg-surface2 border border-line'}`}
+    className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${checked ? 'bg-accent shadow-[0_0_12px_-2px_rgb(var(--accent)/calc(0.9*var(--glow)))]' : 'bg-surface2 border border-line'}`}
   >
     <span
-      className={`absolute top-1 w-5 h-5 rounded-full transition-all ${checked ? 'left-6 bg-bg' : 'left-1 bg-ink3'}`}
+      className={`absolute top-1 w-5 h-5 rounded-full transition-all ${checked ? 'left-6 bg-white' : 'left-1 bg-ink3'}`}
     />
   </button>
 );
+
+/** Avatares padrão antigos (tema ninja) → novos padrões. A escolha salva não é reescrita. */
+const LEGACY_DEFAULT_AVATARS: Record<string, string> = { '🥷': '🧍‍♂️', '🥷‍♀️': '🧍‍♀️' };
+
+/** Avatar exibido do caçador. */
+export function avatarOf(profile: { gender?: string; avatarConfig?: { customEmoji?: string } }): string {
+  const chosen = profile.avatarConfig?.customEmoji;
+  if (chosen) return LEGACY_DEFAULT_AVATARS[chosen] || chosen;
+  return profile.gender === 'female' ? '🧍‍♀️' : '🧍‍♂️';
+}

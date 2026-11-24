@@ -22,58 +22,59 @@ import {
   Check,
   Trash2,
 } from 'lucide-react';
+import { avatarOf } from '../ui/kit';
 
 export interface AvatarOption {
   emoji: string;
   label: string;
-  category: 'all' | 'shinobi' | 'kunoichi' | 'mestres' | 'bestas' | 'elementos';
+  category: 'all' | 'cacadores' | 'cacadoras' | 'elite' | 'invocacoes' | 'mana';
   tag: string;
 }
 
 export const AVATAR_OPTIONS: AvatarOption[] = [
-  // Shinobis e Guerreiros
-  { emoji: '🥷', label: 'Shinobi das Sombras', category: 'shinobi', tag: 'Clássico' },
-  { emoji: '👺', label: 'Mestre Tengu', category: 'shinobi', tag: 'Lendário' },
-  { emoji: '🥋', label: 'Lutador Taijutsu', category: 'shinobi', tag: 'Combatente' },
-  { emoji: '📜', label: 'Sábio Ninjutsu', category: 'shinobi', tag: 'Estrategista' },
-  { emoji: '🗡️', label: 'Ronin Solitário', category: 'shinobi', tag: 'Espadachim' },
-  { emoji: '⚔️', label: 'Mestre das Duas Lâminas', category: 'shinobi', tag: 'Combatente' },
-  { emoji: '🏹', label: 'Arqueiro Oculto', category: 'shinobi', tag: 'Furtivo' },
-  { emoji: '🎭', label: 'Anbu Mascarado', category: 'shinobi', tag: 'Elite' },
-  { emoji: '👤', label: 'Espectro da Noite', category: 'shinobi', tag: 'Invisível' },
-  
-  // Kunoichis e Guerreiras
-  { emoji: '🥷‍♀️', label: 'Kunoichi Ágil', category: 'kunoichi', tag: 'Clássica' },
-  { emoji: '🌸', label: 'Lótus Noturna', category: 'kunoichi', tag: 'Elegância' },
-  { emoji: '🌺', label: 'Dança das Pétalas', category: 'kunoichi', tag: 'Veneno & Agilidade' },
-  { emoji: '🧕', label: 'Sacerdotisa do Vento', category: 'kunoichi', tag: 'Espiritual' },
-  { emoji: '🦊', label: 'Espírito da Raposa', category: 'kunoichi', tag: 'Mística' },
+  // Caçadores
+  { emoji: '🧍‍♂️', label: 'Caçador Desperto', category: 'cacadores', tag: 'Padrão' },
+  { emoji: '🏋️‍♂️', label: 'Lutador', category: 'cacadores', tag: 'Força' },
+  { emoji: '🏃‍♂️', label: 'Corredor das Masmorras', category: 'cacadores', tag: 'Agilidade' },
+  { emoji: '🛡️', label: 'Tanque', category: 'cacadores', tag: 'Vitalidade' },
+  { emoji: '🗡️', label: 'Assassino', category: 'cacadores', tag: 'Agilidade' },
+  { emoji: '🏹', label: 'Arqueiro', category: 'cacadores', tag: 'Percepção' },
+  { emoji: '🧙‍♂️', label: 'Mago', category: 'cacadores', tag: 'Inteligência' },
+  { emoji: '⚔️', label: 'Espadachim', category: 'cacadores', tag: 'Combate' },
+  { emoji: '👤', label: 'Sombra', category: 'cacadores', tag: 'Furtivo' },
 
-  // Mestres & Sábios
-  { emoji: '👑', label: 'Kage Soberano', category: 'mestres', tag: 'Líder Supremo' },
-  { emoji: '🧘', label: 'Ermitão dos Seis Caminhos', category: 'mestres', tag: 'Ascensão' },
-  { emoji: '🧓', label: 'Ancião Guardião', category: 'mestres', tag: 'Sabedoria' },
-  { emoji: '👹', label: 'Demônio Guardião', category: 'mestres', tag: 'Poder Oculto' },
-  { emoji: '🧙‍♂️', label: 'Alquimista de Jutsus', category: 'mestres', tag: 'Ciência Ninja' },
-  { emoji: '⚡', label: 'Raikage do Trovão', category: 'mestres', tag: 'Velocidade' },
+  // Caçadoras
+  { emoji: '🧍‍♀️', label: 'Caçadora Desperta', category: 'cacadoras', tag: 'Padrão' },
+  { emoji: '🏋️‍♀️', label: 'Lutadora', category: 'cacadoras', tag: 'Força' },
+  { emoji: '🏃‍♀️', label: 'Corredora das Masmorras', category: 'cacadoras', tag: 'Agilidade' },
+  { emoji: '🧙‍♀️', label: 'Maga', category: 'cacadoras', tag: 'Inteligência' },
+  { emoji: '🧝‍♀️', label: 'Arqueira', category: 'cacadoras', tag: 'Percepção' },
+  { emoji: '🧚‍♀️', label: 'Curandeira', category: 'cacadoras', tag: 'Vitalidade' },
 
-  // Bestas & Guardiões Místicos
-  { emoji: '🐉', label: 'Dragão Imperial', category: 'bestas', tag: 'Divindade' },
-  { emoji: '🐺', label: 'Lobo das Sombras', category: 'bestas', tag: 'Fidelidade' },
-  { emoji: '🦅', label: 'Falcão Estrategista', category: 'bestas', tag: 'Visão Panorâmica' },
-  { emoji: '🐅', label: 'Tigre Dourado', category: 'bestas', tag: 'Fúria Pura' },
-  { emoji: '🐍', label: 'Serpente Branca', category: 'bestas', tag: 'Renascimento' },
-  { emoji: '🐸', label: 'Sapo Guardião', category: 'bestas', tag: 'Invocação' },
-  { emoji: '🦇', label: 'Morcego Noturno', category: 'bestas', tag: 'Radar' },
+  // Elite
+  { emoji: '👑', label: 'Soberano', category: 'elite', tag: 'Classe oculta' },
+  { emoji: '🧘', label: 'Mestre da Percepção', category: 'elite', tag: 'Foco' },
+  { emoji: '🦸', label: 'Rank S', category: 'elite', tag: 'Lendário' },
+  { emoji: '🦹', label: 'Caçador Renegado', category: 'elite', tag: 'Poder oculto' },
+  { emoji: '🤺', label: 'Duelista', category: 'elite', tag: 'Precisão' },
 
-  // Elementos do Chakra
-  { emoji: '🔥', label: 'Chama Eterna (Katon)', category: 'elementos', tag: 'Fogo' },
-  { emoji: '🌊', label: 'Torrente Oculta (Suiton)', category: 'elementos', tag: 'Água' },
-  { emoji: '🍃', label: 'Furacão da Folha (Fuuton)', category: 'elementos', tag: 'Vento' },
-  { emoji: '🏔️', label: 'Rocha Inabalável (Doton)', category: 'elementos', tag: 'Terra' },
-  { emoji: '👁️', label: 'Olho do Despertar (Dōjutsu)', category: 'elementos', tag: 'Visão Mental' },
-  { emoji: '🌌', label: 'Cosmos & Vácuo', category: 'elementos', tag: 'Dimensão' },
-  { emoji: '💎', label: 'Chakra de Diamante', category: 'elementos', tag: 'Resistência' },
+  // Invocações
+  { emoji: '🐉', label: 'Dragão', category: 'invocacoes', tag: 'Rank S' },
+  { emoji: '🐺', label: 'Lobo de Sombra', category: 'invocacoes', tag: 'Fidelidade' },
+  { emoji: '🦅', label: 'Falcão', category: 'invocacoes', tag: 'Visão' },
+  { emoji: '🐅', label: 'Tigre', category: 'invocacoes', tag: 'Fúria' },
+  { emoji: '🕷️', label: 'Aranha da Masmorra', category: 'invocacoes', tag: 'Emboscada' },
+  { emoji: '🐜', label: 'Formiga Rainha', category: 'invocacoes', tag: 'Colônia' },
+  { emoji: '🦇', label: 'Morcego', category: 'invocacoes', tag: 'Radar' },
+
+  // Mana
+  { emoji: '🔥', label: 'Mana de Fogo', category: 'mana', tag: 'Fogo' },
+  { emoji: '🌊', label: 'Mana de Água', category: 'mana', tag: 'Água' },
+  { emoji: '⚡', label: 'Mana de Raio', category: 'mana', tag: 'Raio' },
+  { emoji: '🏔️', label: 'Mana de Terra', category: 'mana', tag: 'Terra' },
+  { emoji: '👁️', label: 'Olho do Sistema', category: 'mana', tag: 'Percepção' },
+  { emoji: '🌌', label: 'Portal', category: 'mana', tag: 'Dimensão' },
+  { emoji: '💎', label: 'Cristal de Mana', category: 'mana', tag: 'Recompensa' },
 ];
 
 interface EditProfileModalProps {
@@ -86,14 +87,14 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   const { getRankByLevel } = useTheme();
 
   const rankInfo = getRankByLevel(profile.level);
-  const currentAvatar = profile.avatarConfig.customEmoji || (profile.gender === 'female' ? '🥷‍♀️' : (rankInfo.badge === '🌱' ? '🥷' : rankInfo.badge));
+  const currentAvatar = avatarOf(profile);
 
   const [editName, setEditName] = useState(profile.name);
   const [editEmail, setEditEmail] = useState(profile.email || '');
   const [editWhatsapp, setEditWhatsapp] = useState(profile.whatsapp || '');
   const [editGender, setEditGender] = useState<'male' | 'female'>(profile.gender || 'male');
   const [editAvatarEmoji, setEditAvatarEmoji] = useState(currentAvatar);
-  const [activeCategory, setActiveCategory] = useState<'all' | 'shinobi' | 'kunoichi' | 'mestres' | 'bestas' | 'elementos'>('all');
+  const [activeCategory, setActiveCategory] = useState<'all' | 'cacadores' | 'cacadoras' | 'elite' | 'invocacoes' | 'mana'>('all');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -117,11 +118,9 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   const handleSelectAvatar = (emoji: string) => {
     soundFx.playButtonClick();
     setEditAvatarEmoji(emoji);
-    if (emoji === '🥷‍♀️' || emoji === '🌸' || emoji === '🌺' || emoji === '🧕') {
-      setEditGender('female');
-    } else if (emoji === '🥷' || emoji === '👺' || emoji === '🥋') {
-      setEditGender('male');
-    }
+    const option = AVATAR_OPTIONS.find((a) => a.emoji === emoji);
+    if (option?.category === 'cacadoras') setEditGender('female');
+    else if (option?.category === 'cacadores') setEditGender('male');
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -130,7 +129,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
     setSaveSuccess(false);
 
     const updatedData = {
-      name: editName.trim() || 'Aspirante Shinobi',
+      name: editName.trim() || 'Caçador',
       email: editEmail.trim(),
       whatsapp: editWhatsapp.trim(),
       gender: editGender,
@@ -171,7 +170,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   };
 
   const handleResetProgress = async () => {
-    if (!window.confirm('Isso apagará permanentemente XP, Ryō, desafios, histórico, missões concluídas, itens e registros do Dojo. Deseja continuar?')) return;
+    if (!window.confirm('Isso apagará permanentemente XP, Ouro, desafios, histórico, missões concluídas, itens e registros do Arsenal. Deseja continuar?')) return;
     if (window.prompt('Para confirmar, digite RESETAR') !== 'RESETAR') return;
 
     resetProgress();
@@ -254,14 +253,14 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                   {rankInfo.name}
                 </span>
                 <span className="text-[10px] text-slate-400 font-mono">
-                  {editGender === 'female' ? 'Kunoichi 🥷‍♀️' : 'Shinobi 🥷'}
+                  {editGender === 'female' ? 'Caçadora' : 'Caçador'}
                 </span>
                 <span className="text-[10px] text-amber-300 font-mono">
-                  🪙 {profile.ryo || 0} Ryō
+                  🪙 {profile.ryo || 0} Ouro
                 </span>
               </div>
               <div className="font-cinzel text-lg font-bold text-slate-100 truncate">
-                {editName || 'Aspirante Shinobi'}
+                {editName || 'Caçador'}
               </div>
               <div className="text-[11px] text-slate-400">
                 Avatar ativo: <strong className="text-shinobi-gold">{AVATAR_OPTIONS.find((a) => a.emoji === editAvatarEmoji)?.label || 'Avatar Personalizado'}</strong>
@@ -274,7 +273,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-shinobi-gold" /> Escolha sua Foto / Avatar Shinobi:
+                  <Sparkles className="w-3.5 h-3.5 text-shinobi-gold" /> Escolha seu avatar:
                 </label>
                 <span className="text-[11px] text-shinobi-gold font-mono">
                   {filteredAvatars.length} avatares disponíveis
@@ -285,11 +284,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
                 {[
                   { id: 'all', label: 'Todos' },
-                  { id: 'shinobi', label: '🥷 Shinobis' },
-                  { id: 'kunoichi', label: '🌸 Kunoichis' },
-                  { id: 'mestres', label: '👑 Mestres' },
-                  { id: 'bestas', label: '🐉 Bestas' },
-                  { id: 'elementos', label: '🔥 Elementos' },
+                  { id: 'cacadores', label: 'Caçadores' },
+                  { id: 'cacadoras', label: 'Caçadoras' },
+                  { id: 'elite', label: 'Elite' },
+                  { id: 'invocacoes', label: 'Invocações' },
+                  { id: 'mana', label: 'Mana' },
                 ].map((cat) => (
                   <button
                     key={cat.id}
@@ -339,7 +338,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
               {/* Nome ou Codinome */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-shinobi-gold" /> Nome ou Codinome Shinobi
+                  <User className="w-3.5 h-3.5 text-shinobi-gold" /> Nome ou Codinome Caçador
                 </label>
                 <input
                   type="text"
@@ -354,14 +353,14 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
               {/* Gênero */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-300">
-                  Gênero do Guerreiro
+                  Gênero
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setEditGender('male');
-                      if (editAvatarEmoji === '🥷‍♀️') setEditAvatarEmoji('🥷');
+                      if (editAvatarEmoji === '🧍‍♀️') setEditAvatarEmoji('🧍‍♂️');
                     }}
                     className={`py-2.5 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-all ${
                       editGender === 'male'
@@ -369,13 +368,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                         : 'border-slate-800 bg-slate-950 text-slate-400'
                     }`}
                   >
-                    <span>🥷</span> Masculino
+                    <span>🧍‍♂️</span> Caçador
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       setEditGender('female');
-                      if (editAvatarEmoji === '🥷') setEditAvatarEmoji('🥷‍♀️');
+                      if (editAvatarEmoji === '🧍‍♂️') setEditAvatarEmoji('🧍‍♀️');
                     }}
                     className={`py-2.5 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-all ${
                       editGender === 'female'
@@ -383,7 +382,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                         : 'border-slate-800 bg-slate-950 text-slate-400'
                     }`}
                   >
-                    <span>🥷‍♀️</span> Feminino
+                    <span>🧍‍♀️</span> Caçadora
                   </button>
                 </div>
               </div>

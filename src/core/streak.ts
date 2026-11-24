@@ -63,7 +63,7 @@ export interface ShieldContext {
   extraShieldWeeks: string[];
 }
 
-/** Quantos Escudos de Chakra o shinobi tem na semana informada. */
+/** Quantos Escudos de Tenacidade o caçador tem na semana informada. */
 export function getWeeklyShieldCapacity(ctx: ShieldContext, weekKey: string): number {
   if (ctx.isEliteMode) return 0;
   const itemShields = ctx.equippedItems
@@ -78,7 +78,7 @@ export function countShieldsUsedInWeek(shieldedDates: string[], weekKey: string)
 }
 
 /**
- * Para cada dia informado que terminou sem ser cumprido, usa um Escudo de Chakra
+ * Para cada dia informado que terminou sem ser cumprido, usa um Escudo de Tenacidade
  * da semana (se houver) para proteger uma sequência ativa.
  */
 export function applyShieldsToClosedDays(

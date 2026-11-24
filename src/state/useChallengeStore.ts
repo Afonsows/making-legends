@@ -319,9 +319,9 @@ interface ChallengeStoreState {
     challengeId: string,
     updates: Partial<Pick<UserChallenge, 'title' | 'description' | 'targetDays' | 'startDate' | 'isEliteMode' | 'icon' | 'category'>>
   ) => void;
-  /** Encerra por decisão do shinobi: concluído antes do fim ou abandonado. */
+  /** Encerra por decisão do caçador: concluído antes do fim ou abandonado. */
   closeChallenge: (challengeId: string, kind: 'completed' | 'abandoned') => void;
-  /** Desfaz o encerramento feito pelo shinobi. */
+  /** Desfaz o encerramento feito pelo caçador. */
   reopenChallenge: (challengeId: string) => void;
   /** Apaga o desafio como se nunca tivesse existido (hábitos, marcações e recompensas dele). */
   deleteChallenge: (challengeId: string) => void;
@@ -352,7 +352,7 @@ const nextCycleNumber = (challenges: UserChallenge[]) =>
 export const useChallengeStore = create<ChallengeStoreState>()(
   persist(
     (set, get) => {
-      /** Troca um desafio da lista (edição do shinobi neste aparelho). */
+      /** Troca um desafio da lista (edição do caçador neste aparelho). */
       const replace = (updated: UserChallenge) =>
         set((state) => ({ challenges: state.challenges.map((c) => (c.id === updated.id ? updated : c)) }));
 
@@ -654,7 +654,7 @@ export const useChallengeStore = create<ChallengeStoreState>()(
 /**
  * Leva os dados locais para o modelo único: o antigo "desafio principal"
  * (ciclos no perfil), os desafios personalizados com hábitos próprios e o
- * vínculo de cada missão. Não conta como edição do shinobi.
+ * vínculo de cada missão. Não conta como edição do caçador.
  */
 export function migrateLegacyChallenges(today: string = getTodayString()): void {
   const user = useUserStore.getState();
@@ -704,7 +704,7 @@ export function applyBoardFixes(): void {
 
 let silentUpdate = false;
 
-/** Atualiza a lista sem contar como edição do shinobi (sincronização e rotinas automáticas). */
+/** Atualiza a lista sem contar como edição do caçador (sincronização e rotinas automáticas). */
 export function setChallengesSilently(challenges: UserChallenge[]) {
   silentUpdate = true;
   try {
@@ -714,7 +714,7 @@ export function setChallengesSilently(challenges: UserChallenge[]) {
   }
 }
 
-// Qualquer outra mudança na lista foi feita pelo shinobi neste aparelho
+// Qualquer outra mudança na lista foi feita pelo caçador neste aparelho
 useChallengeStore.subscribe((state, previous) => {
   if (!silentUpdate && state.challenges !== previous.challenges) useUserStore.getState().touch();
 });

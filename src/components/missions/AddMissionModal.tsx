@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Mission, TimeOfDay } from '../../core/types';
 import { PillarId, MissionRank } from '../../theme/types';
 import { useTheme } from '../../theme/ThemeContext';
+import { useUserStore } from '../../state/useUserStore';
+import { getMissionAccess, highestAllowedMissionRank, rankIndex } from '../../core/hunter';
 import { X, Sparkles, Plus, Edit3 } from 'lucide-react';
 
 interface AddMissionModalProps {
@@ -22,7 +24,15 @@ export const AddMissionModal: React.FC<AddMissionModalProps> = ({
   const [title, setTitle] = useState(initialData?.title || '');
   const [description, setDescription] = useState(initialData?.description || '');
   const [pillarId, setPillarId] = useState<PillarId>(initialData?.pillarId || 'taijutsu');
-  const [rank, setRank] = useState<MissionRank>(initialData?.rank || 'D');
+  const level = useUserStore((s) => s.profile.level);
+  const [rank, setRank] = useState<MissionRank>(() => {
+    if (initialData?.rank) return initialData.rank;
+    const max = highestAllowedMissionRank(level);
+    return rankIndex(max) >= rankIndex('D') ? 'D' : max;
+  });
+  /** Missão já existente acima do limite continua valendo (não é rebaixada). */
+  const isRankSelectable = (r: MissionRank) => r === initialData?.rank || getMissionAccess(level, r).access !== 'locked';
+  const selectedAccess = getMissionAccess(level, rank);
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(initialData?.timeOfDay || 'morning');
 
   // Sincroniza o formulário sempre que o modal abre ou initialData muda
@@ -77,7 +87,7 @@ export const AddMissionModal: React.FC<AddMissionModalProps> = ({
               {initialData ? <Edit3 className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             </div>
             <h3 className="font-cinzel font-bold text-slate-100 text-base">
-              {initialData ? 'Editar Missão Shinobi' : 'Forjar Nova Missão'}
+              {initialData ? 'Editar missão' : 'Nova missão'}
             </h3>
           </div>
           <button
@@ -120,7 +130,7 @@ export const AddMissionModal: React.FC<AddMissionModalProps> = ({
           {/* Seleção de Pilar */}
           <div>
             <label className="block text-xs font-bold text-slate-200 mb-1.5">
-              Pilar de Atributo Desenvolvido
+              Atributo treinado
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {pillarsList.map((pId) => {
@@ -153,14 +163,14 @@ export const AddMissionModal: React.FC<AddMissionModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1.5 flex-wrap gap-1">
               <label className="block text-xs font-bold text-slate-200">
-                Rank de Esforço & Dificuldade
+                Rank da missão
               </label>
               <div className="flex items-center gap-2 text-xs font-mono font-bold">
                 <span style={{ color: currentRankInfo.color }}>
                   +{currentRankInfo.xpReward} XP
                 </span>
                 <span className="text-amber-300">
-                  🪙 +{currentRankInfo.ryoReward} Ryō
+                  🪙 +{currentRankInfo.ryoReward} Ouro
                 </span>
                 <span className="text-[10px] text-slate-400 font-normal">
                   ({currentRankInfo.recommendedTime})
@@ -172,12 +182,17 @@ export const AddMissionModal: React.FC<AddMissionModalProps> = ({
               {ranksList.map((r) => {
                 const rInfo = getMissionRankInfo(r);
                 const isSelected = rank === r;
+                const access = getMissionAccess(level, r);
+                const selectable = isRankSelectable(r);
                 return (
                   <button
                     key={r}
                     type="button"
+                    disabled={!selectable}
+                    title={access.reason}
+                    aria-label={`Rank ${r}${selectable ? '' : ` — bloqueado: ${access.reason}`}`}
                     onClick={() => setRank(r)}
-                    className={`py-2 rounded-xl text-xs font-mono font-bold border transition-all ${
+                    className={`py-2 rounded-lg text-xs font-mono font-bold border transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
                       isSelected
                         ? 'border-opacity-100 bg-slate-950 scale-105'
                         : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-slate-200'
@@ -187,11 +202,16 @@ export const AddMissionModal: React.FC<AddMissionModalProps> = ({
                       color: isSelected ? rInfo.color : undefined,
                     }}
                   >
-                    {r}
+                    {selectable ? r : `${r} 🔒`}
                   </button>
                 );
               })}
             </div>
+            <p className={`text-[11px] mt-2 leading-snug ${selectedAccess.access === 'risk' ? 'text-warn' : 'text-slate-400'}`}>
+              {selectedAccess.access === 'risk'
+                ? 'Missão de risco: dois ranks acima do seu. Vale muito XP, mas exige mais.'
+                : `Seu rank libera missões até o Rank ${highestAllowedMissionRank(level)}. Suba de nível para liberar as maiores.`}
+            </p>
           </div>
 
           {/* Horário do Dia */}
@@ -239,7 +259,7 @@ export const AddMissionModal: React.FC<AddMissionModalProps> = ({
             className="px-5 py-2.5 bg-shinobi-crimson text-onaccent text-xs font-bold rounded-xl hover:opacity-95 transition-all flex items-center gap-1.5"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{initialData ? 'Salvar Alterações' : 'Gravar no Pergaminho'}</span>
+            <span>{initialData ? 'Salvar Alterações' : 'Aceitar missão'}</span>
           </button>
         </div>
       </div>

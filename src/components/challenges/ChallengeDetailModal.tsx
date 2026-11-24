@@ -61,7 +61,7 @@ const DaySheet: React.FC<{ challengeId: string; date: string | null; onClose: ()
     >
       {!isToday && (
         <p className="text-[13px] text-ink2 mb-4 leading-snug">
-          Corrigir um dia passado conta para o desafio e para a sequência, mas não paga XP nem Ryō.
+          Corrigir um dia passado conta para o desafio e para a sequência, mas não paga XP nem Ouro.
         </p>
       )}
       {habits.length === 0 ? (
@@ -217,7 +217,7 @@ export const ChallengeDetailModal: React.FC = () => {
                     {challenge.isEliteMode
                       ? 'Modo Elite: +20% de XP, sem escudo, e qualquer falta encerra o desafio.'
                       : 'Faltas não encerram o desafio: elas aparecem no mapa e pesam na adesão.'}{' '}
-                    Ao chegar ao fim: +{reward.xp} XP e +{reward.ryo} Ryō.
+                    Ao chegar ao fim: +{reward.xp} XP e +{reward.ryo} Ouro.
                   </p>
                 )}
               </div>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useUserStore } from '../../state/useUserStore';
 import { X, Bell, Clock, Volume2, Check, Smartphone } from 'lucide-react';
-import { requestNotificationPermission, notificationsSupported, showShinobiNotification } from '../../utils/reminders';
+import { requestNotificationPermission, notificationsSupported, showSystemNotification } from '../../utils/reminders';
 import { soundFx } from '../../utils/audio';
 
 interface NotificationSettingsModalProps {
@@ -39,7 +39,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
         updateNotifications({ morningTime, eveningTime, enabled: false, soundEnabled });
         return;
       }
-      showShinobiNotification('Lembretes ativados 🍃', `Vou te chamar às ${morningTime} e às ${eveningTime}.`);
+      showSystemNotification('Lembretes ativados 🍃', `Vou te chamar às ${morningTime} e às ${eveningTime}.`);
     }
     updateNotifications({ morningTime, eveningTime, enabled: finalEnabled, soundEnabled });
     if (soundEnabled) soundFx.playButtonClick();
@@ -121,7 +121,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
               />
             </label>
             <label className="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
-              <span>Efeitos Sonoros do Dojo (Áudio)</span>
+              <span>Efeitos sonoros do Sistema</span>
               <input
                 type="checkbox"
                 checked={soundEnabled}

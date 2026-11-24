@@ -29,7 +29,7 @@ export const TeachingCardsView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'cards' | 'leagues'>('cards');
   const [activeCardModal, setActiveCardModal] = useState<TeachingCard | null>(null);
 
-  // Pergaminhos são liberados pelos Dias Cumpridos acumulados (nunca se perdem)
+  // Registros são liberados pelos Dias Cumpridos acumulados (nunca se perdem)
   const completedDays = Object.values(profile.dayLog || {}).filter((d) => d.completed).length;
   const currentDay = Math.max(1, completedDays);
 
@@ -65,7 +65,7 @@ export const TeachingCardsView: React.FC = () => {
           />
           <div>
             <h2 className="font-cinzel text-lg sm:text-xl font-bold text-slate-100 flex items-center gap-2">
-              <span>Pergaminhos & Ligas Shinobi</span>
+              <span>Registros & Liga</span>
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
               Cartões colecionáveis de sabedoria prática e ranking semanal da Temporada 1.
@@ -130,41 +130,41 @@ export const TeachingCardsView: React.FC = () => {
               const rarityTheme = {
                 common: {
                   container: isUnlocked
-                    ? 'bg-slate-900/90 border border-slate-700/80 hover:border-slate-500 '
+                    ? 'bg-surface/90 border border-accent/40 hover:border-accent shadow-[0_0_16px_-8px_rgb(var(--accent)/calc(0.8*var(--glow)))] '
                     : 'bg-slate-950/70 border border-slate-850 opacity-40 grayscale',
-                  badge: 'bg-slate-800 text-slate-400 border border-slate-700',
+                  badge: 'bg-accent/10 text-accent border border-accent/50',
                   badgeText: 'COMUM',
                   titleColor: 'text-slate-200 group-hover:text-white',
                   cornerGlyph: null,
-                  kanjiGlow: 'opacity-5 text-slate-400',
+                  kanjiGlow: 'opacity-10 text-accent',
                   glowEffect: '',
-                  accentTag: '✦ Fundamento',
-                  accentColor: 'text-slate-400',
+                  accentTag: '◆ Fundamento',
+                  accentColor: 'text-accent',
                 },
                 rare: {
                   container: isUnlocked
-                    ? ' bg-[#06283d]/90 border border-cyan-400/90 hover:border-cyan-300 '
+                    ? ' bg-arcane/10 border border-arcane/80 hover:border-arcane shadow-[0_0_18px_-8px_rgb(var(--arcane)/calc(0.9*var(--glow)))] '
                     : 'bg-slate-950/70 border border-cyan-900/40 opacity-40 grayscale',
-                  badge: 'bg-cyan-950 text-cyan-300 border border-cyan-400 font-bold ',
-                  badgeText: '⚡ RARO',
-                  titleColor: 'text-cyan-50 group-hover:text-cyan-300',
-                  cornerGlyph: '⚡',
-                  kanjiGlow: 'opacity-15 text-cyan-400 group-hover:opacity-25',
+                  badge: 'bg-arcane/15 text-arcane border border-arcane font-bold ',
+                  badgeText: '◆ RARO',
+                  titleColor: 'text-ink group-hover:text-arcane',
+                  cornerGlyph: '◆',
+                  kanjiGlow: 'opacity-15 text-arcane group-hover:opacity-25',
                   glowEffect: '',
-                  accentTag: '⚡ Fluxo Chakra',
-                  accentColor: 'text-cyan-400',
+                  accentTag: '◆ Poder oculto',
+                  accentColor: 'text-arcane',
                 },
                 legendary: {
                   container: isUnlocked
                     ? ' bg-[#3a1b02] border border-amber-400 hover:border-amber-300 '
                     : 'bg-slate-950/70 border border-amber-900/40 opacity-40 grayscale',
                   badge: ' bg-amber-500 text-slate-950 font-black border border-amber-300 ',
-                  badgeText: '👑 LENDÁRIO ★★★',
+                  badgeText: '◆ LENDÁRIO',
                   titleColor: 'text-amber-100 group-hover:text-amber-300 font-extrabold',
                   cornerGlyph: '❖',
                   kanjiGlow: 'opacity-20 text-amber-400 group-hover:opacity-35',
                   glowEffect: '',
-                  accentTag: '👑 Mestria Sannin',
+                  accentTag: '◆ Rank S',
                   accentColor: 'text-amber-400',
                 },
               }[card.rarity];
@@ -185,10 +185,10 @@ export const TeachingCardsView: React.FC = () => {
                   {/* Cantoneiras Estilizadas para Lendários e Raros */}
                   {rarityTheme.cornerGlyph && isUnlocked && (
                     <>
-                      <span className="absolute top-1.5 left-1.5 text-[8px] opacity-60 font-mono select-none" style={{ color: card.rarity === 'legendary' ? '#f59e0b' : '#06b6d4' }}>
+                      <span className="absolute top-1.5 left-1.5 text-[8px] opacity-60 font-mono select-none" style={{ color: card.rarity === 'legendary' ? '#FFD23F' : '#B270FF' }}>
                         {rarityTheme.cornerGlyph}
                       </span>
-                      <span className="absolute top-1.5 right-1.5 text-[8px] opacity-60 font-mono select-none" style={{ color: card.rarity === 'legendary' ? '#f59e0b' : '#06b6d4' }}>
+                      <span className="absolute top-1.5 right-1.5 text-[8px] opacity-60 font-mono select-none" style={{ color: card.rarity === 'legendary' ? '#FFD23F' : '#B270FF' }}>
                         {rarityTheme.cornerGlyph}
                       </span>
                     </>
@@ -196,7 +196,7 @@ export const TeachingCardsView: React.FC = () => {
 
                   {/* Kanji Watermark visível */}
                   {card.kanji && (
-                    <div className={`absolute right-1 bottom-1 text-5xl font-serif font-black select-none pointer-events-none transition-opacity ${rarityTheme.kanjiGlow}`}>
+                    <div className={`absolute right-1.5 bottom-1 text-3xl font-black font-wide select-none pointer-events-none transition-opacity ${rarityTheme.kanjiGlow}`}>
                       {card.kanji}
                     </div>
                   )}

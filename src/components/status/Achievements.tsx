@@ -58,7 +58,7 @@ export function useAchievementToasts(): void {
     if (fresh.length === 0) return;
     fresh.slice(0, 2).forEach((id) => {
       const achievement = list.find((a) => a.id === id);
-      if (achievement) pushToast({ kind: 'success', title: 'Conquista desbloqueada', message: `${achievement.title} — ${achievement.description}.` });
+      if (achievement) pushToast({ kind: 'card', title: 'Título obtido: ' + achievement.title, message: `${achievement.description}.` });
     });
     setSeen([...seen, ...fresh]);
     // `list` muda junto com `unlockedKey`; a chave evita repetir o efeito a cada render

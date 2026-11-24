@@ -4,34 +4,42 @@
 
 /*
  * ────────────────────────────────────────────────────────────────
- *  Making Legends — sistema visual "Obsidiana"
- *  Fundo sólido, uma única cor de destaque, superfícies planas com
- *  filete fino e tipografia de uma só família (Archivo, largura variável).
- *  Os tokens abaixo trocam com a classe do <html>: `dark` (padrão) | `light`.
+ *  Making Legends — sistema visual "O Sistema"
+ *  Janelas de status de um jogador: fundo azul-noite, painéis
+ *  translúcidos com filete e brilho neon. Quatro tons com significado:
+ *   - azul   (accent) → padrão do Sistema: avisos, missões, progresso
+ *   - roxo   (arcane) → classe, habilidades, poder oculto
+ *   - amarelo (gold)  → recompensas, subir de nível e de rank
+ *   - vermelho (danger)→ penalidade, alerta, sequência em risco
+ *  Os tokens trocam com a classe do <html>: `dark` (padrão) | `light`.
  * ────────────────────────────────────────────────────────────────
  */
 @layer base {
   :root {
     /* ── Tema escuro (padrão) ── */
-    --bg: 12 11 10;
-    --surface: 22 21 19;
-    --surface-2: 31 30 27;
-    --line: 46 44 40;
-    --ink: 245 241 232;
-    --ink-2: 168 163 152;
-    --ink-3: 118 114 105;
-    --accent: 255 36 76;
-    --ok: 52 211 139;
-    --gold: 214 178 94;
-    --warn: 240 170 60;
+    --bg: 4 7 16;
+    --surface: 9 15 31;
+    --surface-2: 15 25 48;
+    --line: 33 58 102;
+    --ink: 228 241 255;
+    --ink-2: 146 170 205;
+    --ink-3: 96 117 152;
+    --accent: 46 182 255;
+    --arcane: 178 112 255;
+    --ok: 52 230 165;
+    --gold: 255 210 63;
+    --warn: 255 172 64;
+    --danger: 255 64 98;
     --white: 255 255 255;
+    /* Intensidade do brilho neon (0 no tema claro) */
+    --glow: 1;
 
-    /* Pilares: paleta categórica validada para daltonismo (sempre acompanhada do nome) */
-    --pillar-taijutsu: 238 69 96;
-    --pillar-ninjutsu: 63 143 221;
-    --pillar-chakra: 31 167 107;
-    --pillar-espirito: 184 138 46;
-    --pillar-genjutsu: 143 116 238;
+    /* Atributos (FOR, AGI, VIT, INT, PER) — sempre acompanhados da sigla */
+    --pillar-taijutsu: 255 84 116;
+    --pillar-chakra: 34 211 238;
+    --pillar-espirito: 52 214 155;
+    --pillar-ninjutsu: 98 145 255;
+    --pillar-genjutsu: 180 128 255;
 
     color-scheme: dark;
 
@@ -48,24 +56,27 @@
   }
 
   html.light {
-    --bg: 246 243 237;
+    --bg: 236 242 251;
     --surface: 255 255 255;
-    --surface-2: 240 236 228;
-    --line: 226 221 210;
-    --ink: 22 20 16;
-    --ink-2: 100 95 85;
-    --ink-3: 146 140 128;
-    --accent: 222 18 58;
-    --ok: 14 140 90;
-    --gold: 148 110 24;
-    --warn: 180 110 10;
-    --white: 22 20 16;
+    --surface-2: 228 236 248;
+    --line: 196 212 236;
+    --ink: 9 19 40;
+    --ink-2: 68 88 120;
+    --ink-3: 120 138 168;
+    --accent: 0 118 220;
+    --arcane: 118 58 220;
+    --ok: 8 138 92;
+    --gold: 168 118 0;
+    --warn: 184 110 10;
+    --danger: 212 28 70;
+    --white: 9 19 40;
+    --glow: 0.35;
 
-    --pillar-taijutsu: 214 30 66;
-    --pillar-ninjutsu: 27 111 196;
-    --pillar-chakra: 14 140 90;
-    --pillar-espirito: 160 118 20;
-    --pillar-genjutsu: 110 80 220;
+    --pillar-taijutsu: 214 30 70;
+    --pillar-chakra: 8 140 170;
+    --pillar-espirito: 8 138 92;
+    --pillar-ninjutsu: 40 92 220;
+    --pillar-genjutsu: 118 66 220;
 
     color-scheme: light;
   }
@@ -132,8 +143,10 @@
     padding-right: var(--safe-right);
     overflow-x: clip;
     background:
-      radial-gradient(120% 34rem at 50% -8rem, rgb(var(--accent) / 0.055), transparent 70%),
+      radial-gradient(110% 30rem at 50% -10rem, rgb(var(--accent) / calc(0.16 * var(--glow))), transparent 70%),
+      radial-gradient(80% 26rem at 100% 110%, rgb(var(--arcane) / calc(0.10 * var(--glow))), transparent 70%),
       rgb(var(--bg));
+    background-attachment: fixed;
     color: rgb(var(--ink));
   }
 
@@ -150,7 +163,7 @@
     background: rgb(var(--bg));
   }
   html.light .safe-top-scrim {
-    background: rgb(22 20 16);
+    background: rgb(9 19 40);
   }
 
   /* Cabeçalho fixo logo abaixo da área segura */
@@ -176,7 +189,8 @@
     background: rgb(var(--bg) / 0.92);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
-    border-top: 1px solid rgb(var(--line));
+    border-top: 1px solid rgb(var(--accent) / 0.22);
+    box-shadow: 0 -10px 30px -18px rgb(var(--accent) / calc(0.6 * var(--glow)));
   }
 
   /* Espaço no fim das telas para o último item ficar acima da barra inferior */
@@ -204,7 +218,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    background-color: rgb(8 7 6 / 0.72);
+    background-color: rgb(2 4 12 / 0.78);
     padding: max(var(--safe-top), 0.875rem) max(var(--safe-right), 0.75rem) max(var(--safe-bottom), 0.875rem)
       max(var(--safe-left), 0.75rem);
   }
@@ -232,11 +246,143 @@
 
   /* ── Peças do sistema novo ── */
 
-  /* Superfície padrão: plana, filete fino, cantos de 16px */
+  /* Superfície padrão: painel do Sistema — translúcido, filete azul e brilho leve */
   .card {
+    background: linear-gradient(180deg, rgb(var(--surface-2) / 0.72), rgb(var(--surface) / 0.92));
+    border: 1px solid rgb(var(--accent) / 0.22);
+    border-radius: 0.625rem;
+    box-shadow:
+      inset 0 1px 0 rgb(var(--accent) / calc(0.10 * var(--glow))),
+      0 0 22px -10px rgb(var(--accent) / calc(0.45 * var(--glow)));
+  }
+  html.light .card {
     background: rgb(var(--surface));
-    border: 1px solid rgb(var(--line));
-    border-radius: 1rem;
+    border-color: rgb(var(--line));
+    box-shadow: 0 1px 2px rgb(9 19 40 / 0.04);
+  }
+
+  /*
+   * JANELA DO SISTEMA — o aviso que aparece para o jogador.
+   * Uso: <div class="sys-window sys-blue|sys-purple|sys-gold|sys-red">
+   *        <div class="sys-head"><span class="sys-bang">!</span><span class="sys-title">Notificação</span></div>
+   *        ...conteúdo...
+   *      </div>
+   * O componente <SystemWindow> (ui/kit.tsx) monta essa estrutura.
+   */
+  .sys-window {
+    --sys: var(--accent);
+    position: relative;
+    border-radius: 0.375rem;
+    border: 1px solid rgb(var(--sys) / 0.75);
+    background:
+      linear-gradient(180deg, rgb(var(--sys) / 0.10), transparent 38%),
+      repeating-linear-gradient(0deg, rgb(var(--sys) / calc(0.035 * var(--glow))) 0 1px, transparent 1px 3px),
+      rgb(var(--surface) / 0.94);
+    box-shadow:
+      0 0 0 1px rgb(var(--sys) / 0.12),
+      inset 0 0 26px -6px rgb(var(--sys) / calc(0.45 * var(--glow))),
+      0 0 34px -6px rgb(var(--sys) / calc(0.55 * var(--glow)));
+  }
+  html.light .sys-window {
+    background: linear-gradient(180deg, rgb(var(--sys) / 0.08), transparent 40%), rgb(var(--surface));
+    box-shadow: 0 0 0 1px rgb(var(--sys) / 0.12), 0 8px 24px -12px rgb(var(--sys) / 0.45);
+  }
+  /* Cantoneiras nos quatro cantos */
+  .sys-window::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    pointer-events: none;
+    background:
+      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) top left / 14px 2px,
+      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) top left / 2px 14px,
+      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) top right / 14px 2px,
+      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) top right / 2px 14px,
+      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) bottom left / 14px 2px,
+      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) bottom left / 2px 14px,
+      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) bottom right / 14px 2px,
+      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) bottom right / 2px 14px;
+    background-repeat: no-repeat;
+    filter: drop-shadow(0 0 4px rgb(var(--sys) / calc(0.9 * var(--glow))));
+  }
+  .sys-blue { --sys: var(--accent); }
+  .sys-purple { --sys: var(--arcane); }
+  .sys-gold { --sys: var(--gold); }
+  .sys-red { --sys: var(--danger); }
+  .sys-green { --sys: var(--ok); }
+
+  /* Cabeçalho da janela: caixa com "!" e o título em caixa alta, centralizado */
+  .sys-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    margin: 0 auto;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.4rem 1rem;
+    border: 1px solid rgb(var(--sys) / 0.7);
+    border-radius: 0.25rem;
+    background: rgb(var(--sys) / 0.08);
+    box-shadow: inset 0 0 12px -4px rgb(var(--sys) / calc(0.6 * var(--glow)));
+  }
+  .sys-bang {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border: 1.5px solid rgb(var(--sys));
+    border-radius: 0.25rem;
+    color: rgb(var(--sys));
+    font-weight: 900;
+    font-size: 0.8125rem;
+    line-height: 1;
+    box-shadow: 0 0 8px rgb(var(--sys) / calc(0.7 * var(--glow)));
+    flex-shrink: 0;
+  }
+  .sys-title {
+    font-stretch: 110%;
+    font-weight: 800;
+    font-size: 0.875rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgb(var(--ink));
+    text-shadow: 0 0 10px rgb(var(--sys) / calc(0.9 * var(--glow)));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Texto com brilho na cor da janela */
+  .sys-glow {
+    color: rgb(var(--sys));
+    text-shadow: 0 0 12px rgb(var(--sys) / calc(0.8 * var(--glow)));
+  }
+  /* Divisória fina com brilho */
+  .sys-rule {
+    height: 1px;
+    border: 0;
+    background: linear-gradient(90deg, transparent, rgb(var(--sys) / 0.7), transparent);
+  }
+
+  /* Selo de rank: a letra dentro de um quadro com brilho */
+  .rank-badge {
+    --sys: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    padding: 0 0.375rem;
+    border: 1.5px solid rgb(var(--sys));
+    border-radius: 0.3rem;
+    font-weight: 900;
+    font-stretch: 110%;
+    color: rgb(var(--sys));
+    background: rgb(var(--sys) / 0.1);
+    text-shadow: 0 0 8px rgb(var(--sys) / calc(0.9 * var(--glow)));
+    box-shadow: 0 0 10px -2px rgb(var(--sys) / calc(0.7 * var(--glow)));
+    line-height: 1;
   }
 
   /* Rótulo: caixa alta, espaçamento largo — a mesma voz do "MAKING" da marca */
@@ -253,9 +399,10 @@
   .t-title {
     font-stretch: 75%;
     font-weight: 800;
-    letter-spacing: 0.005em;
+    letter-spacing: 0.02em;
     line-height: 0.95;
     text-transform: uppercase;
+    text-shadow: 0 0 18px rgb(var(--accent) / calc(0.45 * var(--glow)));
   }
 
   /* Números de destaque: largos, pesados, tabulares */
@@ -290,20 +437,50 @@
     pointer-events: none;
   }
   .btn-primary {
-    background: rgb(var(--accent));
-    color: #fff;
+    background: linear-gradient(180deg, rgb(var(--accent) / 0.30), rgb(var(--accent) / 0.16));
+    border: 1px solid rgb(var(--accent) / 0.9);
+    color: rgb(var(--ink));
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.8125rem;
+    text-shadow: 0 0 10px rgb(var(--accent) / calc(0.9 * var(--glow)));
+    box-shadow: inset 0 0 14px -4px rgb(var(--accent) / 0.6), 0 0 18px -6px rgb(var(--accent) / calc(0.8 * var(--glow)));
   }
   .btn-primary:hover {
-    opacity: 0.92;
+    background: linear-gradient(180deg, rgb(var(--accent) / 0.42), rgb(var(--accent) / 0.22));
+  }
+  html.light .btn-primary {
+    background: rgb(var(--accent));
+    color: #fff;
+    text-shadow: none;
+    box-shadow: none;
+  }
+  .btn-gold {
+    background: linear-gradient(180deg, rgb(var(--gold) / 0.28), rgb(var(--gold) / 0.12));
+    border: 1px solid rgb(var(--gold) / 0.9);
+    color: rgb(var(--ink));
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.8125rem;
+    text-shadow: 0 0 10px rgb(var(--gold) / calc(0.9 * var(--glow)));
+    box-shadow: 0 0 18px -6px rgb(var(--gold) / calc(0.8 * var(--glow)));
+  }
+  html.light .btn-gold {
+    background: rgb(var(--gold));
+    color: #fff;
+    text-shadow: none;
   }
   .btn-solid {
     background: rgb(var(--ink));
     color: rgb(var(--bg));
   }
   .btn-ghost {
-    background: transparent;
-    border: 1px solid rgb(var(--line));
+    background: rgb(var(--surface) / 0.4);
+    border: 1px solid rgb(var(--accent) / 0.28);
     color: rgb(var(--ink));
+  }
+  html.light .btn-ghost {
+    border-color: rgb(var(--line));
   }
   .btn-ghost:hover {
     background: rgb(var(--surface-2));
@@ -346,7 +523,8 @@
     color: rgb(var(--ink-3));
   }
   .field:focus {
-    border-color: rgb(var(--ink-3));
+    border-color: rgb(var(--accent) / 0.8);
+    box-shadow: 0 0 12px -4px rgb(var(--accent) / calc(0.8 * var(--glow)));
   }
 
   /* Etiqueta pequena */
@@ -364,9 +542,10 @@
     white-space: nowrap;
   }
   .chip-on {
-    background: rgb(var(--ink));
-    border-color: rgb(var(--ink));
-    color: rgb(var(--bg));
+    background: rgb(var(--accent) / 0.16);
+    border-color: rgb(var(--accent));
+    color: rgb(var(--ink));
+    box-shadow: 0 0 10px -3px rgb(var(--accent) / calc(0.8 * var(--glow)));
   }
 
   /* Trilho de progresso */
@@ -380,7 +559,8 @@
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: rgb(var(--accent));
+    background: linear-gradient(90deg, rgb(var(--accent)), rgb(var(--arcane)));
+    box-shadow: 0 0 10px rgb(var(--accent) / calc(0.8 * var(--glow)));
     transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
@@ -439,7 +619,10 @@
 
   /* Carimbo de concluído das telas antigas: agora um selo discreto */
   .hanko-stamp {
-    font-family: 'Yuji Syuku', 'Noto Serif JP', serif;
+    font-family: 'Archivo', system-ui, sans-serif;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
     color: rgb(var(--accent));
     border: 1px solid currentColor;
     border-radius: 8px;
@@ -482,14 +665,24 @@
   .liquid-glass-card,
   .liquid-glass-nav,
   .liquid-glass-header {
-    background: rgb(var(--surface));
-    border: 1px solid rgb(var(--line));
-    box-shadow: none;
+    background: linear-gradient(180deg, rgb(var(--surface-2) / 0.72), rgb(var(--surface) / 0.92));
+    border: 1px solid rgb(var(--accent) / 0.22);
+    box-shadow: 0 0 22px -10px rgb(var(--accent) / calc(0.45 * var(--glow)));
   }
   .liquid-glass-completed {
     background: rgb(var(--surface));
     border: 1px solid rgb(var(--ok) / 0.35);
   }
+}
+
+/* Janela do Sistema abrindo: o painel "liga" de cima para baixo */
+.animate-sys-open {
+  animation: ml-sys-open 0.42s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+@keyframes ml-sys-open {
+  0% { opacity: 0; transform: scaleY(0.04) scaleX(0.9); filter: brightness(2.2); }
+  45% { opacity: 1; transform: scaleY(1.02) scaleX(1); filter: brightness(1.4); }
+  100% { opacity: 1; transform: scale(1); filter: none; }
 }
 
 /* ── Keyframes ── */
@@ -523,7 +716,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-hit, .animate-float-up, .animate-stamp, .animate-pop, .animate-spin-slow, .animate-in {
+  .animate-hit, .animate-float-up, .animate-stamp, .animate-pop, .animate-spin-slow, .animate-in, .animate-sys-open {
     animation: none !important;
   }
   .track > i {

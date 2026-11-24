@@ -1,7 +1,7 @@
 import { Item } from './types';
 
 export const allGameItems: Record<string, Item> = {
-  // Relíquias de Taijutsu (Corpo)
+  // Relíquias de Força (Corpo)
   pesos_ferro_negro: {
     id: 'pesos_ferro_negro',
     name: 'Pesos de Ferro Negro',
@@ -36,13 +36,13 @@ export const allGameItems: Record<string, Item> = {
     targetPillar: 'taijutsu',
   },
 
-  // Relíquias de Ninjutsu (Mente)
+  // Relíquias de Inteligência (Mente)
   pergaminho_da_sabedoria_antiga: {
     id: 'pergaminho_da_sabedoria_antiga',
-    name: 'Pergaminho da Sabedoria Antiga',
+    name: 'Grimório da Sabedoria Antiga',
     type: 'scroll',
-    description: 'Texto preservado em seda pura que expande a retenção de leitura e estudos.',
-    icon: '📜',
+    description: 'Grimório de runas que expande a retenção de leitura e estudos.',
+    icon: '📘',
     rarity: 'common',
     buffType: 'xp_boost_pillar',
     buffValue: 15,
@@ -71,7 +71,7 @@ export const allGameItems: Record<string, Item> = {
     targetPillar: 'ninjutsu',
   },
 
-  // Relíquias de Chakra (Disciplina / Consistência)
+  // Relíquias de Agilidade (Disciplina / Consistência)
   talisma_do_fluxo_constante: {
     id: 'talisma_do_fluxo_constante',
     name: 'Talismã do Fluxo Constante',
@@ -87,7 +87,7 @@ export const allGameItems: Record<string, Item> = {
     id: 'pedra_do_selamento_ancestral',
     name: 'Pedra de Selamento Ancestral',
     type: 'relic',
-    description: 'Armazena energia residual de disciplina. Concede 1 Escudo de Falha extra na semana.',
+    description: 'Armazena energia residual de disciplina. Concede 1 Escudo de Tenacidade extra na semana.',
     icon: '💠',
     rarity: 'rare',
     buffType: 'extra_shield',
@@ -95,7 +95,7 @@ export const allGameItems: Record<string, Item> = {
   },
   orbe_do_chakra_infinito: {
     id: 'orbe_do_chakra_infinito',
-    name: 'Orbe do Chakra Infinito',
+    name: 'Orbe da Mana Infinita',
     type: 'relic',
     description: 'A consistência se torna inabalável. Bônus massivo em tarefas de disciplina.',
     icon: '🔮',
@@ -105,7 +105,7 @@ export const allGameItems: Record<string, Item> = {
     targetPillar: 'chakra',
   },
 
-  // Relíquias de Espírito (Confiança / Coragem)
+  // Relíquias de Vitalidade (Confiança / Coragem)
   insignia_da_coragem_silenciosa: {
     id: 'insignia_da_coragem_silenciosa',
     name: 'Insígnia da Coragem Silenciosa',
@@ -132,7 +132,7 @@ export const allGameItems: Record<string, Item> = {
     id: 'estandarte_do_lobo_indomavel',
     name: 'Estandarte do Lobo Indomável',
     type: 'relic',
-    description: 'Símbolo dos guerreiros que nunca aceitam a derrota.',
+    description: 'Símbolo dos caçadores que nunca aceitam a derrota.',
     icon: '🐺',
     rarity: 'epic',
     buffType: 'xp_boost_pillar',
@@ -140,7 +140,7 @@ export const allGameItems: Record<string, Item> = {
     targetPillar: 'espirito',
   },
 
-  // Relíquias de Genjutsu (Foco / Concentração)
+  // Relíquias de Percepção (Foco / Concentração)
   incenso_do_vazio_mental: {
     id: 'incenso_do_vazio_mental',
     name: 'Incenso do Vazio Mental',
@@ -190,19 +190,19 @@ export const allGameItems: Record<string, Item> = {
     id: 'laminas_gemeas_da_execucao',
     name: 'Lâminas Gêmeas da Execução',
     type: 'gear',
-    description: 'Aumenta o dano causado aos adversários do Modo Duelo em +30%.',
+    description: 'Aumenta o dano causado aos chefes das masmorras em +30%.',
     icon: '⚔️',
     rarity: 'rare',
     buffType: 'damage_boost',
     buffValue: 30,
   },
-  // ── Itens exclusivos da Loja Shinobi (comprados com Ryō) ──
+  // ── Itens exclusivos da Loja do Sistema (comprados com Ouro) ──
   kunai_de_aco_polido: {
     id: 'kunai_de_aco_polido',
-    name: 'Kunai de Aço Polido',
+    name: 'Adaga de Aço de Mana',
     type: 'gear',
-    description: 'Lâmina de arremesso balanceada pelo ferreiro da vila. Golpes mais precisos na Arena.',
-    icon: '🔪',
+    description: 'Adaga balanceada pelo ferreiro da Associação. Golpes mais precisos nas masmorras.',
+    icon: '🗡️',
     rarity: 'rare',
     buffType: 'damage_boost',
     buffValue: 15,
@@ -212,8 +212,8 @@ export const allGameItems: Record<string, Item> = {
     id: 'elixir_de_ervas_da_montanha',
     name: 'Elixir de Ervas da Montanha',
     type: 'elixir',
-    description: 'Tônico amargo dos ermitões. Concede 1 Escudo de Chakra extra por semana.',
-    icon: '🍵',
+    description: 'Poção amarga dos curandeiros. Concede 1 Escudo de Tenacidade extra por semana.',
+    icon: '🧪',
     rarity: 'rare',
     buffType: 'extra_shield',
     buffValue: 1,
@@ -221,10 +221,10 @@ export const allGameItems: Record<string, Item> = {
   },
   bandana_do_juramento: {
     id: 'bandana_do_juramento',
-    name: 'Bandana do Juramento',
+    name: 'Licença de Caçador',
     type: 'relic',
-    description: 'Placa de metal gravada com o seu juramento ninja. +10% de XP em todas as missões.',
-    icon: '🎗️',
+    description: 'Credencial oficial da Associação com o seu juramento gravado. +10% de XP em todas as missões.',
+    icon: '🪪',
     rarity: 'epic',
     buffType: 'xp_boost_all',
     buffValue: 10,
@@ -232,10 +232,10 @@ export const allGameItems: Record<string, Item> = {
   },
   pergaminho_das_cinco_naturezas: {
     id: 'pergaminho_das_cinco_naturezas',
-    name: 'Pergaminho das Cinco Naturezas',
+    name: 'Núcleo dos Cinco Atributos',
     type: 'scroll',
-    description: 'Fogo, água, vento, terra e raio em equilíbrio. +12% de XP em todas as missões.',
-    icon: '🌀',
+    description: 'Cristal de mana com FOR, AGI, VIT, INT e PER em equilíbrio. +12% de XP em todas as missões.',
+    icon: '💎',
     rarity: 'epic',
     buffType: 'xp_boost_all',
     buffValue: 12,
@@ -243,8 +243,8 @@ export const allGameItems: Record<string, Item> = {
   },
 };
 
-/** Itens iniciais de todo shinobi. */
+/** Itens iniciais de todo caçador. */
 export const STARTER_ITEMS = ['pesos_ferro_negro', 'pergaminho_da_sabedoria_antiga'];
 
-/** Itens vendidos na Loja Shinobi. */
+/** Itens vendidos na Loja do Sistema. */
 export const SHOP_ITEMS = Object.values(allGameItems).filter((i) => (i.shopPrice || 0) > 0);

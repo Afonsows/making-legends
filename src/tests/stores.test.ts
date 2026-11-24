@@ -40,7 +40,7 @@ import { originalAdversaries } from '../core/adversariesData';
 import { getTodayString, addDaysToDateString } from '../core/dateUtils';
 import { deriveTotals } from '../core/ledger';
 
-/** Dá Ryō ao shinobi do jeito certo: com um lançamento no livro-razão. */
+/** Dá Ouro ao shinobi do jeito certo: com um lançamento no livro-razão. */
 function seedRyo(amount: number) {
   useUserStore.getState().grantReward({ key: `test:ryo:${Math.random()}`, label: 'teste', baseXp: 0, baseRyo: amount, applyRyoBuffs: false });
 }
@@ -83,7 +83,7 @@ const snapshot = () => {
 describe('missões: concluir e desfazer', () => {
   beforeEach(resetAll);
 
-  it('desmarcar devolve exatamente XP, Ryō, pilar e HP do chefe', () => {
+  it('desmarcar devolve exatamente XP, Ouro, pilar e HP do chefe', () => {
     const before = snapshot();
     const m = useHabitStore.getState().missions[3]; // Rank B
     useHabitStore.getState().toggleCompleteMission(m.id);
@@ -154,7 +154,7 @@ describe('missões: concluir e desfazer', () => {
 describe('duelo', () => {
   beforeEach(resetAll);
 
-  it('derrotar e depois desfazer devolve o chefe, a relíquia e o Ryō de vitória', () => {
+  it('derrotar e depois desfazer devolve o chefe, a relíquia e o Ouro de vitória', () => {
     useDuelStore.setState({
       adversaries: originalAdversaries.map((a, i) => (i === 0 ? { ...a, currentHp: 10 } : { ...a })),
     });
@@ -393,7 +393,7 @@ describe('arquitetura: totais derivados e autocorreção', () => {
     useUserStore.getState().checkDayTransition();
   };
 
-  it('XP, nível e Ryō sempre batem com o livro-razão', () => {
+  it('XP, nível e Ouro sempre batem com o livro-razão', () => {
     tick(0, 1, 2, 3, 4, 5);
     tick(2);
     seedRyo(700);
@@ -508,7 +508,7 @@ describe('arquitetura: totais derivados e autocorreção', () => {
 describe('loja', () => {
   beforeEach(resetAll);
 
-  it('compra exige Ryō suficiente e adiciona o item ao inventário', () => {
+  it('compra exige Ouro suficiente e adiciona o item ao inventário', () => {
     expect(useUserStore.getState().buyItem('kunai_de_aco_polido').success).toBe(false);
     seedRyo(3000);
     expect(useUserStore.getState().buyItem('kunai_de_aco_polido').success).toBe(true);
@@ -517,7 +517,7 @@ describe('loja', () => {
     expect(useUserStore.getState().buyItem('kunai_de_aco_polido').success).toBe(false);
   });
 
-  it('Pílula de Soldado vale uma vez por dia e aumenta o XP', () => {
+  it('Poção de Foco vale uma vez por dia e aumenta o XP', () => {
     seedRyo(2000);
     expect(useUserStore.getState().buySoldierPill().success).toBe(true);
     expect(useUserStore.getState().profile.ryo).toBe(1400);

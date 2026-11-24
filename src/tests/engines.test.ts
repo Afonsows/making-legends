@@ -74,7 +74,7 @@ describe('datas', () => {
   });
 });
 
-describe('curva de XP e patentes', () => {
+describe('curva de XP e ranks', () => {
   it('é contínua e crescente', () => {
     for (let lvl = 2; lvl < 100; lvl++) {
       const cost = getRequiredXpForLevel(lvl + 1) - getRequiredXpForLevel(lvl);
@@ -93,7 +93,7 @@ describe('curva de XP e patentes', () => {
     expect(daysTo(66)).toBeLessThan(550);
   });
 
-  it('nível e patente derivam do XP total', () => {
+  it('nível e rank derivam do XP total', () => {
     expect(getLevelFromTotalXp(0)).toBe(1);
     expect(getLevelFromTotalXp(getRequiredXpForLevel(5))).toBe(5);
     expect(getLevelFromTotalXp(getRequiredXpForLevel(5) - 1)).toBe(4);
@@ -106,22 +106,25 @@ describe('curva de XP e patentes', () => {
 
   it('soma os bônus de XP (relíquias, Elite e Pílula) de forma aditiva', () => {
     const items = [allGameItems.pesos_ferro_negro, allGameItems.lente_da_lenda_forjada];
-    expect(calculateXpGainWithBuffs(100, 'taijutsu', items).finalXp).toBe(135); // +15% +20%
+    expect(calculateXpGainWithBuffs(100, 'taijutsu', items).finalXp).toBe(185); // +15% +20% +50% (Força)
+    expect(calculateXpGainWithBuffs(100, 'taijutsu', items, { physicalBonus: false }).finalXp).toBe(135);
+    expect(calculateXpGainWithBuffs(100, 'taijutsu', []).finalXp).toBe(150); // atividade física rende mais
+    expect(calculateXpGainWithBuffs(100, 'ninjutsu', [], { classBonusPct: 10 }).finalXp).toBe(110);
     expect(calculateXpGainWithBuffs(100, 'ninjutsu', items).finalXp).toBe(120); // só o geral
     expect(calculateXpGainWithBuffs(100, 'ninjutsu', [], { isEliteMode: true }).finalXp).toBe(120);
     expect(calculateXpGainWithBuffs(100, 'ninjutsu', [], { isEliteMode: true, soldierPillActive: true }).finalXp).toBe(145);
   });
 });
 
-describe('Ryō', () => {
-  it('aplica bônus de sequência e patente', () => {
+describe('Ouro', () => {
+  it('aplica bônus de sequência e rank', () => {
     expect(calculateRyoGainWithBuffs(100, 0, 1).finalRyo).toBe(100);
     expect(calculateRyoGainWithBuffs(100, 7, 1).finalRyo).toBe(110);
     expect(calculateRyoGainWithBuffs(100, 7, 12).finalRyo).toBe(120);
     expect(calculateRyoGainWithBuffs(0, 30, 50).finalRyo).toBe(0);
   });
 
-  it('soma o Ryō de promoção entre níveis', () => {
+  it('soma o Ouro de promoção entre níveis', () => {
     expect(getLevelUpRyoBetween(1, 3)).toBe(getLevelUpRyoReward(2) + getLevelUpRyoReward(3));
     expect(getLevelUpRyoBetween(3, 3)).toBe(0);
   });
@@ -160,7 +163,7 @@ describe('progresso diário', () => {
   });
 });
 
-describe('sequência e Escudo de Chakra', () => {
+describe('sequência e Escudo de Tenacidade', () => {
   const today = '2026-11-12';
 
   it('conta dias seguidos e não quebra enquanto hoje está em andamento', () => {

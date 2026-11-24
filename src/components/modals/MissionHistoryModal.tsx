@@ -35,7 +35,7 @@ export const MissionHistoryModal: React.FC<MissionHistoryModalProps> = ({ isOpen
   const handleRecalibrate = () => {
     const result = recalibrateFromMissions();
     soundFx.playScrollOpen();
-    setRecalibrateNotice(`Ficha verificada: ${result.totalXp} XP, Nível ${result.level}, ${result.ryo} Ryō. Nada foi apagado.`);
+    setRecalibrateNotice(`Ficha verificada: ${result.totalXp} XP, Nível ${result.level}, ${result.ryo} Ouro. Nada foi apagado.`);
     setTimeout(() => {
       setRecalibrateNotice(null);
     }, 4000);
@@ -64,7 +64,7 @@ export const MissionHistoryModal: React.FC<MissionHistoryModalProps> = ({ isOpen
                 Histórico & Auditoria de Missões
               </h3>
               <p className="text-[11px] text-slate-400">
-                Auditoria de conclusões, estornos e sincronização de XP/Ryō
+                Auditoria de conclusões, estornos e sincronização de XP/Ouro
               </p>
             </div>
           </div>
@@ -129,9 +129,9 @@ export const MissionHistoryModal: React.FC<MissionHistoryModalProps> = ({ isOpen
                 </span>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                <span className="text-slate-400 block text-[10px]">Ryō em Carteira</span>
+                <span className="text-slate-400 block text-[10px]">Ouro em Carteira</span>
                 <span className="font-bold text-amber-300 font-mono text-sm">
-                  {profile.ryo} Ryō
+                  {profile.ryo} Ouro
                 </span>
               </div>
             </div>
@@ -217,7 +217,7 @@ export const MissionHistoryModal: React.FC<MissionHistoryModalProps> = ({ isOpen
                       {log.xp >= 0 ? `+${log.xp}` : log.xp} XP
                     </span>
                     <span className={log.ryo >= 0 ? 'text-amber-300' : 'text-rose-400'}>
-                      {log.ryo >= 0 ? `+${log.ryo}` : log.ryo} Ryō
+                      {log.ryo >= 0 ? `+${log.ryo}` : log.ryo} Ouro
                     </span>
                   </div>
                 </div>

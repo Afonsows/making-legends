@@ -60,7 +60,7 @@ export const BossCard: React.FC<BossCardProps> = ({ adversary, lastDamage, isTar
               <span>{adversary.avatarEmoji || '🥷'}</span>
             </div>
             {adversary.isDefeated && (
-              <span className="absolute -bottom-2 -right-2 hanko-stamp text-xl px-1 py-0.5 bg-slate-950/80">勝</span>
+              <span className="absolute -bottom-2 -right-2 hanko-stamp text-xl px-1 py-0.5 bg-slate-950/80">OK</span>
             )}
             {showHit && (
               <div
@@ -107,7 +107,7 @@ export const BossCard: React.FC<BossCardProps> = ({ adversary, lastDamage, isTar
               style={{ width: `${hpPercentage}%` }}
             />
           </div>
-          <p className="text-[10px] text-slate-500 text-right">O XP final de cada missão concluída vira dano. Desmarcar a missão devolve a vida ao adversário.</p>
+          <p className="text-[10px] text-slate-500 text-right">O XP final de cada missão concluída vira dano. Desmarcar a missão devolve a vida ao chefe.</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-3 border-t border-shinobi-border">

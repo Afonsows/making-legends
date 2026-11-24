@@ -4,10 +4,10 @@
  * para que telas e stores importem de um lugar só.
  *
  *  dayLog.ts       registro diário (fatos → Dia Cumprido)
- *  streak.ts       sequência e Escudo de Chakra
+ *  streak.ts       sequência e Escudo de Tenacidade
  *  challenges.ts   desafios: estado e indicadores derivados das marcações
  *  cycle.ts        leitura dos ciclos do formato antigo
- *  ledger.ts       livro-razão de XP/Ryō (totais sempre derivados)
+ *  ledger.ts       livro-razão de XP/Ouro (totais sempre derivados)
  *  progression.ts  reconciliação única de dias, escudos e sequência
  *  syncMerge.ts    mesclagem entre aparelhos
  */

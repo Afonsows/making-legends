@@ -133,7 +133,7 @@ export const useDuelStore = create<DuelStoreState>()(
         if (isDefeatedNow) {
           const reward = getBossVictoryReward(updatedAdversary);
           const userStore = useUserStore.getState();
-          // Relíquia repetida vira Ryō extra (o ferreiro compra a peça duplicada)
+          // Relíquia repetida vira Ouro extra (o ferreiro compra a peça duplicada)
           const isDuplicate = userStore.profile.inventory.includes(updatedAdversary.rewardItem.id);
           const duplicateRyo = isDuplicate ? getDuplicateRelicRyo(updatedAdversary) : 0;
           userStore.grantReward({
@@ -186,7 +186,7 @@ export const useDuelStore = create<DuelStoreState>()(
             {
               id: `undo_${Date.now()}`,
               damage: -total,
-              message: 'Missão desfeita — o adversário recuperou a resistência.',
+              message: 'Missão desfeita — o chefe recuperou a resistência.',
               isCritical: false,
               isWeakness: false,
               timestamp: logTime(),

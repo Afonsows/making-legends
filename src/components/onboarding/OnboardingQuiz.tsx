@@ -59,7 +59,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
 
   const totalSteps = 6;
 
-  /** Aplica o Pergaminho de Missões gerado a partir das respostas do quiz. */
+  /** Aplica as missões geradas a partir das respostas da avaliação. */
   const applyQuizMissions = () => {
     const generated = generateStarterMissions({
       goal: selectedGoal,
@@ -75,7 +75,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
   /** Começar sem conta: progresso salvo apenas neste aparelho (pode sincronizar depois). */
   const handleStartOffline = () => {
     if (!userName.trim()) {
-      setErrorMessage('Informe seu nome ou codinome shinobi para começar.');
+      setErrorMessage('Informe seu nome ou nome de caçador para começar.');
       return;
     }
     applyQuizMissions();
@@ -108,7 +108,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
   // Cadastro Real com Supabase Auth e RLS
   const handleRegisterAndComplete = async () => {
     if (!userName.trim()) {
-      setErrorMessage('Por favor, informe seu nome ou codinome shinobi.');
+      setErrorMessage('Por favor, informe seu nome de caçador.');
       return;
     }
     if (!userEmail.trim() || !userEmail.includes('@')) {
@@ -211,10 +211,10 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
 
   return (
     <div className="app-shell bg-shinobi-bg text-slate-100 flex flex-col items-center justify-center px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[max(env(safe-area-inset-bottom),1rem)] relative">
-      {/* Fundo Shinobi Animado em Loop: Fogueira, Shinobi, Lua Cheia, Brasas e Sakura */}
+      {/* Fundo do Sistema */}
 
       <div className="w-full max-w-xl relative z-10 space-y-6">
-        {/* Header da Academia com Logo Oficial */}
+        {/* Cabeçalho com a logo oficial */}
         <div className="text-center space-y-3 flex flex-col items-center">
           <div className="relative group">
             <div className="absolute -inset-1 bg-shinobi-crimson rounded-2xl blur-md opacity-60 group-hover:opacity-100 transition duration-500 " />
@@ -226,13 +226,13 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
           </div>
 
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-shinobi-card/90 border border-shinobi-gold/40 text-shinobi-gold text-xs font-mono font-bold ">
-            <span>🥷</span> Avaliação de Aptidão da Academia Shinobi
+            <span className="sys-bang !w-4 !h-4 !text-[10px]" aria-hidden="true">!</span> Avaliação de Despertar do Sistema
           </div>
           <h1 className="font-cinzel text-2xl sm:text-3xl font-bold tracking-tight text-slate-100">
-            Forje Sua Lenda em 66 Dias
+            Você foi escolhido pelo Sistema
           </h1>
           <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Baseado no protocolo científico de neuroplasticidade de Phillippa Lally (UCL).
+            Responda a avaliação para despertar como caçador. Seu primeiro desafio de 66 dias segue o estudo de formação de hábitos de Phillippa Lally (UCL).
           </p>
         </div>
 
@@ -304,7 +304,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                 ) : (
                   <>
                     <LogIn className="w-4 h-4" />
-                    <span>Entrar no Dojo</span>
+                    <span>Entrar no Sistema</span>
                   </>
                 )}
               </button>
@@ -343,10 +343,10 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                 </h3>
                 <div className="space-y-2">
                   {[
-                    { id: 'all', label: 'Equilíbrio Total nos 5 Pilares (Corpo, Mente, Foco, Disciplina, Espírito)', icon: '🌟' },
-                    { id: 'body', label: 'Dominar o Taijutsu: Físico forte, postura e vigor inabalável', icon: '🥋' },
-                    { id: 'focus', label: 'Dominar o Genjutsu: Deep work, foco implacável e zero procrastinação', icon: '🎯' },
-                    { id: 'mind', label: 'Dominar o Ninjutsu: Leitura diária, novos conhecimentos e projetos', icon: '📜' },
+                    { id: 'all', label: 'Equilíbrio total nos 5 atributos (Força, Agilidade, Vitalidade, Inteligência e Percepção)', icon: '🌟' },
+                    { id: 'body', label: 'Força: físico forte, treino e vigor (o que mais rende XP)', icon: '💪' },
+                    { id: 'focus', label: 'Percepção: foco profundo, presença e zero distração', icon: '🎯' },
+                    { id: 'mind', label: 'Inteligência: leitura diária, estudo e novos conhecimentos', icon: '📘' },
                   ].map((opt) => (
                     <button
                       key={opt.id}
@@ -404,7 +404,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                   {[
                     { id: 'low', label: 'Sedentário ou menos de 2x na semana', icon: '🍃' },
                     { id: 'medium', label: 'Regular: Treino 2 a 4x na semana com oscilações', icon: '⚔️' },
-                    { id: 'high', label: 'Atleta consistente: Treino 5x+ e quero avançar na forja física', icon: '🔥' },
+                    { id: 'high', label: 'Atleta consistente: treino 5x+ e quero subir de rank no físico', icon: '🔥' },
                   ].map((opt) => (
                     <button
                       key={opt.id}
@@ -433,7 +433,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                   {[
                     { id: 'low', label: 'Raro: Não leio quase nada nos últimos meses', icon: '📭' },
                     { id: 'medium', label: 'Inconstante: Leio alguns dias, mas perco o ritmo facilmente', icon: '📖' },
-                    { id: 'high', label: 'Diário: Leio todos os dias e busco aplicar o conhecimento', icon: '🏮' },
+                    { id: 'high', label: 'Diário: Leio todos os dias e busco aplicar o conhecimento', icon: '📚' },
                   ].map((opt) => (
                     <button
                       key={opt.id}
@@ -486,10 +486,10 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
               <div className="space-y-4">
                 <div>
                   <h3 className="text-sm sm:text-base font-bold text-slate-100">
-                    6. Forje a sua Ficha de Aspirante Shinobi
+                    6. Registre-se como caçador
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Seus dados permitirão sincronizar seu progresso, subir de patente e acessar em qualquer dispositivo.
+                    Seus dados permitirão sincronizar seu progresso, subir de rank e acessar em qualquer dispositivo.
                   </p>
                 </div>
 
@@ -497,7 +497,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                   {/* Nome */}
                   <div className="space-y-1">
                     <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-shinobi-gold" /> Nome ou Codinome Shinobi
+                      <User className="w-3.5 h-3.5 text-shinobi-gold" /> Nome de caçador
                     </label>
                     <input
                       type="text"
@@ -509,10 +509,10 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                     />
                   </div>
 
-                  {/* Gênero Shinobi */}
+                  {/* Gênero */}
                   <div className="space-y-1">
                     <label className="text-xs font-semibold text-slate-300">
-                      Gênero do Shinobi
+                      Gênero
                     </label>
                     <div className="grid grid-cols-2 gap-2">
                       <button
@@ -524,8 +524,8 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                             : 'border-shinobi-border bg-shinobi-bg/60 text-slate-400 hover:text-slate-200'
                         }`}
                       >
-                        <span className="text-base">🥷</span>
-                        <span>Masculino (Shinobi)</span>
+                        <span className="text-base">🧍‍♂️</span>
+                        <span>Caçador</span>
                       </button>
                       <button
                         type="button"
@@ -536,8 +536,8 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                             : 'border-shinobi-border bg-shinobi-bg/60 text-slate-400 hover:text-slate-200'
                         }`}
                       >
-                        <span className="text-base">🥷‍♀️</span>
-                        <span>Feminino (Kunoichi)</span>
+                        <span className="text-base">🧍‍♀️</span>
+                        <span>Caçadora</span>
                       </button>
                     </div>
                   </div>
@@ -638,11 +638,11 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                 {isLoading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Forjando Ficha Shinobi...</span>
+                    <span>Despertando...</span>
                   </>
                 ) : (
                   <>
-                    <span>{step === totalSteps ? 'Criar Conta & Iniciar Protocolo' : 'Próxima Avaliação'}</span>
+                    <span>{step === totalSteps ? 'Criar conta e despertar' : 'Próximo'}</span>
                     <ChevronRight className="w-4 h-4" />
                   </>
                 )}

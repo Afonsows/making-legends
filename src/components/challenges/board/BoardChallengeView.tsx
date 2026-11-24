@@ -154,7 +154,7 @@ export const BoardChallengeView: React.FC<BoardChallengeViewProps> = ({ challeng
           {!isToday && !isFuture && (
             <div className="flex items-center justify-between gap-2 mt-3 text-[13px] text-ink2">
               <span>
-                Corrigindo <b className="text-ink">{shortDate(date)}</b>: conta para o desafio, sem XP nem Ryō.
+                Corrigindo <b className="text-ink">{shortDate(date)}</b>: conta para o desafio, sem XP nem Ouro.
               </span>
               <button type="button" onClick={() => setSelectedDate(today)} className="btn btn-ghost btn-sm shrink-0">
                 <RotateCcw className="w-3.5 h-3.5" /> Hoje

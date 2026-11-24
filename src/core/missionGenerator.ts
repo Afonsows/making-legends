@@ -1,6 +1,7 @@
 import { Mission, TimeOfDay } from './types';
 import { MissionRank, PillarId } from '../theme/types';
-import { shinobiTheme } from '../theme/shinobi.theme';
+import { systemTheme } from '../theme/system.theme';
+import { clampMissionRank } from './hunter';
 
 export interface QuizAnswers {
   goal: 'all' | 'body' | 'focus' | 'mind' | string;
@@ -15,11 +16,14 @@ const upgrade = (rank: MissionRank, steps = 1): MissionRank =>
   RANK_ORDER[Math.min(RANK_ORDER.length - 1, RANK_ORDER.indexOf(rank) + steps)];
 
 /**
- * Gera o Pergaminho de Missões inicial a partir do quiz de aptidão.
+ * Gera as missões iniciais a partir da avaliação de despertar.
  * Começa leve onde a pessoa está mais fraca (regra dos 2 minutos) e mais
- * exigente onde ela já tem base — e reforça o pilar escolhido como objetivo.
+ * exigente onde ela já tem base — e reforça o atributo escolhido como objetivo.
+ *
+ * As missões respeitam o rank do caçador: um iniciante (Rank E) só recebe
+ * missões que ele pode aceitar (E e D; C a partir do nível 3).
  */
-export function generateStarterMissions(answers: QuizAnswers): Mission[] {
+export function generateStarterMissions(answers: QuizAnswers, level: number = 1): Mission[] {
   const list: { title: string; description: string; pillarId: PillarId; rank: MissionRank; timeOfDay: TimeOfDay }[] = [];
 
   list.push(
@@ -30,14 +34,14 @@ export function generateStarterMissions(answers: QuizAnswers): Mission[] {
 
   let training: (typeof list)[number] =
     answers.workout === 'high'
-      ? { title: 'Treino intenso de Taijutsu', description: '60+ minutos de treino com progressão de carga, ritmo ou distância.', pillarId: 'taijutsu', rank: 'B', timeOfDay: 'morning' }
+      ? { title: 'Treino intenso de Força', description: '60+ minutos de treino com progressão de carga, ritmo ou distância.', pillarId: 'taijutsu', rank: 'B', timeOfDay: 'morning' }
       : answers.workout === 'medium'
-      ? { title: 'Treinamento de Taijutsu', description: '30 a 45 minutos de força, corrida ou calistenia com boa postura.', pillarId: 'taijutsu', rank: 'C', timeOfDay: 'morning' }
+      ? { title: 'Treinamento de Força', description: '30 a 45 minutos de força, corrida ou calistenia com boa postura.', pillarId: 'taijutsu', rank: 'C', timeOfDay: 'morning' }
       : { title: 'Movimento diário', description: '20 minutos de caminhada, mobilidade ou exercícios leves. O importante é não falhar.', pillarId: 'taijutsu', rank: 'D', timeOfDay: 'morning' };
 
   let reading: (typeof list)[number] =
     answers.reading === 'high'
-      ? { title: 'Estudo profundo dos pergaminhos', description: '30 minutos de leitura técnica + um resumo de 3 linhas do que aprendeu.', pillarId: 'ninjutsu', rank: 'C', timeOfDay: 'afternoon' }
+      ? { title: 'Estudo profundo', description: '30 minutos de leitura técnica + um resumo de 3 linhas do que aprendeu.', pillarId: 'ninjutsu', rank: 'C', timeOfDay: 'afternoon' }
       : answers.reading === 'medium'
       ? { title: 'Leitura com anotação', description: 'Ler 15 páginas e anotar 1 ideia que você vai aplicar.', pillarId: 'ninjutsu', rank: 'D', timeOfDay: 'afternoon' }
       : { title: 'Abrir o livro (5 páginas)', description: 'Só 5 páginas. Começar pequeno é o jutsu mais poderoso contra a inércia.', pillarId: 'ninjutsu', rank: 'E', timeOfDay: 'evening' };
@@ -66,7 +70,7 @@ export function generateStarterMissions(answers: QuizAnswers): Mission[] {
 
   const now = new Date().toISOString();
   return list.map((m, idx) => {
-    const info = shinobiTheme.missionRanks[m.rank];
+    const info = systemTheme.missionRanks[m.rank];
     return {
       id: `mis_quiz_${Date.now()}_${idx}`,
       ...m,

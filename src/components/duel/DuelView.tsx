@@ -51,7 +51,7 @@ export const DuelView: React.FC<DuelViewProps> = () => {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-rose-600/20 text-rose-400 font-bold border border-rose-600/40">
-              Arena de Duelo Shinobi
+              Masmorras
             </span>
             <span className="text-xs text-slate-400 font-mono">
               {defeatedCount} / 30 Adversários Derrotados
@@ -59,8 +59,8 @@ export const DuelView: React.FC<DuelViewProps> = () => {
           </div>
 
           <h2 className="font-cinzel text-lg sm:text-xl text-slate-100 flex items-center gap-2">
-            <span className="font-kanji text-shinobi-orange text-2xl">決闘</span>
-            <span>Arena de Treinamento</span>
+            
+            <span>Masmorras</span>
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
             Cada missão concluída converte seu XP em dano físico e mental contra o oponente ativo.

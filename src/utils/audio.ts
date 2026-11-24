@@ -1,24 +1,22 @@
 /**
- * Sintetizador de efeitos sonoros Shinobi — 100% Web Audio API, sem arquivos externos.
+ * Sintetizador de efeitos sonoros do Sistema — 100% Web Audio API, sem arquivos externos.
  *
- * Paleta sonora inspirada na música tradicional japonesa (sem copiar nenhuma obra):
- *  - Koto: corda dedilhada (síntese Karplus-Strong) na escala pentatônica "In" (Miyako-bushi)
- *  - Taiko: tambor grave com queda de afinação
- *  - Hyoshigi: claves de madeira que anunciam o início de algo
- *  - Shakuhachi: flauta de bambu soprada (seno + sopro filtrado + vibrato)
- *  - Sino de templo e gongo: parciais inarmônicas com cauda longa
- *  - Katana, kunai e fumaça: ruído filtrado com envelopes rápidos
+ * Paleta sonora "interface de jogador" (original, sem copiar nenhuma obra):
+ *  - Sino digital: seno + harmônico com leve modulação, ataque instantâneo e brilho
+ *  - Varredura: dente de serra passando por um filtro que abre (energia carregando)
+ *  - Impacto: grave com queda de afinação (golpe, porta de masmorra)
+ *  - Ruído filtrado: lâmina, ar, energia
+ *  - Gongo e sino de meditação: cauda longa para os momentos grandes
  */
 
-// Escala "In" em Ré (D, Eb, G, A, Bb) — som clássico de filmes e animes de ninja
-const IN_SCALE = [146.83, 155.56, 196.0, 220.0, 233.08, 293.66, 311.13, 392.0, 440.0, 466.16, 587.33, 622.25, 783.99, 880.0];
+// Escala lídia em Lá (A, B, C#, D#, E, F#) — soa "mágica" e luminosa
+const SYS_SCALE = [220.0, 246.94, 277.18, 311.13, 329.63, 369.99, 440.0, 493.88, 554.37, 622.25, 659.25, 739.99, 880.0, 987.77];
 
 class SoundSynthesizer {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private reverbSend: GainNode | null = null;
   private soundEnabled = true;
-  private kotoCache = new Map<string, AudioBuffer>();
   private noiseCache: AudioBuffer | null = null;
 
   public setSoundEnabled(enabled: boolean) {
@@ -55,7 +53,7 @@ class SoundSynthesizer {
       this.master.connect(compressor);
       compressor.connect(this.ctx.destination);
 
-      // Reverb de sala de madeira (dojo) gerado proceduralmente
+      // Reverb amplo e frio (salão de masmorra) gerado proceduralmente
       const convolver = this.ctx.createConvolver();
       convolver.buffer = this.createImpulse(1.8, 2.6);
       this.reverbSend = this.ctx.createGain();
@@ -110,53 +108,7 @@ class SoundSynthesizer {
   // Instrumentos
   // ─────────────────────────────────────────────────────────
 
-  /** Koto — corda dedilhada por Karplus-Strong. */
-  private koto(freq: number, t: number, volume = 0.32, duration = 1.6, wet = 0.35) {
-    const ctx = this.ctx!;
-    const cacheKey = `${freq.toFixed(2)}_${duration}`;
-    let buffer = this.kotoCache.get(cacheKey);
-    if (!buffer) {
-      const sr = ctx.sampleRate;
-      const length = Math.floor(sr * duration);
-      buffer = ctx.createBuffer(1, length, sr);
-      const out = buffer.getChannelData(0);
-      const period = Math.max(2, Math.round(sr / freq));
-      const ring = new Float32Array(period);
-      // Excitação: ruído suavizado (palheta de marfim do koto)
-      let prev = 0;
-      for (let i = 0; i < period; i++) {
-        const r = Math.random() * 2 - 1;
-        prev = prev * 0.45 + r * 0.55;
-        ring[i] = prev;
-      }
-      let idx = 0;
-      const damping = 0.4985 + Math.min(0.0012, freq / 900000);
-      for (let i = 0; i < length; i++) {
-        const next = (idx + 1) % period;
-        const sample = ring[idx];
-        ring[idx] = (ring[idx] + ring[next]) * damping;
-        out[i] = sample;
-        idx = next;
-      }
-      this.kotoCache.set(cacheKey, buffer);
-    }
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    const tone = ctx.createBiquadFilter();
-    tone.type = 'peaking';
-    tone.frequency.value = freq * 3;
-    tone.gain.value = 4;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(volume, t);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    src.connect(tone);
-    tone.connect(gain);
-    this.out(gain, wet);
-    src.start(t);
-    src.stop(t + duration);
-  }
-
-  /** Taiko — tambor grave com o "estalo" da pele. */
+  /** Impacto grave com queda de afinação. */
   private taiko(t: number, volume = 0.55, pitch = 95) {
     const ctx = this.ctx!;
     const body = ctx.createOscillator();
@@ -183,81 +135,6 @@ class SoundSynthesizer {
     this.out(skinGain, 0.15);
     skin.start(t, Math.random());
     skin.stop(t + 0.15);
-  }
-
-  /** Hyoshigi — estalo seco de claves de madeira. */
-  private woodClap(t: number, volume = 0.4, freq = 2100) {
-    const ctx = this.ctx!;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noise();
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = freq;
-    bp.Q.value = 6;
-    const g = ctx.createGain();
-    this.env(g, t, volume, 0.001, 0.07);
-    src.connect(bp);
-    bp.connect(g);
-    this.out(g, 0.4);
-    src.start(t, Math.random());
-    src.stop(t + 0.09);
-
-    const tone = ctx.createOscillator();
-    tone.type = 'triangle';
-    tone.frequency.setValueAtTime(freq * 0.62, t);
-    const tg = ctx.createGain();
-    this.env(tg, t, volume * 0.55, 0.001, 0.05);
-    tone.connect(tg);
-    this.out(tg, 0.3);
-    tone.start(t);
-    tone.stop(t + 0.07);
-  }
-
-  /** Shakuhachi — flauta de bambu com sopro e vibrato. */
-  private shakuhachi(freq: number, t: number, duration: number, volume = 0.16, slideFrom = 0.95) {
-    const ctx = this.ctx!;
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq * slideFrom, t);
-    osc.frequency.exponentialRampToValueAtTime(freq, t + 0.12);
-
-    const vibrato = ctx.createOscillator();
-    vibrato.frequency.value = 5.2;
-    const vibratoDepth = ctx.createGain();
-    vibratoDepth.gain.setValueAtTime(0, t);
-    vibratoDepth.gain.linearRampToValueAtTime(freq * 0.012, t + duration * 0.6);
-    vibrato.connect(vibratoDepth);
-    vibratoDepth.connect(osc.frequency);
-
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(volume, t + 0.09);
-    g.gain.setValueAtTime(volume, t + duration * 0.7);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    osc.connect(g);
-    this.out(g, 0.45);
-
-    const breath = ctx.createBufferSource();
-    breath.buffer = this.noise();
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = freq * 2;
-    bp.Q.value = 1.4;
-    const bg = ctx.createGain();
-    bg.gain.setValueAtTime(0.0001, t);
-    bg.gain.linearRampToValueAtTime(volume * 0.55, t + 0.05);
-    bg.gain.exponentialRampToValueAtTime(volume * 0.12, t + 0.3);
-    bg.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    breath.connect(bp);
-    bp.connect(bg);
-    this.out(bg, 0.45);
-
-    osc.start(t);
-    vibrato.start(t);
-    breath.start(t, Math.random());
-    osc.stop(t + duration);
-    vibrato.stop(t + duration);
-    breath.stop(t + duration);
   }
 
   /** Sino de templo — parciais inarmônicas. */
@@ -299,7 +176,7 @@ class SoundSynthesizer {
     });
   }
 
-  /** Whoosh — lâmina, kunai ou movimento rápido. */
+  /** Whoosh — lâmina, ar ou energia passando. */
   private whoosh(t: number, from: number, to: number, duration: number, volume = 0.22, q = 3) {
     const ctx = this.ctx!;
     const src = ctx.createBufferSource();
@@ -320,35 +197,6 @@ class SoundSynthesizer {
     src.stop(t + duration + 0.02);
   }
 
-  /** "Puf" de fumaça — jutsu de substituição / clone se desfazendo. */
-  private smokePoof(t: number, volume = 0.35) {
-    const ctx = this.ctx!;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noise();
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(2600, t);
-    lp.frequency.exponentialRampToValueAtTime(180, t + 0.35);
-    const g = ctx.createGain();
-    this.env(g, t, volume, 0.008, 0.38);
-    src.connect(lp);
-    lp.connect(g);
-    this.out(g, 0.35);
-    src.start(t, Math.random());
-    src.stop(t + 0.42);
-
-    const thump = ctx.createOscillator();
-    thump.type = 'sine';
-    thump.frequency.setValueAtTime(140, t);
-    thump.frequency.exponentialRampToValueAtTime(55, t + 0.12);
-    const tg = ctx.createGain();
-    this.env(tg, t, volume * 0.6, 0.004, 0.14);
-    thump.connect(tg);
-    this.out(tg);
-    thump.start(t);
-    thump.stop(t + 0.16);
-  }
-
   /** Brilho metálico (moedas, lâmina cantando). */
   private ping(freq: number, t: number, volume = 0.12, decay = 0.4) {
     const ctx = this.ctx!;
@@ -366,69 +214,141 @@ class SoundSynthesizer {
   }
 
   private arpeggio(indexes: number[], t: number, step: number, volume = 0.3) {
-    indexes.forEach((idx, i) => this.koto(IN_SCALE[idx], t + i * step, volume));
+    indexes.forEach((idx, i) => this.chime(SYS_SCALE[idx], t + i * step, volume * 0.5, 0.9));
+  }
+
+  /** Sino digital: o "ding" das janelas do Sistema. */
+  private chime(freq: number, t: number, volume = 0.16, decay = 1.1, wet = 0.4) {
+    const ctx = this.ctx!;
+    [
+      { r: 1, g: 1, type: 'sine' as OscillatorType },
+      { r: 2, g: 0.32, type: 'sine' as OscillatorType },
+      { r: 3.01, g: 0.12, type: 'triangle' as OscillatorType },
+    ].forEach(({ r, g, type }) => {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq * r, t);
+      // brilho: um pequeno vibrato que some
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 6.5;
+      const depth = ctx.createGain();
+      depth.gain.setValueAtTime(freq * r * 0.004, t);
+      depth.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+      lfo.connect(depth);
+      depth.connect(osc.frequency);
+      const gain = ctx.createGain();
+      this.env(gain, t, volume * g, 0.004, decay / r);
+      osc.connect(gain);
+      this.out(gain, wet);
+      osc.start(t);
+      lfo.start(t);
+      osc.stop(t + decay + 0.1);
+      lfo.stop(t + decay + 0.1);
+    });
+  }
+
+  /** Bipe curto de interface. */
+  private blip(freq: number, t: number, volume = 0.1, length = 0.06) {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, t);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = freq * 3;
+    const gain = ctx.createGain();
+    this.env(gain, t, volume, 0.002, length);
+    osc.connect(lp);
+    lp.connect(gain);
+    this.out(gain, 0.1);
+    osc.start(t);
+    osc.stop(t + length + 0.05);
+  }
+
+  /** Varredura: energia carregando (filtro abrindo sobre um dente de serra). */
+  private sweep(t: number, duration: number, from = 300, to = 4200, volume = 0.08, baseFreq = 110) {
+    const ctx = this.ctx!;
+    [1, 1.005].forEach((detune) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(baseFreq * detune, t);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 2 * detune, t + duration);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.Q.value = 6;
+      lp.frequency.setValueAtTime(from, t);
+      lp.frequency.exponentialRampToValueAtTime(to, t + duration);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(volume, t + duration * 0.8);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + duration + 0.12);
+      osc.connect(lp);
+      lp.connect(gain);
+      this.out(gain, 0.3);
+      osc.start(t);
+      osc.stop(t + duration + 0.2);
+    });
   }
 
   // ─────────────────────────────────────────────────────────
   // Efeitos públicos
   // ─────────────────────────────────────────────────────────
 
-  /** Missão concluída: corte de katana + nota de koto. */
+  /** Missão concluída: lâmina de energia + "ding" do Sistema. */
   public playMissionComplete() {
     const ctx = this.ready();
     if (!ctx) return;
     const t = ctx.currentTime + 0.01;
-    this.whoosh(t, 1500, 5200, 0.16, 0.34, 4);
-    this.whoosh(t + 0.05, 4200, 900, 0.14, 0.22, 3);
-    this.ping(2093, t + 0.06, 0.1, 0.5);
-    this.koto(IN_SCALE[8], t + 0.1, 0.4, 1.2);
-    this.koto(IN_SCALE[10], t + 0.18, 0.34, 1.4);
+    this.whoosh(t, 1500, 5200, 0.14, 0.22, 4);
+    this.chime(SYS_SCALE[8], t + 0.05, 0.16, 0.8);
+    this.chime(SYS_SCALE[12], t + 0.13, 0.13, 1.0);
   }
 
-  /** Missão desmarcada: lâmina voltando à bainha. */
+  /** Missão desmarcada: energia voltando. */
   public playMissionUndo() {
     const ctx = this.ready();
     if (!ctx) return;
     const t = ctx.currentTime + 0.01;
-    this.whoosh(t, 3200, 700, 0.22, 0.14, 2.5);
-    this.koto(IN_SCALE[4], t + 0.05, 0.16, 0.9);
+    this.whoosh(t, 3200, 700, 0.2, 0.12, 2.5);
+    this.chime(SYS_SCALE[5], t + 0.04, 0.09, 0.5);
   }
 
-  /** Dia Cumprido: claves de madeira + arpejo de koto + puf de fumaça. */
+  /** Missão diária concluída: notificação + arpejo ascendente. */
   public playDayComplete() {
     const ctx = this.ready();
     if (!ctx) return;
     const t = ctx.currentTime + 0.02;
-    this.woodClap(t, 0.42);
-    this.woodClap(t + 0.16, 0.42);
-    this.arpeggio([5, 6, 7, 8, 9, 10], t + 0.34, 0.085, 0.26);
-    this.taiko(t + 0.34, 0.4, 90);
-    this.smokePoof(t + 0.9, 0.22);
+    this.blip(1760, t, 0.06);
+    this.blip(2349, t + 0.08, 0.06);
+    this.sweep(t + 0.12, 0.35, 400, 3600, 0.05);
+    this.arpeggio([6, 8, 9, 10, 12, 13], t + 0.42, 0.075, 0.28);
+    this.taiko(t + 0.42, 0.3, 70);
   }
 
-  /** Novo nível: koto ascendente + taiko. */
+  /** Novo nível: carga de energia + "LEVEL UP". */
   public playLevelUp() {
     const ctx = this.ready();
     if (!ctx) return;
     const t = ctx.currentTime + 0.02;
-    this.taiko(t, 0.5);
-    this.arpeggio([3, 5, 7, 8, 10, 12], t + 0.05, 0.075, 0.28);
-    this.templeBell(587.33, t + 0.5, 0.12, 2.2);
+    this.sweep(t, 0.45, 300, 5200, 0.07);
+    this.taiko(t + 0.45, 0.45, 60);
+    this.arpeggio([6, 8, 10, 12, 13], t + 0.47, 0.07, 0.3);
+    this.chime(SYS_SCALE[13] * 2, t + 0.85, 0.1, 1.8);
   }
 
-  /** Nova patente: rufar de taiko + shakuhachi + gongo. */
+  /** Novo rank: carga longa, impacto e acorde brilhante. */
   public playRankUp() {
     const ctx = this.ready();
     if (!ctx) return;
     const t = ctx.currentTime + 0.02;
-    [0, 0.14, 0.28, 0.36, 0.44].forEach((d, i) => this.taiko(t + d, 0.38 + i * 0.05, 85 + i * 4));
-    this.gong(t + 0.6, 0.28);
-    this.shakuhachi(IN_SCALE[8], t + 0.65, 0.7, 0.15);
-    this.shakuhachi(IN_SCALE[10], t + 1.3, 1.1, 0.15, 0.97);
-    this.arpeggio([7, 8, 10, 12, 13], t + 0.7, 0.09, 0.22);
+    this.sweep(t, 0.9, 200, 6000, 0.08, 82.4);
+    [0.9, 1.02].forEach((d) => this.taiko(t + d, 0.55, 55));
+    this.gong(t + 0.92, 0.22);
+    [6, 8, 10, 12].forEach((idx) => this.chime(SYS_SCALE[idx], t + 0.95, 0.09, 2.4));
+    this.arpeggio([8, 10, 12, 13], t + 1.2, 0.09, 0.24);
   }
 
-  /** Golpe no adversário. */
+  /** Golpe no chefe. */
   public playBossHit() {
     const ctx = this.ready();
     if (!ctx) return;
@@ -448,62 +368,48 @@ class SoundSynthesizer {
     this.ping(1760, t + 0.1, 0.08, 0.5);
   }
 
-  /** Adversário derrotado. */
+  /** Chefe derrotado: masmorra limpa. */
   public playBossDefeated() {
     const ctx = this.ready();
     if (!ctx) return;
     const t = ctx.currentTime + 0.02;
     this.taiko(t, 0.55, 80);
-    this.taiko(t + 0.18, 0.6, 72);
-    this.gong(t + 0.35, 0.3);
-    this.arpeggio([5, 7, 8, 10, 12, 13], t + 0.45, 0.08, 0.24);
+    this.taiko(t + 0.18, 0.6, 60);
+    this.gong(t + 0.35, 0.26);
+    this.arpeggio([6, 8, 10, 12, 13], t + 0.45, 0.08, 0.26);
   }
 
-  /** Pergaminho se desenrolando. */
+  /** Janela do Sistema abrindo. */
   public playScrollOpen() {
     const ctx = this.ready();
     if (!ctx) return;
     const t = ctx.currentTime + 0.01;
-    for (let i = 0; i < 4; i++) {
-      const src = ctx.createBufferSource();
-      src.buffer = this.noise();
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = 2400 + i * 400;
-      const g = ctx.createGain();
-      this.env(g, t + i * 0.035, 0.08, 0.004, 0.05);
-      src.connect(hp);
-      hp.connect(g);
-      this.out(g, 0.2);
-      src.start(t + i * 0.035, Math.random());
-      src.stop(t + i * 0.035 + 0.07);
-    }
-    this.koto(IN_SCALE[7], t + 0.05, 0.12, 0.8);
+    this.blip(1318.5, t, 0.05, 0.04);
+    this.chime(SYS_SCALE[10], t + 0.05, 0.1, 0.7);
   }
 
-  /** Clique suave de madeira. */
+  /** Toque de interface. */
   public playButtonClick() {
     const ctx = this.ready();
     if (!ctx) return;
-    this.woodClap(ctx.currentTime + 0.005, 0.34, 2600);
+    this.blip(1760, ctx.currentTime + 0.005, 0.045, 0.03);
   }
 
-  /** Sino zen (Pomodoro e meditação). */
+  /** Sino de meditação (Pomodoro e meditação). */
   public playZenBell() {
     const ctx = this.ready();
     if (!ctx) return;
     this.templeBell(392, ctx.currentTime + 0.01, 0.24, 4);
   }
 
-  /** Escudo de Chakra protegendo a sequência. */
+  /** Habilidade Tenacidade protegendo a sequência. */
   public playShield() {
     const ctx = this.ready();
     if (!ctx) return;
     const t = ctx.currentTime + 0.01;
-    this.whoosh(t, 300, 2400, 0.45, 0.18, 1.5);
+    this.sweep(t, 0.3, 300, 2400, 0.05);
     this.ping(1174.7, t + 0.3, 0.08, 0.9);
-    this.ping(1568, t + 0.38, 0.07, 0.9);
-    this.koto(IN_SCALE[10], t + 0.32, 0.16, 1.4);
+    this.chime(SYS_SCALE[10], t + 0.32, 0.12, 1.4);
   }
 
   /** Compra na loja: moedas tilintando. */
@@ -514,52 +420,51 @@ class SoundSynthesizer {
     this.ping(2637, t, 0.09, 0.25);
     this.ping(3136, t + 0.07, 0.08, 0.3);
     this.ping(3951, t + 0.14, 0.07, 0.45);
-    this.woodClap(t + 0.22, 0.18, 1800);
+    this.blip(1318.5, t + 0.22, 0.04);
   }
 
-  /** Ação bloqueada. */
+  /** Ação bloqueada: dois bipes graves. */
   public playError() {
     const ctx = this.ready();
     if (!ctx) return;
     const t = ctx.currentTime + 0.01;
-    this.woodClap(t, 0.36, 700);
-    this.woodClap(t + 0.11, 0.32, 560);
+    this.blip(330, t, 0.09, 0.09);
+    this.blip(262, t + 0.12, 0.09, 0.12);
   }
 
-  /** Início de desafio: claves + shakuhachi. */
+  /** Portão aberto (início de desafio). */
   public playChallengeStart() {
     const ctx = this.ready();
     if (!ctx) return;
     const t = ctx.currentTime + 0.02;
-    this.woodClap(t, 0.4);
-    this.woodClap(t + 0.22, 0.4);
-    this.taiko(t + 0.44, 0.5);
-    this.shakuhachi(IN_SCALE[7], t + 0.5, 0.55, 0.16);
-    this.shakuhachi(IN_SCALE[8], t + 1.0, 0.45, 0.16, 0.98);
-    this.shakuhachi(IN_SCALE[10], t + 1.4, 1.2, 0.17, 0.96);
+    this.blip(1760, t, 0.05);
+    this.sweep(t + 0.08, 0.7, 150, 4200, 0.08, 55);
+    this.taiko(t + 0.8, 0.55, 50);
+    this.chime(SYS_SCALE[6], t + 0.82, 0.12, 1.6);
+    this.chime(SYS_SCALE[10], t + 0.95, 0.1, 1.8);
   }
 
-  /** Desafio concluído: fanfarra completa. */
+  /** Desafio concluído: fanfarra do Sistema. */
   public playChallengeComplete() {
     const ctx = this.ready();
     if (!ctx) return;
     const t = ctx.currentTime + 0.02;
-    [0, 0.2, 0.4, 0.52, 0.64, 0.76].forEach((d, i) => this.taiko(t + d, 0.4 + i * 0.04, 80 + i * 3));
-    this.gong(t + 0.9, 0.32);
-    this.arpeggio([5, 7, 8, 10, 12, 13, 12, 13], t + 0.95, 0.1, 0.24);
-    this.shakuhachi(IN_SCALE[10], t + 1.0, 1.6, 0.16);
-    this.templeBell(587.33, t + 1.9, 0.14, 3);
+    this.sweep(t, 0.8, 200, 6000, 0.08);
+    [0.8, 0.92, 1.04].forEach((d, i) => this.taiko(t + d, 0.45 + i * 0.05, 70 - i * 6));
+    this.gong(t + 1.05, 0.28);
+    this.arpeggio([6, 8, 10, 12, 13, 12, 13], t + 1.1, 0.09, 0.26);
+    [6, 10, 13].forEach((idx) => this.chime(SYS_SCALE[idx], t + 1.8, 0.08, 3));
   }
 
-  /** Desafio encerrado por faltas. */
+  /** Penalidade: desafio encerrado por falta. */
   public playChallengeFailed() {
     const ctx = this.ready();
     if (!ctx) return;
     const t = ctx.currentTime + 0.02;
-    this.shakuhachi(IN_SCALE[8], t, 0.6, 0.15, 1.02);
-    this.shakuhachi(IN_SCALE[6], t + 0.55, 0.6, 0.14, 1.03);
-    this.shakuhachi(IN_SCALE[4], t + 1.1, 1.4, 0.13, 1.04);
-    this.gong(t + 1.1, 0.22);
+    this.blip(330, t, 0.08, 0.12);
+    this.blip(262, t + 0.16, 0.08, 0.12);
+    this.blip(196, t + 0.32, 0.08, 0.3);
+    this.gong(t + 0.4, 0.2);
   }
 
   /** Compatibilidade com o código antigo. */

@@ -1,13 +1,80 @@
-# 📜 Regras do Jogo — Making Legends
+# Regras do Jogo — Making Legends
 
-Referência rápida de como cada sistema funciona depois da revisão de arquitetura de novembro/2026.
+Referência rápida de como cada sistema funciona. Desde 24/11/2026 o tema é **O Sistema**: o usuário é um caçador que desperta e sobe de rank com esforço real — a batalha é pelo wellness.
 Todos os números abaixo vêm do código (`src/core/*`) e são cobertos por testes (`npm test`).
+
+> Os ids internos antigos (`taijutsu`, `genin`, `ryo`...) continuam no código e nos dados salvos de propósito, para não quebrar a sincronização. Só o que aparece na tela mudou.
 
 ---
 
-## 1. Missões, XP e Ryō
+## 0. O Sistema: atributos, ranks, classes e habilidades
 
-| Rank | Esforço sugerido | XP base | Ryō base |
+Regras em `src/core/hunter.ts` (testes em `src/tests/hunter.test.ts`).
+
+### Atributos
+
+| Sigla | Atributo | O que treina | id interno |
+| :-- | :-- | :-- | :-- |
+| FOR | Força | treino, esporte, movimento — **+50% de XP** | `taijutsu` |
+| AGI | Agilidade | agir sem adiar: rotina, prazos, disciplina digital | `chakra` |
+| VIT | Vitalidade | sono, alimentação, água, autocuidado, resiliência | `espirito` |
+| INT | Inteligência | leitura, estudo, novas habilidades | `ninjutsu` |
+| PER | Percepção | foco profundo, meditação, presença | `genjutsu` |
+
+- Cada atributo começa em **10 pontos** e ganha **+1 a cada 100 XP** nele.
+- **Atividade física é o que mais rende XP**: toda missão ou ferramenta de Força recebe **+50%** (habilidade *Corpo em Movimento*). Os "grandes movimentos" (missões A/S, desafios concluídos, chefes) já são as maiores recompensas.
+
+### Ranks do caçador (sobem com XP — diferente de um rank fixo)
+
+| Rank | Nível | id interno |
+| :-- | --: | :-- |
+| E | 1 | `aspirante` |
+| D | 5 | `genin` |
+| C | 12 | `chunin` |
+| B | 22 | `jonin` |
+| A | 35 | `anbu` |
+| S | 50 | `sannin` |
+| Nacional | 66 | `kage` |
+
+### Acesso às missões
+
+- O caçador aceita missões **até um rank acima do seu** (Rank E faz E e D).
+- **Dois ranks acima** = *missão de risco*, liberada **da metade do rank em diante** (Rank E faz C a partir do nível 3; D faz B a partir do 9; C faz A a partir do 17; B faz S a partir do 29).
+- Acima disso, bloqueado até subir de rank. Rank A, S e Nacional aceitam tudo.
+- O limite vale ao **criar ou editar** uma missão. Missões que já existiam acima do limite continuam valendo (não são rebaixadas). As missões geradas na avaliação inicial já respeitam o limite.
+
+### Classes
+
+- A classe **desperta no Rank D** (nível 5) e segue o atributo mais treinado: FOR → **Lutador**, AGI → **Assassino**, VIT → **Tanque**, INT → **Mago**, PER → **Arqueiro**. Bônus: **+10% de XP** no atributo da classe.
+- Atributos equilibrados (o menor tem ao menos 60% do maior) → **Curandeiro** (+5% em tudo). Equilibrado no Rank S → classe oculta **Soberano** (+10% em tudo).
+- A classe muda sozinha se outro atributo passar a liderar.
+
+### Habilidades (efeito real)
+
+| Habilidade | Rank | Efeito |
+| :-- | :-- | :-- |
+| Corpo em Movimento | E | +50% de XP em Força |
+| Tenacidade | E | 1 escudo por semana (protege a sequência) |
+| Ritmo de Caçada | E | até +66% de Ouro pela sequência |
+| Despertar de Classe | D | +10% de XP no atributo da classe |
+| Olho do Mercador | D | +5% a +35% de Ouro pelo rank |
+| Investida | C | +10% de dano nos chefes |
+| Vontade Inabalável | B | +1 escudo por semana (fora do Modo Elite) |
+| Domínio | A | +10% de XP em tudo |
+| Presença Absoluta | S | +10% de XP e +10% de dano |
+
+Todos os bônus de XP são **somados** (nunca multiplicados entre si) e ficam gravados no lançamento — desmarcar devolve exatamente o que foi dado.
+
+### Visual
+
+Janelas do Sistema (`SystemWindow` em `src/components/ui/kit.tsx`, classes `.sys-window` em `src/index.css`). As cores têm significado:
+**azul** = aviso padrão, missão, progresso · **roxo** = classe, habilidade, algo oculto · **amarelo** = recompensa, level up, rank up · **vermelho** = penalidade, alerta.
+
+---
+
+## 1. Missões, XP e Ouro
+
+| Rank | Esforço sugerido | XP base | Ouro base |
 | :--: | :-- | --: | --: |
 | E | < 5 min | 25 | 15 |
 | D | 10–20 min | 50 | 35 |
@@ -16,23 +83,23 @@ Todos os números abaixo vêm do código (`src/core/*`) e são cobertos por test
 | A | 2h+ | 220 | 220 |
 | S | Desafio máximo | 350 | 400 |
 
-- **Bônus de XP** (somados, nunca multiplicados entre si): relíquias equipadas (+15% a +40%), **Modo Elite** (+20%) e **Pílula de Soldado** (+25% no dia).
-- **Bônus de Ryō**: sequência (+5% com 3 dias … +66% com 66 dias), patente (+5% Genin … +35% Kage) e metade do bônus das relíquias.
-- **Desmarcar uma missão devolve exatamente o que ela deu** (XP, Ryō, XP do pilar e o dano no chefe). Editar o rank ou excluir uma missão concluída hoje também acerta a conta. Marcar/desmarcar várias vezes não gera nada extra.
-- Recompensa só no **próprio dia**. Pelo detalhe do desafio dá para corrigir um dia passado (esqueci de marcar): a correção conta para a presença e para o desafio, mas não paga XP nem Ryō.
+- **Bônus de XP** (somados, nunca multiplicados entre si): **Força** (+50%), classe (+5% a +10%), habilidades de rank (+10% a +20%), relíquias equipadas (+15% a +40%), **Modo Elite** (+20%) e **Poção de Foco** (+25% no dia).
+- **Bônus de Ouro**: sequência (+5% com 3 dias … +66% com 66 dias), rank (+5% no Rank D … +35% no Nacional) e metade do bônus das relíquias.
+- **Desmarcar uma missão devolve exatamente o que ela deu** (XP, Ouro, XP do pilar e o dano no chefe). Editar o rank ou excluir uma missão concluída hoje também acerta a conta. Marcar/desmarcar várias vezes não gera nada extra.
+- Recompensa só no **próprio dia**. Pelo detalhe do desafio dá para corrigir um dia passado (esqueci de marcar): a correção conta para a presença e para o desafio, mas não paga XP nem Ouro.
 
 ## 2. Dia Cumprido (presença)
 
 - O dia conta como **Dia Cumprido** quando você soma **50% do XP base previsto** das missões do dia.
 - A presença é **automática** — não existe mais botão manual.
-- Ao cumprir o dia você recebe o **estipêndio da vila**: 40 Ryō + bônus de sequência e patente. Se desmarcar missões e cair abaixo de 50%, o estipêndio é estornado.
+- Ao cumprir o dia você recebe o **bônus diário do Sistema**: 40 Ouro + bônus de sequência e rank. Se desmarcar missões e cair abaixo de 50%, o bônus diário é estornado.
 
-## 3. Sequência e Escudo de Chakra
+## 3. Sequência e Escudo de Tenacidade
 
 - **Sequência** = Dias Cumpridos seguidos. O dia de hoje, ainda em andamento, nunca quebra a sequência.
-- **Escudo de Chakra**: 1 por semana (segunda a domingo). Quando um dia termina sem ser cumprido e você tem uma sequência ativa, o escudo é usado automaticamente e a sequência **não quebra** (o dia protegido não soma, mas também não zera).
+- **Escudo de Tenacidade**: 1 por semana (segunda a domingo). Quando um dia termina sem ser cumprido e você tem uma sequência ativa, o escudo é usado automaticamente e a sequência **não quebra** (o dia protegido não soma, mas também não zera).
 - Se um dia protegido depois se revelar cumprido (os dados chegaram de outro aparelho ou você corrigiu o dia), o escudo é **devolvido**.
-- Escudos extras: relíquia *Pedra de Selamento Ancestral*, *Elixir de Ervas da Montanha* (loja) ou *Pergaminho de Proteção* (loja, 1 por semana).
+- Escudos extras: relíquia *Pedra de Selamento Ancestral*, *Elixir de Ervas da Montanha* (loja) ou *Selo de Proteção* (loja, 1 por semana).
 - **Modo Elite**: sem escudos.
 
 ## 4. Desafios (modelo único, de 7 a 365 dias)
@@ -44,13 +111,13 @@ Todos os números abaixo vêm do código (`src/core/*`) e são cobertos por test
 - **Dia cumprido no desafio** = metade do XP dos hábitos dele que valem naquele dia.
 - **Falta** = um dia do desafio que **já terminou** sem ser cumprido. O dia de hoje nunca é falta, e o dia em que você cria o desafio (e os anteriores) também não.
 - **Faltas não encerram o desafio**: elas aparecem no mapa, na semana ("2 faltas na semana 3") e pesam na **adesão** (% dos dias encerrados que foram cumpridos).
-- **Modo Elite** (escolhido em cada desafio): +20% de XP, sem Escudo de Chakra e **a primeira falta encerra o desafio**. Se o dia da falta for corrigido (ou a marcação chegar de outro aparelho), o desafio **volta sozinho**.
-- O desafio é **concluído depois do último dia** (o último dia é jogado). Recompensa: **+10 XP e +15 Ryō por dia de duração** (ex.: 66 dias = +660 XP e +990 Ryō).
+- **Modo Elite** (escolhido em cada desafio): +20% de XP, sem Escudo de Tenacidade e **a primeira falta encerra o desafio**. Se o dia da falta for corrigido (ou a marcação chegar de outro aparelho), o desafio **volta sozinho**.
+- O desafio é **concluído depois do último dia** (o último dia é jogado). Recompensa: **+10 XP e +15 Ouro por dia de duração** (ex.: 66 dias = +660 XP e +990 Ouro).
 - **Quando o desafio termina** (concluído, encerrado por você ou no Modo Elite), **os hábitos dele saem da tela Hoje**. O histórico continua no desafio, e dá para **começar outro com os mesmos hábitos** (cópia).
 - No menu ⋯ do desafio: **Concluir agora** (sem bônus), **Encerrar** (abandonar), **Reabrir**, **Editar** e **Excluir** (desfaz os hábitos, as marcações e as recompensas daquele desafio — e só dele).
 - **Retirar um hábito** que já tem histórico só o tira dos próximos dias; os dias em que ele contou continuam valendo. Sem histórico, ele é excluído.
-- Pelo **mapa** do desafio dá para abrir qualquer dia e corrigir as marcações (conta para o desafio e para a sequência, sem XP nem Ryō).
-- O Escudo de Chakra protege a **sequência**, não as faltas do desafio.
+- Pelo **mapa** do desafio dá para abrir qualquer dia e corrigir as marcações (conta para o desafio e para a sequência, sem XP nem Ouro).
+- O Escudo de Tenacidade protege a **sequência**, não as faltas do desafio.
 
 ## 4.1 Quadro de operação (desafio personalizado em formato de quadro)
 
@@ -59,72 +126,72 @@ Para rotinas com muitas tarefas por dia (ex.: **Operação Afiliado · 40 dias**
 - O quadro tem **seções**: *lista* (uma tarefa por linha) ou *tabela* (linhas × colunas, ex.: vídeo × rede social). Seções completas se fecham sozinhas.
 - Tudo é editável em **Editar quadro**: seções, linhas, colunas, cor, atributo que recebe o XP, tarefas **extra** (dão recompensa mas não entram na meta) e **dias da semana** de cada linha (ex.: revisão só no domingo).
 - **Dia cumprido** = marcar a **meta do dia** (padrão 80%, ajustável) das tarefas obrigatórias.
-- Recompensas (só no próprio dia, estornáveis ao desmarcar): **+5 XP e +3 Ryō por tarefa**, **+25 XP e +15 Ryō por seção completa** e **+60 XP e +40 Ryō pelo dia cumprido** (seção e dia também causam dano no chefe).
-- Dias passados podem ser corrigidos pelo seletor de dia ou pelo mapa: contam para o desafio, sem XP nem Ryō.
+- Recompensas (só no próprio dia, estornáveis ao desmarcar): **+5 XP e +3 Ouro por tarefa**, **+25 XP e +15 Ouro por seção completa** e **+60 XP e +40 Ouro pelo dia cumprido** (seção e dia também causam dano no chefe).
+- Dias passados podem ser corrigidos pelo seletor de dia ou pelo mapa: contam para o desafio, sem XP nem Ouro.
 - Indicadores: dia N, fase (Despertar, Forja e Mestria), dias cumpridos, sequência (hoje em andamento não quebra), adesão média e **datas marcantes** com contagem regressiva.
 - O quadro é um desafio como os outros (encerrar, reabrir, excluir, Modo Elite, bônus de conclusão), mas a meta do dia dele é por tarefas e não entra na meta de XP da sequência.
 - Marcações de dois aparelhos no mesmo dia se juntam célula a célula (vale a mudança mais recente de cada tarefa).
 - Regras em `src/core/board.ts` (testes em `src/tests/board.test.ts`).
 
-## 5. Níveis e patentes
+## 5. Níveis e ranks
 
 Curva contínua (custo do nível *n* ≈ 220 × n^0,75). Com ~400 XP por dia:
 
-| Patente | Nível | Tempo aproximado |
+| Rank | Nível | Tempo aproximado |
 | :-- | --: | :-- |
-| 学 Aspirante | 1 | início |
-| 下忍 Genin | 5 | ~5 dias |
-| 中忍 Chunin | 12 | ~3 semanas |
-| 上忍 Jonin | 22 | ~1 desafio de 66 dias |
-| 暗部 Anbu | 35 | ~5 meses |
-| 三忍 Sannin | 50 | ~9 meses |
-| 影 Kage | 66 | ~15 meses (menos com relíquias e bônus) |
+| E | 1 | início |
+| D | 5 | ~5 dias |
+| C | 12 | ~3 semanas |
+| B | 22 | ~1 desafio de 66 dias |
+| A | 35 | ~5 meses |
+| S | 50 | ~9 meses |
+| Nacional | 66 | ~15 meses (menos com Força, classe, relíquias e bônus) |
 
-Cada novo nível paga **50 + 10 × nível** Ryō. (Antes, chegar a Kage levaria cerca de 41 anos.)
+Cada novo nível paga **50 + 10 × nível** Ouro. 
 
-## 6. Duelo
+## 6. Masmorras (chefes)
 
-- O XP final de cada missão vira dano no **primeiro chefe ainda de pé** (mesmo se você estiver vendo outro na Arena).
-- Ponto fraco do chefe: +35% de dano. Crítico: 15% de chance, ×1,5. Relíquias de dano somam.
-- Derrotar um chefe dá **50 + 20 × nível do chefe** Ryō e sua relíquia. Se você já tiver a relíquia, o ferreiro paga **100 + 15 × nível** Ryō extra.
-- Desmarcar a missão que derrotou um chefe devolve a vida dele, a relíquia e o Ryō da vitória.
+- O XP final de cada missão vira dano no **primeiro chefe ainda de pé** (mesmo se você estiver vendo outro).
+- Ponto fraco do chefe: +35% de dano. Crítico: 15% de chance, ×1,5. Relíquias e habilidades de dano (Investida, Presença Absoluta) somam.
+- Derrotar um chefe dá **50 + 20 × nível do chefe** Ouro e sua relíquia. Se você já tiver a relíquia, o ferreiro paga **100 + 15 × nível** Ouro extra.
+- Desmarcar a missão que derrotou um chefe devolve a vida dele, a relíquia e o Ouro da vitória.
 
-## 7. Ferramentas do Dojo (limites diários de recompensa)
+## 7. Ferramentas do Arsenal (limites diários de recompensa)
 
 | Ferramenta | Recompensa | Limite |
 | :-- | :-- | :-- |
-| Refeição | +10 XP Taijutsu, +8 Ryō | 3 por dia |
-| Treino | +35 XP Taijutsu, +25 Ryō | 3 por dia |
-| Sono | +20 XP Taijutsu, +15 Ryō | 1 por dia |
-| Água (8 copos) | +25 XP Taijutsu, +15 Ryō | 1 por dia (estorna se remover copo) |
-| Selo de Bloqueio | +30 XP Chakra, +20 Ryō | 1 por dia |
-| Pomodoro | 1,4 XP Genjutsu por minuto | 6 sessões por dia |
-| Meditação | 8 XP Chakra por minuto | 30 min por dia |
+| Refeição | +10 XP Vitalidade, +8 Ouro | 3 por dia |
+| Treino | +60 XP Força (+50% = 90), +30 Ouro | 3 por dia |
+| Sono | +20 XP Vitalidade, +15 Ouro | 1 por dia |
+| Água (8 copos) | +25 XP Vitalidade, +15 Ouro | 1 por dia (estorna se remover copo) |
+| Selo de Bloqueio | +30 XP Agilidade, +20 Ouro | 1 por dia |
+| Pomodoro | 1,4 XP Percepção por minuto | 6 sessões por dia |
+| Meditação | 5 XP Percepção por minuto | 30 min por dia |
 
 Registrar além do limite continua salvando os dados, só não paga XP. O Pomodoro continua contando ao trocar de aba.
 
-## 8. Mercado da Vila (loja)
+## 8. Loja do Sistema
 
-- **Pílula de Soldado** — 600 Ryō — +25% de XP até o fim do dia (1 por dia).
-- **Pergaminho de Proteção** — 900 Ryō — +1 Escudo de Chakra na semana (1 por semana, indisponível no Modo Elite).
-- Equipamentos permanentes: Kunai de Aço Polido (2.500), Elixir de Ervas da Montanha (4.500), Bandana do Juramento (6.000), Pergaminho das Cinco Naturezas (9.000).
+- **Poção de Foco** — 600 Ouro — +25% de XP até o fim do dia (1 por dia).
+- **Selo de Proteção** — 900 Ouro — +1 Escudo de Tenacidade na semana (1 por semana, indisponível no Modo Elite).
+- Equipamentos permanentes: Adaga de Aço de Mana (2.500), Elixir de Ervas da Montanha (4.500), Licença de Caçador (6.000), Núcleo dos Cinco Atributos (9.000).
 
-## 9. Pergaminhos de Ensinamento e Liga
+## 9. Registros de Sabedoria e Liga
 
-- Pergaminhos liberam pelo total de **Dias Cumpridos** da sua vida no app — nunca são perdidos ao começar um desafio novo.
+- Registros liberam pelo total de **Dias Cumpridos** da sua vida no app — nunca são perdidos ao começar um desafio novo.
 - A **Liga Semanal** é real: sua divisão depende dos Dias Cumpridos da semana, e o rival é você mesmo na semana anterior.
 
 ## 10. Dados e sincronização
 
 - Tudo funciona offline (salvo no aparelho). Com conta, cada sincronização **baixa, mescla e só então envia** — um aparelho nunca sobrescreve o progresso feito em outro:
-  - XP e Ryō: soma do que cada aparelho ganhou (e do que foi desfeito);
+  - XP e Ouro: soma do que cada aparelho ganhou (e do que foi desfeito);
   - missões marcadas: união, respeitando o que foi desmarcado;
   - dias: um Dia Cumprido em qualquer aparelho vale em todos — nunca vira falta;
   - nome, avatar, preferências e textos: vale a edição mais recente;
   - reset completo: o mais recente zera todos os aparelhos.
 - Ao abrir o app (ou na virada do dia), **nenhum dia é fechado antes de os dados da nuvem chegarem**. Sem internet, o app decide com o que tem e se corrige quando a conexão voltar.
 - A sincronização acontece ao abrir, ao voltar para o app, ~1 s depois de qualquer alteração e ao sair.
-- Dados antigos são migrados automaticamente na primeira abertura, preservando XP, Ryō, nível e histórico. O antigo "desafio principal" vira um desafio comum com as missões dentro dele; se ele tinha sido encerrado pela antiga regra de faltas, volta a ficar em andamento.
+- Dados antigos são migrados automaticamente na primeira abertura, preservando XP, Ouro, nível e histórico. O antigo "desafio principal" vira um desafio comum com as missões dentro dele; se ele tinha sido encerrado pela antiga regra de faltas, volta a ficar em andamento.
   - desafios: por desafio — definição e decisões (encerrar, reabrir) da edição mais recente; nenhum desafio criado em um aparelho some pelo outro.
 
 ## 11. Como o sistema é construído (para manutenção)
@@ -133,13 +200,14 @@ A regra de ouro: **nada é somado "na mão" nem decidido no momento em que o app
 
 | Módulo (`src/core`) | Responsabilidade |
 | :-- | :-- |
-| `ledger.ts` | Livro-razão: cada ganho ou gasto é um lançamento com chave única. XP, nível, patente e Ryō são **derivados** dele. |
+| `ledger.ts` | Livro-razão: cada ganho ou gasto é um lançamento com chave única. XP, nível, rank e Ouro são **derivados** dele. |
 | `dayLog.ts` | Registro diário: um dia é calculado pelas missões marcadas. Dia passado só melhora, nunca piora sozinho. |
-| `streak.ts` | Sequência e Escudo de Chakra. |
+| `streak.ts` | Sequência e Escudo de Tenacidade. |
 | `challenges.ts` | Desafios: estado (em curso, concluído, encerrado), dia, faltas, adesão e mapa **calculados** das marcações; conversão do formato antigo; mesclagem. |
 | `cycle.ts` | Leitura dos ciclos do formato antigo. |
 | `progression.ts` | `reconcileProgression`: o **único** lugar que decide dias, escudos e sequência. |
 | `syncMerge.ts` | Regras de mesclagem entre aparelhos. |
+| `hunter.ts` | Ranks do caçador, acesso às missões, atributos, classes e habilidades. |
 
 - Os stores (`src/state`) só guardam dados e chamam `reconcile()` depois de qualquer mudança. Rodar `reconcile()` várias vezes não altera nada.
 - `src/services/syncService.ts` só transporta dados; as regras ficam em `syncMerge.ts`.

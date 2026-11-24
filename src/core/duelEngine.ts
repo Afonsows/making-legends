@@ -94,12 +94,12 @@ export function deriveInventory(adversaries: Adversary[], purchasedItems: string
   return Array.from(set);
 }
 
-/** Recompensa em Ryō e XP por derrotar um adversário. */
+/** Recompensa em Ouro e XP por derrotar um adversário. */
 export function getBossVictoryReward(adversary: Adversary): { xp: number; ryo: number } {
   return { xp: 0, ryo: 50 + adversary.level * 20 };
 }
 
-/** Ryō pago pelo ferreiro quando a relíquia do chefe já está na mochila. */
+/** Ouro pago pelo ferreiro quando a relíquia do chefe já está na mochila. */
 export function getDuplicateRelicRyo(adversary: Adversary): number {
   return 100 + adversary.level * 15;
 }

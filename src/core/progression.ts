@@ -64,7 +64,7 @@ export function reconcileProgression(state: ProgressionState, options: Progressi
   // 1. Registro diário, a partir dos fatos
   const { dayLog } = settleDayLog(state.dayLog || {}, missions, today, { closePast: settlePast, isActive: options.isActive });
 
-  // 2. Escudos de Chakra dos dias recém-encerrados
+  // 2. Escudos de Tenacidade dos dias recém-encerrados
   let shieldedDates = state.shieldedDates || [];
   let shieldsThrough = state.shieldsThrough;
   if (settlePast) {

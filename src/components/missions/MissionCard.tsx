@@ -5,7 +5,7 @@ import { getDefaultRyoReward } from '../../core/ryoEngine';
 import { missionGrantKey } from '../../state/useHabitStore';
 import { useUserStore } from '../../state/useUserStore';
 import { getTodayString } from '../../core/dateUtils';
-import { CheckButton, pillarColor } from '../ui/kit';
+import { CheckButton, RankBadge, pillarColor } from '../ui/kit';
 import { ArrowDown, ArrowUp, ChevronDown, Pencil, Trash2 } from 'lucide-react';
 
 interface MissionCardProps {
@@ -98,13 +98,15 @@ export const MissionCard: React.FC<MissionCardProps> = ({
             {mission.title}
           </div>
           <div className="flex items-center gap-1.5 mt-1 text-xs text-ink2">
+            <RankBadge letter={mission.rank} color={rankInfo.color} size="sm" className={done ? 'opacity-50' : ''} />
             <span
-              className="w-1.5 h-1.5 rounded-full shrink-0"
-              style={{ background: pillarColor(mission.pillarId), opacity: done ? 0.5 : 1 }}
-            />
-            <span className="truncate">
-              {pillar.categoryLabel} · {TIME_LABEL[mission.timeOfDay]}
+              className="font-bold tracking-wider shrink-0"
+              style={{ color: pillarColor(mission.pillarId), opacity: done ? 0.5 : 1 }}
+            >
+              {pillar.categoryLabel}
             </span>
+            <span className="truncate">· {TIME_LABEL[mission.timeOfDay]}</span>
+            {mission.pillarId === 'taijutsu' && !done && <span className="text-gold font-semibold shrink-0">· XP +50%</span>}
           </div>
         </div>
 
@@ -122,7 +124,7 @@ export const MissionCard: React.FC<MissionCardProps> = ({
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink3">
             <span>{pillar.name}</span>
             <span>Rank {mission.rank}</span>
-            <span className="tabular">+{shownRyo} Ryō</span>
+            <span className="tabular">+{shownRyo} Ouro</span>
             <span>{rankInfo.recommendedTime}</span>
           </div>
 

@@ -3,7 +3,7 @@ import { useUserStore } from '../../state/useUserStore';
 import { useChallengeStore } from '../../state/useChallengeStore';
 import { useChallengeView } from '../../state/challengeSelectors';
 import { formatDateBR } from '../../core/dateUtils';
-import { Stat } from '../ui/kit';
+import { Stat, SystemWindow } from '../ui/kit';
 import { Flame } from 'lucide-react';
 
 /** Aviso único quando um desafio no Modo Elite é encerrado por uma falta. */
@@ -16,8 +16,8 @@ export const ChallengeResetModal: React.FC = () => {
 
   return (
     <div className="modal-overlay z-[115] animate-in fade-in">
-      <div className="bg-bg border border-line w-full max-w-md rounded-2xl overflow-hidden modal-panel my-auto p-6 text-center animate-pop">
-        <div className="t-label !text-accent">Modo Elite · desafio encerrado</div>
+      <SystemWindow tone="red" title="Penalidade" animate className="w-full max-w-md modal-panel overflow-y-auto my-auto" bodyClassName="p-6 pt-5 text-center">
+        <div className="t-label !text-danger">Modo Elite · desafio encerrado</div>
         <h3 className="t-title text-[28px] text-ink mt-2.5">{challenge.title}</h3>
         <p className="text-[13px] text-ink2 mt-2 leading-snug">
           No Modo Elite qualquer falta encerra o desafio
@@ -25,12 +25,12 @@ export const ChallengeResetModal: React.FC = () => {
           mapa do desafio: ele volta sozinho.
         </p>
 
-        <div className="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-line text-left">
+        <div className="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-danger/25 text-left">
           <Stat value={stats.daysCompleted} label="Cumpridos" />
           <Stat value={`${stats.adherence}%`} label="Adesão" />
           <Stat value={stats.bestStreak} label="Melhor sequência" />
         </div>
-        <p className="text-[13px] text-ink2 mt-5 leading-snug">Seu XP, nível, relíquias e pergaminhos continuam com você.</p>
+        <p className="text-[13px] text-ink2 mt-5 leading-snug">Seu XP, nível, rank, relíquias e registros continuam com você.</p>
 
         <div className="flex flex-col gap-2 mt-6">
           <button
@@ -59,7 +59,7 @@ export const ChallengeResetModal: React.FC = () => {
             </button>
           </div>
         </div>
-      </div>
+      </SystemWindow>
     </div>
   );
 };

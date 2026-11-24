@@ -1,49 +1,49 @@
 import { TeachingCard } from './types';
 
 export const teachingCards: TeachingCard[] = [
-  // Dia 1: Taijutsu (Corpo) - Comum
+  // Dia 1: Força (Corpo) - Comum
   {
     id: 'card_tai_01',
     title: 'A Lâmina é o Próprio Corpo',
     pillarId: 'taijutsu',
-    wisdom: 'O guerreiro não busca armas externas antes de dominar seu próprio veículo biológico. A postura e a respiração são os primeiros golpes.',
+    wisdom: 'O caçador não busca armas externas antes de dominar seu próprio veículo biológico. A postura e a respiração são os primeiros golpes.',
     actionTip: 'Realize 15 minutos de mobilidade ou caminhada consciente hoje sem o celular.',
     concept: 'Condicionamento Físico & Postura',
     unlockedDay: 1,
     rarity: 'common',
-    kanji: '体',
-    sealName: 'Selo da Postura Primordial',
+    kanji: 'FOR',
+    sealName: 'Registro da Postura Primordial',
   },
 
-  // Dia 2: Ninjutsu (Mente) - Comum
+  // Dia 2: Inteligência (Mente) - Comum
   {
     id: 'card_nin_01',
     title: 'A Mente que Tudo Absorve',
     pillarId: 'ninjutsu',
-    wisdom: 'Dez páginas lidas com atenção profunda superam cem horas de consumo passivo. O conhecimento aplicado é o verdadeiro jutsu.',
+    wisdom: 'Dez páginas lidas com atenção profunda superam cem horas de consumo passivo. O conhecimento aplicado é a verdadeira magia.',
     actionTip: 'Leia pelo menos 15 minutos de um livro instrutivo e anote 1 insight acionável.',
     concept: 'Leitura Ativa & Retenção',
     unlockedDay: 2,
     rarity: 'common',
-    kanji: '忍',
-    sealName: 'Selo da Absorção Ativa',
+    kanji: 'INT',
+    sealName: 'Registro da Absorção Ativa',
   },
 
-  // Dia 3: Chakra (Disciplina) - Comum
+  // Dia 3: Agilidade (Disciplina) - Comum
   {
     id: 'card_cha_01',
     title: 'A Regra dos Dois Minutos',
     pillarId: 'chakra',
-    wisdom: 'O início de um hábito é a parte mais pesada. Reduza o atrito inicial para que seu chakra comece a fluir naturalmente.',
+    wisdom: 'O início de um hábito é a parte mais pesada. Reduza o atrito inicial para que a sua energia comece a fluir naturalmente.',
     actionTip: 'Execute o primeiro passo da sua tarefa mais difícil em menos de 120 segundos.',
     concept: 'Eliminação de Atrito',
     unlockedDay: 3,
     rarity: 'common',
-    kanji: '気',
-    sealName: 'Selo do Impulso Inicial',
+    kanji: 'AGI',
+    sealName: 'Registro do Impulso Inicial',
   },
 
-  // Dia 4: Espírito (Confiança) - Comum
+  // Dia 4: Vitalidade (Confiança) - Comum
   {
     id: 'card_esp_01',
     title: 'Ação Precede a Motivação',
@@ -53,25 +53,25 @@ export const teachingCards: TeachingCard[] = [
     concept: 'Autoiniciativa',
     unlockedDay: 4,
     rarity: 'common',
-    kanji: '志',
-    sealName: 'Selo da Faísca Interior',
+    kanji: 'VIT',
+    sealName: 'Registro da Faísca Interior',
   },
 
-  // Dia 5: Genjutsu (Foco) - Comum
+  // Dia 5: Percepção (Foco) - Comum
   {
     id: 'card_gen_01',
     title: 'O Escudo Contra as Ilusões',
     pillarId: 'genjutsu',
-    wisdom: 'O mundo moderno lança genjutsus contínuos: notificações, feeds infinitos e distrações passageiras. Silencie o ruído.',
+    wisdom: 'O mundo moderno lança ilusões contínuas: notificações, feeds infinitos e distrações passageiras. Silencie o ruído.',
     actionTip: 'Coloque o smartphone em outro cômodo durante sua próxima sessão de 25 minutos.',
     concept: 'Higiene Digital & Foco',
     unlockedDay: 5,
     rarity: 'common',
-    kanji: '幻',
-    sealName: 'Selo do Silêncio Exterior',
+    kanji: 'PER',
+    sealName: 'Registro do Silêncio Exterior',
   },
 
-  // Dia 8: Taijutsu (Corpo) - Raro
+  // Dia 8: Força (Corpo) - Raro
   {
     id: 'card_tai_02',
     title: 'Resistência Sob Tensão',
@@ -81,11 +81,11 @@ export const teachingCards: TeachingCard[] = [
     concept: 'Sobrecarga Progressiva',
     unlockedDay: 8,
     rarity: 'rare',
-    kanji: '剛',
-    sealName: 'Selo da Tensão Invicta',
+    kanji: 'FOR',
+    sealName: 'Registro da Tensão Invicta',
   },
 
-  // Dia 12: Ninjutsu (Mente) - Raro
+  // Dia 12: Inteligência (Mente) - Raro
   {
     id: 'card_nin_02',
     title: 'O Princípio da Síntese',
@@ -95,11 +95,11 @@ export const teachingCards: TeachingCard[] = [
     concept: 'Técnica de Feynman',
     unlockedDay: 12,
     rarity: 'rare',
-    kanji: '知',
-    sealName: 'Selo da Clareza Verbal',
+    kanji: 'INT',
+    sealName: 'Registro da Clareza Verbal',
   },
 
-  // Dia 15: Chakra (Disciplina) - Raro
+  // Dia 15: Agilidade (Disciplina) - Raro
   {
     id: 'card_cha_02',
     title: 'A Regra da Não-Interrupção',
@@ -109,25 +109,25 @@ export const teachingCards: TeachingCard[] = [
     concept: 'Consistência Não-Linear',
     unlockedDay: 15,
     rarity: 'rare',
-    kanji: '律',
-    sealName: 'Selo do Fluxo Contínuo',
+    kanji: 'AGI',
+    sealName: 'Registro do Fluxo Contínuo',
   },
 
-  // Dia 18: Taijutsu (Corpo) - Lendário
+  // Dia 18: Força (Corpo) - Lendário
   {
     id: 'card_tai_03',
     title: 'O Sono dos Mestres',
     pillarId: 'taijutsu',
-    wisdom: 'Durante o descanso noturno, as fibras se reconstroem e o chakra se purifica. Quem não domina o sono, perde antes de começar.',
+    wisdom: 'Durante o descanso noturno, as fibras se reconstroem e a mente se recarrega. Quem não domina o sono, perde antes de começar.',
     actionTip: 'Desligue telas 45 minutos antes de dormir hoje à noite.',
     concept: 'Recuperação & Higiene do Sono',
     unlockedDay: 18,
     rarity: 'legendary',
-    kanji: '休',
-    sealName: 'Selo da Regeneração Sagrada',
+    kanji: 'FOR',
+    sealName: 'Registro da Regeneração Sagrada',
   },
 
-  // Dia 20: Espírito (Confiança) - Raro
+  // Dia 20: Vitalidade (Confiança) - Raro
   {
     id: 'card_esp_02',
     title: 'O Desconforto como Bússola',
@@ -137,11 +137,11 @@ export const teachingCards: TeachingCard[] = [
     concept: 'Exposição Voluntária',
     unlockedDay: 20,
     rarity: 'rare',
-    kanji: '勇',
-    sealName: 'Selo da Marcha Noturna',
+    kanji: 'VIT',
+    sealName: 'Registro da Marcha Noturna',
   },
 
-  // Dia 22: Genjutsu (Foco) - Raro
+  // Dia 22: Percepção (Foco) - Raro
   {
     id: 'card_gen_02',
     title: 'O Estado de Vácuo (Deep Work)',
@@ -151,11 +151,11 @@ export const teachingCards: TeachingCard[] = [
     concept: 'Trabalho Profundo',
     unlockedDay: 22,
     rarity: 'rare',
-    kanji: '鏡',
-    sealName: 'Selo do Santuário Mental',
+    kanji: 'PER',
+    sealName: 'Registro do Santuário Mental',
   },
 
-  // Dia 25: Ninjutsu (Mente) - Lendário
+  // Dia 25: Inteligência (Mente) - Lendário
   {
     id: 'card_nin_03',
     title: 'A Biblioteca Mental',
@@ -165,11 +165,11 @@ export const teachingCards: TeachingCard[] = [
     concept: 'Modelos Mentais',
     unlockedDay: 25,
     rarity: 'legendary',
-    kanji: '智',
-    sealName: 'Selo dos Cem Arquivos',
+    kanji: 'INT',
+    sealName: 'Registro dos Cem Arquivos',
   },
 
-  // Dia 33: Chakra (Disciplina) - Lendário
+  // Dia 33: Agilidade (Disciplina) - Lendário
   {
     id: 'card_cha_03',
     title: 'A Forja dos 66 Dias',
@@ -179,25 +179,25 @@ export const teachingCards: TeachingCard[] = [
     concept: 'Automatização Neural (UCL)',
     unlockedDay: 33,
     rarity: 'legendary',
-    kanji: '極',
-    sealName: 'Selo da Neuro-Metamorfose',
+    kanji: 'AGI',
+    sealName: 'Registro da Neuro-Metamorfose',
   },
 
-  // Dia 40: Espírito (Confiança) - Lendário
+  // Dia 40: Vitalidade (Confiança) - Lendário
   {
     id: 'card_esp_03',
     title: 'A Identidade Forjada',
     pillarId: 'espirito',
     wisdom: 'Você não é seus erros passados. Você é o padrão de ações que decide sustentar hoje.',
-    actionTip: 'Declare sua intenção como guerreiro diante do seu próprio espelho.',
+    actionTip: 'Declare sua intenção como caçador diante do seu próprio espelho.',
     concept: 'Mudança de Identidade',
     unlockedDay: 40,
     rarity: 'legendary',
-    kanji: '覇',
-    sealName: 'Selo do Soberano Interno',
+    kanji: 'VIT',
+    sealName: 'Registro do Soberano Interno',
   },
 
-  // Dia 48: Genjutsu (Foco) - Lendário
+  // Dia 48: Percepção (Foco) - Lendário
   {
     id: 'card_gen_03',
     title: 'A Presença Suprema',
@@ -207,7 +207,7 @@ export const teachingCards: TeachingCard[] = [
     concept: 'Mindfulness Tático',
     unlockedDay: 48,
     rarity: 'legendary',
-    kanji: '禅',
-    sealName: 'Selo do Instante Eterno',
+    kanji: 'PER',
+    sealName: 'Registro do Instante Eterno',
   },
 ];

@@ -55,7 +55,7 @@ export interface DayRecord {
   xpTarget: number;    // XP base total das missões do dia
   completed: boolean;  // true = atingiu a meta mínima (50% do XP previsto)
   closed: boolean;     // true = o dia já terminou (a meta fica congelada)
-  /** ISO — preenchido quando o shinobi corrige manualmente um dia passado (vence na mesclagem). */
+  /** ISO — preenchido quando o caçador corrige manualmente um dia passado (vence na mesclagem). */
   editedAt?: string;
 }
 
@@ -76,7 +76,7 @@ export interface RewardGrant {
   date: string;          // YYYY-MM-DD em que a recompensa foi concedida
   label: string;
   xp: number;            // XP final aplicado (com bônus)
-  ryo: number;           // Ryō final aplicado (com bônus)
+  ryo: number;           // Ouro final aplicado (com bônus)
   pillarId?: PillarId;
   /** Distribuição por pilar para lançamentos agregados (saldo inicial e resumos de dias antigos). */
   pillarXp?: Partial<Record<PillarId, number>>;
@@ -107,7 +107,7 @@ export interface ProtocolChallengeCycle {
   checkIns: Record<number, DailyCheckInRecord>;
   failedWeek?: number;
   failedReason?: string;
-  /** Quem encerrou: a regra de faltas (reavaliável) ou o próprio shinobi (definitivo). */
+  /** Quem encerrou: a regra de faltas (reavaliável) ou o próprio caçador (definitivo). */
   endedBy?: 'rule' | 'user';
   /** Dia (local) em que o desafio foi criado — esse dia nunca conta como falta. */
   createdOn?: string;
@@ -160,7 +160,7 @@ export interface UserProfile {
   email?: string;
   whatsapp?: string;
   gender: 'male' | 'female';
-  ryo: number; // Moeda Shinobi (両)
+  ryo: number; // Ouro (id interno: ryo)
   avatarConfig: AvatarConfig;
   level: number;
   totalXp: number;
@@ -185,17 +185,17 @@ export interface UserProfile {
 
   // ── Motor de progressão v2 ──
   dayLog: Record<string, DayRecord>;           // histórico diário consolidado
-  shieldedDates: string[];                     // dias protegidos pelo Escudo de Chakra
-  grants: Record<string, RewardGrant>;         // livro-razão: XP, Ryō e nível são DERIVADOS daqui
+  shieldedDates: string[];                     // dias protegidos pelo Escudo de Tenacidade
+  grants: Record<string, RewardGrant>;         // livro-razão: XP, Ouro e nível são DERIVADOS daqui
   revoked: Record<string, string>;             // lançamentos estornados (chave → ISO), para mesclar aparelhos
   deletedMissions: Record<string, string>;     // missões excluídas (id → ISO)
   deletedCycles: Record<string, string>;       // desafios excluídos (id → ISO)
-  shieldsThrough?: string;                     // último dia já avaliado para Escudo de Chakra
+  shieldsThrough?: string;                     // último dia já avaliado para Escudo de Tenacidade
   dayWipe?: { from: string; at: string };      // dias apagados ao excluir um desafio
   resetEpoch?: string;                         // ISO do último reset completo de progresso
   purchasedItems: string[];                    // relíquias compradas na loja
   extraShieldWeeks: string[];                  // semanas com escudo extra comprado
-  soldierPillDates: string[];                  // dias com Pílula de Soldado ativa
+  soldierPillDates: string[];                  // dias com Poção de Foco ativa
   bossesDefeated: number;
   missionsCompletedTotal: number;
   measures?: Record<string, Measure>;          // medidas do "antes e depois"
@@ -220,7 +220,7 @@ export interface Item {
   buffValue: number; // Ex: 15 para +15% XP
   targetPillar?: PillarId;
   isEquipped?: boolean;
-  shopPrice?: number; // Itens vendidos na Loja Shinobi
+  shopPrice?: number; // Itens vendidos na Loja do Sistema
 }
 
 export interface Adversary {
@@ -338,7 +338,7 @@ export interface BoardMilestone {
 export type ChallengeState = 'scheduled' | 'active' | 'completed' | 'failed' | 'abandoned';
 
 /**
- * Desafio (modelo único). Guarda só DEFINIÇÃO e DECISÕES do shinobi.
+ * Desafio (modelo único). Guarda só DEFINIÇÃO e DECISÕES do caçador.
  * Dia atual, dias cumpridos, faltas, adesão e o estado (em curso, concluído…)
  * são derivados das marcações.
  */
@@ -370,10 +370,10 @@ export interface UserChallenge {
   graceBefore?: string;
   cycleNumber?: number;
 
-  // ── Decisões do shinobi ──
-  /** Encerrado pelo shinobi antes do fim (concluído antes ou abandonado). */
+  // ── Decisões do caçador ──
+  /** Encerrado pelo caçador antes do fim (concluído antes ou abandonado). */
   closedAt?: string;
-  /** Último dia que conta (YYYY-MM-DD) quando encerrado pelo shinobi. */
+  /** Último dia que conta (YYYY-MM-DD) quando encerrado pelo caçador. */
   closedOn?: string;
   closeKind?: 'completed' | 'abandoned';
   /** Última edição de título, duração, regras, estrutura ou decisão (vence na mesclagem). */

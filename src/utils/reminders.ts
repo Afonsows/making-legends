@@ -44,7 +44,7 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
   }
 }
 
-export async function showShinobiNotification(title: string, body: string) {
+export async function showSystemNotification(title: string, body: string) {
   if (!notificationsSupported() || Notification.permission !== 'granted') return;
   const options: NotificationOptions = { body, icon: '/icon-192.png', badge: '/icon-192.png', tag: 'making-legends' };
   try {
@@ -82,8 +82,8 @@ function checkReminders() {
   const morning = minutesOf(settings.morningTime);
   if (nowMin >= morning && nowMin < morning + 90 && !alreadySent('morning')) {
     markSent('morning');
-    showShinobiNotification(
-      'Bom dia, shinobi! 🍃',
+    showSystemNotification(
+      '[Sistema] A missão diária chegou',
       `${pending} ${pending === 1 ? 'missão aguarda' : 'missões aguardam'} por você. Meta do dia: ${progress.target50PctXp} XP.`
     );
   }
@@ -92,12 +92,12 @@ function checkReminders() {
   if (nowMin >= evening && nowMin < evening + 90 && !alreadySent('evening')) {
     markSent('evening');
     if (!progress.isUnlocked) {
-      showShinobiNotification(
-        'Seu dia ainda não foi cumprido ⚠️',
-        `Faltam ${progress.remainingXpToUnlock} XP para garantir a presença e proteger sua sequência de ${profile.currentStreak} dias.`
+      showSystemNotification(
+        '[Sistema] Aviso: missão diária incompleta',
+        `Faltam ${progress.remainingXpToUnlock} XP. Se não concluir hoje, sua sequência de ${profile.currentStreak} dias corre risco.`
       );
     } else if (pending > 0) {
-      showShinobiNotification('Sequência garantida! 🔥', `Você atingiu 50% do XP diário. Ainda dá tempo de concluir mais ${pending} ${pending === 1 ? 'missão' : 'missões'} e fortalecer seu chakra.`);
+      showSystemNotification('[Sistema] Missão diária concluída', `Sequência garantida. Ainda dá tempo de concluir mais ${pending} ${pending === 1 ? 'missão' : 'missões'} e ganhar XP extra.`);
     }
   }
 }

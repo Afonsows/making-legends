@@ -2,7 +2,7 @@ import colors from 'tailwindcss/colors';
 import plugin from 'tailwindcss/plugin';
 
 /**
- * Sistema visual "Obsidiana" do Making Legends.
+ * Sistema visual "O Sistema" do Making Legends (janelas de status em neon).
  *
  * Todas as cores são variáveis CSS (canais RGB), o que permite alternar entre
  * tema claro e escuro só trocando a classe do <html> (`dark` | `light`).
@@ -29,14 +29,14 @@ const LIGHT_SHADE = {
   700: '300', 800: '200', 900: '100', 950: '50',
 };
 
-// Rampa neutra quente (substitui o slate azulado) — escuro e claro.
+// Rampa neutra azul-noite (janelas do Sistema) — escuro e claro.
 const NEUTRAL_DARK = {
-  50: '#FAF8F3', 100: '#F5F1E8', 200: '#E3DED3', 300: '#C6C1B5', 400: '#A8A398', 500: '#7A766C',
-  600: '#4A4741', 700: '#33312D', 800: '#24231F', 900: '#161513', 950: '#0C0B0A',
+  50: '#F2F7FF', 100: '#E4F1FF', 200: '#CADCF2', 300: '#A6BEDD', 400: '#8AA6CC', 500: '#60759A',
+  600: '#34486B', 700: '#1C2E50', 800: '#111D36', 900: '#0A1122', 950: '#04070F',
 };
 const NEUTRAL_LIGHT = {
-  50: '#0C0B0A', 100: '#161410', 200: '#2B2823', 300: '#48443C', 400: '#686359', 500: '#8E887C',
-  600: '#C9C3B6', 700: '#E0DBD0', 800: '#EFEBE3', 900: '#FFFFFF', 950: '#F6F3ED',
+  50: '#04070F', 100: '#09132A', 200: '#1B2A46', 300: '#34486B', 400: '#586F95', 500: '#7E92B4',
+  600: '#B9C8DE', 700: '#D3DFEF', 800: '#E5EDF8', 900: '#FFFFFF', 950: '#EEF3FB',
 };
 
 const NEUTRAL_FAMILIES = ['slate', 'gray', 'zinc', 'neutral', 'stone'];
@@ -93,6 +93,8 @@ export default {
         ink2: token('ink-2'),
         ink3: token('ink-3'),
         accent: token('accent'),
+        arcane: token('arcane'),
+        danger: token('danger'),
         ok: token('ok'),
         gold: token('gold'),
         warn: token('warn'),

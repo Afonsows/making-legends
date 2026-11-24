@@ -44,7 +44,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           password,
           options: {
             data: {
-              name: profile.name || 'Aspirante Shinobi',
+              name: profile.name || 'Caçador',
             },
           },
         });
@@ -104,7 +104,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <div className="flex items-center gap-2.5">
             <img src="/logo.png" alt="Making Legends" className="w-6 h-6 rounded-md border border-shinobi-crimson/50 object-cover" />
             <h3 className="font-cinzel text-base font-bold text-slate-100">
-              {currentUser ? 'Conta Shinobi Conectada' : 'Salvar Progresso na Nuvem'}
+              {currentUser ? 'Conta conectada' : 'Salvar Progresso na Nuvem'}
             </h3>
           </div>
           <button

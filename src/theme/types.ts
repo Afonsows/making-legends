@@ -13,23 +13,23 @@ export type MissionRank = 'E' | 'D' | 'C' | 'B' | 'A' | 'S';
 
 export interface ThemePillarConfig {
   id: PillarId;
-  name: string;             // Ex: "Taijutsu"
+  name: string;             // Ex: "Força"
   categoryLabel: string;    // Ex: "Corpo"
   description: string;      // Ex: "Treino físico, postura, atividade"
   color: string;            // Hex / Tailwind color
   iconName: string;         // Nome do ícone
   badgeIcon: string;
-  kanji: string;            // Ex: '体'
+  kanji: string;            // Ex: 'FOR'
 }
 
 export interface ThemeRankConfig {
   id: UserRankId;
-  name: string;             // Ex: "Genin"
+  name: string;             // Ex: "Caçador Rank D"
   minLevel: number;         // Nível inicial para esse rank
   description: string;      // Descrição de lore
   badge: string;            // Insígnia/Emoji representativo
   titleColor: string;       // Cor de destaque do rank
-  kanji: string;            // Ex: '下忍'
+  kanji: string;            // Ex: 'D'
   reading: string;          // Ex: 'ge-nin'
 }
 
@@ -37,7 +37,7 @@ export interface ThemeMissionRankConfig {
   rank: MissionRank;
   label: string;            // Ex: "Rank E - Básico"
   xpReward: number;         // XP base
-  ryoReward: number;        // Ryō base
+  ryoReward: number;        // Ouro base
   recommendedTime: string;  // Ex: "< 5 min"
   color: string;
   borderColor: string;
@@ -54,14 +54,14 @@ export interface ThemeProtocolPhaseConfig {
 
 export interface ThemeVocabulary {
   appName: string;
-  statusWindow: string;     // Ex: "Pergaminho de Status"
-  missionScroll: string;    // Ex: "Pergaminho de Missão"
+  statusWindow: string;     // Ex: "Janela de Status"
+  missionScroll: string;    // Ex: "Missões"
   duelMode: string;         // Ex: "Modo Duelo"
   hardMode: string;         // Ex: "Modo Elite / Treino Extremo"
-  dailyCards: string;       // Ex: "Pergaminhos de Ensinamento"
+  dailyCards: string;       // Ex: "Registros de Sabedoria"
   streakUnit: string;       // Ex: "Dias de Treino"
-  shieldName: string;       // Ex: "Escudo de Chakra"
-  villageHub: string;       // Ex: "Vila Shinobi"
+  shieldName: string;       // Ex: "Escudo de Tenacidade"
+  villageHub: string;       // Ex: "Arsenal"
   levelUpMessage: string;
   duelVictoryMessage: string;
 }

@@ -63,7 +63,7 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
 
   const hasActiveChallenge = challengeViews.open.length > 0;
 
-  // Sub-abas do Pergaminho de Status
+  // Sub-abas do Janela de Status
   const [activeSubTab, setActiveSubTab] = useState<'stats' | 'inventory' | 'shop' | 'history'>('stats');
   const [inventoryCategory, setInventoryCategory] = useState<'all' | 'gear' | 'relic' | 'scroll' | 'elixir'>('all');
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -72,7 +72,7 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
   const { currentLevel, currentLevelXp, nextLevelXpThreshold, progressPercent } = getLevelProgress(profile.totalXp);
   const equippedList = getEquippedItems();
 
-  const avatarDisplay = profile.avatarConfig.customEmoji || (profile.gender === 'female' ? '🥷‍♀️' : (rankInfo.badge === '🌱' ? '🥷' : rankInfo.badge));
+  const avatarDisplay = profile.avatarConfig.customEmoji || (profile.gender === 'female' ? '🧍‍♀️' : ('🧍‍♂️'));
 
   const [recalibrateNotice, setRecalibrateNotice] = useState<string | null>(null);
   const [eliteNotice, setEliteNotice] = useState<string | null>(null);
@@ -81,7 +81,7 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
   const handleRecalibrate = () => {
     const result = recalibrateFromMissions();
     soundFx.playScrollOpen();
-    setRecalibrateNotice(`Ficha verificada: ${result.totalXp} XP, Nível ${result.level}, ${result.ryo} Ryō. Nível, patente, sequência e mochila foram conferidos — nada foi apagado.`);
+    setRecalibrateNotice(`Ficha verificada: ${result.totalXp} XP, Nível ${result.level}, ${result.ryo} Ouro. Nível, rank, sequência e mochila foram conferidos — nada foi apagado.`);
     setTimeout(() => {
       setRecalibrateNotice(null);
     }, 4000);
@@ -92,7 +92,7 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
       <Segmented
         options={[
           { id: 'stats', label: 'Resumo' },
-          { id: 'inventory', label: 'Mochila' },
+          { id: 'inventory', label: 'Inventário' },
           { id: 'shop', label: 'Loja' },
           { id: 'history', label: 'Histórico' },
         ]}
@@ -115,17 +115,17 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-shinobi-gold/20 text-shinobi-gold font-bold border border-shinobi-gold/40">
-                  Mochila de Relíquias Shinobi
+                  Inventário do caçador
                 </span>
                 <span className="text-xs text-slate-400 font-mono">
                   {profile.inventory.length} Relíquias Desbloqueadas
                 </span>
               </div>
               <h2 className="font-cinzel text-lg sm:text-xl font-bold text-slate-100 flex items-center gap-2">
-                <span>Inventário & Equipamentos de Batalha</span>
+                <span>Inventário e equipamentos</span>
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Equipe relíquias para receber bônus passivos de XP em pilares específicos, dano no duelo e escudos.
+                Equipe relíquias para receber bônus passivos de XP nos atributos, dano nos chefes e escudos.
               </p>
             </div>
 
@@ -154,7 +154,7 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
               {[
                 { type: 'gear', label: 'Equipamento', icon: Swords, color: '#f43f5e' },
                 { type: 'relic', label: 'Relíquia', icon: Sparkles, color: '#eab308' },
-                { type: 'scroll', label: 'Pergaminho', icon: BookOpen, color: '#06b6d4' },
+                { type: 'scroll', label: 'Grimório', icon: BookOpen, color: '#06b6d4' },
                 { type: 'elixir', label: 'Elixir', icon: FlaskConical, color: '#10b981' },
               ].map((slot) => {
                 const SlotIcon = slot.icon;
@@ -226,10 +226,10 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
               <div>
                 <h3 className="font-cinzel text-base font-bold text-slate-100 flex items-center gap-2">
                   <PackageOpen className="w-4 h-4 text-shinobi-gold" />
-                  Itens Guardados na Mochila ({profile.inventory.length})
+                  Itens no inventário ({profile.inventory.length})
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Clique em "Equipar" para ativar os efeitos da relíquia no seu guerreiro.
+                  Toque em "Equipar" para ativar os efeitos da relíquia.
                 </p>
               </div>
 
@@ -239,7 +239,7 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
                   { id: 'all', label: 'Todos' },
                   { id: 'gear', label: '⚔️ Equipamentos' },
                   { id: 'relic', label: '🔮 Relíquias' },
-                  { id: 'scroll', label: '📜 Pergaminhos' },
+                  { id: 'scroll', label: '📘 Grimórios' },
                   { id: 'elixir', label: '🧪 Elixires' },
                 ].map((cat) => (
                   <button
@@ -259,7 +259,7 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
 
             {profile.inventory.length === 0 ? (
               <p className="text-xs text-slate-400 text-center py-6">
-                Sua mochila está vazia. Derrote adversários na Arena de Duelo para forjar relíquias!
+                Seu inventário está vazio. Derrote chefes de masmorra para conseguir relíquias.
               </p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
@@ -326,7 +326,7 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
                           {isEquipped ? (
                             <div className="w-full py-2 bg-shinobi-gold/20 border border-shinobi-gold/60 text-shinobi-gold text-xs font-bold rounded-xl text-center flex items-center justify-center gap-1.5">
                               <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Equipado no Guerreiro</span>
+                              <span>Equipado</span>
                             </div>
                           ) : (
                             <button
@@ -357,7 +357,7 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
                   Catálogo de Relíquias ({Object.keys(allGameItems).length})
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Relíquias caem dos chefes da Arena ou são vendidas no Mercado da Vila.
+                  Relíquias caem dos chefes das masmorras ou são vendidas na Loja do Sistema.
                 </p>
               </div>
             </div>
@@ -383,7 +383,7 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
                         </span>
                       ) : (
                         <span className="text-[10px] font-mono text-slate-500 flex items-center gap-1">
-                          <Lock className="w-3 h-3" /> {item.shopPrice ? `Loja • ${item.shopPrice} Ryō` : 'Arena de Duelo'}
+                          <Lock className="w-3 h-3" /> {item.shopPrice ? `Loja • ${item.shopPrice} Ouro` : 'Drop de chefe'}
                         </span>
                       )}
                     </div>
@@ -413,14 +413,14 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
                 Histórico & Logs de Missões
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Auditoria de todas as ações de conclusão, estornos e ganhos de XP e Ryō.
+                Auditoria de todas as ações de conclusão, estornos e ganhos de XP e Ouro.
               </p>
             </div>
 
             <button
               onClick={handleRecalibrate}
               className="px-4 py-2.5 bg-amber-600 text-slate-950 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 self-start sm:self-auto"
-              title="Confere nível, patente, sequência e mochila sem apagar nenhum progresso"
+              title="Confere nível, rank, sequência e mochila sem apagar nenhum progresso"
             >
               <RotateCcw className="w-4 h-4 stroke-[2.5]" />
               <span>Verificar Ficha</span>
@@ -530,7 +530,7 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
                       {log.xp >= 0 ? `+${log.xp}` : log.xp} XP
                     </span>
                     <span className={log.ryo >= 0 ? 'text-amber-300' : 'text-rose-400'}>
-                      {log.ryo >= 0 ? `+${log.ryo}` : log.ryo} Ryō
+                      {log.ryo >= 0 ? `+${log.ryo}` : log.ryo} Ouro
                     </span>
                   </div>
                 </div>

@@ -5,8 +5,7 @@ import { useChallengeView } from '../../state/challengeSelectors';
 import { challengeRewardKey } from '../../core/challenges';
 import { formatDateBR } from '../../core/dateUtils';
 import { isBoard } from '../../core/board';
-import { Stat } from '../ui/kit';
-import { Trophy } from 'lucide-react';
+import { Stat, SystemWindow } from '../ui/kit';
 
 /** Comemoração quando um desafio chega ao fim. Oferece começar outro com os mesmos hábitos. */
 export const ChallengeCompletionModal: React.FC = () => {
@@ -19,24 +18,21 @@ export const ChallengeCompletionModal: React.FC = () => {
 
   return (
     <div className="modal-overlay z-[115] animate-in fade-in">
-      <div className="bg-bg border border-line w-full max-w-md rounded-2xl overflow-hidden modal-panel my-auto p-6 text-center animate-pop">
-        <div className="w-14 h-14 rounded-full border border-gold/60 text-gold flex items-center justify-center mx-auto">
-          <Trophy className="w-7 h-7" />
-        </div>
-        <div className="t-label mt-5 !text-ok">Desafio concluído</div>
+      <SystemWindow tone="gold" title="Missão concluída" animate className="w-full max-w-md modal-panel overflow-y-auto my-auto" bodyClassName="p-6 pt-5 text-center">
+        <div className="t-label !text-gold">Desafio concluído</div>
         <h3 className="t-title text-[28px] text-ink mt-2.5">{challenge.title}</h3>
         <p className="text-[13px] text-ink2 mt-2 tabular">
           {formatDateBR(challenge.startDate)} a {formatDateBR(stats.endDate)} · {stats.targetDays} dias
         </p>
 
-        <div className="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-line text-left">
+        <div className="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-gold/25 text-left">
           <Stat value={stats.daysCompleted} label="Cumpridos" />
           <Stat value={`${stats.adherence}%`} label="Adesão" />
           <Stat value={stats.bestStreak} label="Melhor sequência" />
         </div>
         {grant && (
           <p className="text-[15px] text-ink mt-5">
-            Bônus de conclusão: <strong className="tabular">+{grant.xp} XP</strong> e <strong className="tabular">+{grant.ryo} Ryō</strong>
+            Recompensa: <strong className="tabular text-accent">+{grant.xp} XP</strong> e <strong className="tabular text-gold">+{grant.ryo} Ouro</strong>
           </p>
         )}
         <p className="text-[13px] text-ink2 mt-3 leading-snug">Os hábitos dele saíram da tela Hoje. O histórico fica guardado no desafio.</p>
@@ -45,7 +41,7 @@ export const ChallengeCompletionModal: React.FC = () => {
           {!isBoard(challenge) && (
             <button
               type="button"
-              className="btn btn-primary w-full"
+              className="btn btn-gold w-full"
               onClick={() => {
                 dismissCompletionModal();
                 openStartChallengeModal(challenge.id);
@@ -70,7 +66,7 @@ export const ChallengeCompletionModal: React.FC = () => {
             </button>
           </div>
         </div>
-      </div>
+      </SystemWindow>
     </div>
   );
 };

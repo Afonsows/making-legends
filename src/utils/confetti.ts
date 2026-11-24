@@ -1,6 +1,6 @@
 /**
- * Efeitos de partículas com temática shinobi: folhas ao vento, pétalas,
- * faíscas de chakra, brasas e kanji.
+ * Efeitos de partículas do Sistema: fragmentos de mana (losangos), pixels
+ * de interface e faíscas em azul, roxo e dourado — sempre com brilho neon.
  *
  * Motor próprio, de propósito simples e previsível:
  *  - desenha APENAS formas vetoriais (caminhos e texto) em um canvas 2D comum
@@ -11,7 +11,7 @@
  *  - há teto de partículas e de duração, então um efeito nunca "trava" na tela.
  */
 
-type Shape = 'leaf' | 'petal' | 'spark' | 'ember' | 'kanji';
+type Shape = 'shard' | 'pixel' | 'spark' | 'ember';
 
 interface Particle {
   x: number;
@@ -58,11 +58,10 @@ interface Stream {
 
 const MAX_PARTICLES = 260;
 const MAX_RUN_MS = 9000;
-const LEAF_COLORS = ['#4d7c0f', '#65a30d', '#84cc16', '#a3e635', '#a16207'];
-const AUTUMN_COLORS = ['#c2410c', '#ea580c', '#d97706', '#a16207'];
-const PETAL_COLORS = ['#fb7185', '#fda4af', '#f43f5e'];
-const CHAKRA_COLORS = ['#FF7A1A', '#eab308', '#06b6d4', '#18F689', '#FF1341'];
-const EMBER_COLORS = ['#FF1341', '#FF7A1A', '#fbbf24', '#ffd700'];
+const MANA_COLORS = ['#2EB6FF', '#7FD8FF', '#5B8CFF', '#BDEBFF'];
+const ARCANE_COLORS = ['#B270FF', '#D3A6FF', '#8A5CFF'];
+const GOLD_COLORS = ['#FFD23F', '#FFE58A', '#FFB800'];
+const EMBER_COLORS = ['#FF4062', '#B270FF', '#2EB6FF', '#FFD23F'];
 
 let canvas: HTMLCanvasElement | null = null;
 let ctx: CanvasRenderingContext2D | null = null;
@@ -156,7 +155,7 @@ function spawn(options: EmitOptions) {
     life,
     maxLife: life,
     shape,
-    color: shape === 'kanji' ? '#fbbf24' : pick(options.colors),
+    color: pick(options.colors),
   });
 }
 
@@ -169,29 +168,26 @@ function draw(c: CanvasRenderingContext2D, p: Particle) {
   c.fillStyle = p.color;
   const s = p.size;
 
-  if (p.shape === 'leaf') {
-    // Folha: corpo alongado com nervura central (vira de lado conforme balança)
-    c.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(p.sway)));
+  // Brilho neon em volta de cada partícula
+  c.shadowColor = p.color;
+  c.shadowBlur = s * 1.6;
+
+  if (p.shape === 'shard') {
+    // Fragmento de mana: losango alongado que gira e "pisca" de lado
+    c.scale(0.45 + 0.55 * Math.abs(Math.cos(p.sway)), 1);
     c.beginPath();
-    c.moveTo(-s, 0);
-    c.quadraticCurveTo(0, -s * 0.75, s, 0);
-    c.quadraticCurveTo(0, s * 0.75, -s, 0);
+    c.moveTo(0, -s);
+    c.lineTo(s * 0.42, 0);
+    c.lineTo(0, s);
+    c.lineTo(-s * 0.42, 0);
+    c.closePath();
     c.fill();
-    c.strokeStyle = 'rgba(20, 40, 10, 0.5)';
-    c.lineWidth = 0.8;
-    c.beginPath();
-    c.moveTo(-s * 0.85, 0);
-    c.lineTo(s * 0.85, 0);
-    c.stroke();
-  } else if (p.shape === 'petal') {
-    c.scale(1, 0.6 + 0.4 * Math.abs(Math.cos(p.sway)));
-    c.beginPath();
-    c.moveTo(0, -s * 0.9);
-    c.bezierCurveTo(s * 0.8, -s * 0.5, s * 0.6, s * 0.7, 0, s * 0.9);
-    c.bezierCurveTo(-s * 0.6, s * 0.7, -s * 0.8, -s * 0.5, 0, -s * 0.9);
-    c.fill();
+  } else if (p.shape === 'pixel') {
+    // Pixel de interface (quadradinho)
+    const h = s * 0.42;
+    c.fillRect(-h, -h, h * 2, h * 2);
   } else if (p.shape === 'spark') {
-    // Estrela de 4 pontas (faísca de chakra / shuriken)
+    // Estrela de 4 pontas
     c.beginPath();
     for (let i = 0; i < 8; i++) {
       const r = i % 2 === 0 ? s : s * 0.35;
@@ -201,12 +197,6 @@ function draw(c: CanvasRenderingContext2D, p: Particle) {
     }
     c.closePath();
     c.fill();
-  } else if (p.shape === 'kanji') {
-    c.rotate(-p.rotation); // o kanji cai sempre legível
-    c.font = `${Math.round(s * 2.4)}px "Yuji Syuku", "Noto Serif JP", serif`;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText('完', 0, 0);
   } else {
     c.beginPath();
     c.arc(0, 0, s * 0.5, 0, Math.PI * 2);
@@ -279,7 +269,7 @@ function stream(durationMs: number, perSecond: number, options: EmitOptions) {
 // Efeitos
 // ─────────────────────────────────────────────────────────────
 
-/** Missão concluída: rajada curta de folhas. */
+/** Missão concluída: rajada curta de fragmentos de mana. */
 export function triggerMissionConfetti() {
   burst(16, {
     x: 0.5,
@@ -292,12 +282,12 @@ export function triggerMissionConfetti() {
     wind: 60,
     life: [1.1, 1.8],
     size: [7, 11],
-    shapes: ['leaf'],
-    colors: LEAF_COLORS,
+    shapes: ['shard', 'shard', 'pixel'],
+    colors: MANA_COLORS,
   });
 }
 
-/** Dia Cumprido: folhas atravessando a tela com o vento. */
+/** Missão diária concluída: fluxo de mana atravessando a tela. */
 export function triggerDayCompleteConfetti() {
   stream(1400, 55, {
     x: -0.04,
@@ -310,12 +300,12 @@ export function triggerDayCompleteConfetti() {
     wind: 180,
     life: [1.8, 2.6],
     size: [8, 13],
-    shapes: ['leaf', 'leaf', 'petal'],
-    colors: [...LEAF_COLORS, ...AUTUMN_COLORS],
+    shapes: ['shard', 'pixel', 'spark'],
+    colors: [...MANA_COLORS, ...ARCANE_COLORS],
   });
 }
 
-/** Subida de nível / patente: faíscas de chakra e folhas dos dois lados. */
+/** Subida de nível / rank: faíscas douradas e azuis dos dois lados. */
 export function triggerLevelUpConfetti() {
   const side = (x: number, angle: number): EmitOptions => ({
     x,
@@ -327,14 +317,14 @@ export function triggerLevelUpConfetti() {
     drag: 0.7,
     life: [1.3, 2.1],
     size: [5, 9],
-    shapes: ['spark', 'spark', 'leaf'],
-    colors: CHAKRA_COLORS,
+    shapes: ['spark', 'spark', 'shard'],
+    colors: [...GOLD_COLORS, ...MANA_COLORS],
   });
   stream(1800, 34, side(0, 62));
   stream(1800, 34, side(1, 118));
 }
 
-/** Chefe derrotado: explosão de brasas e pétalas. */
+/** Chefe derrotado: explosão de energia e cristais roxos. */
 export function triggerBossDefeatedConfetti() {
   burst(80, {
     x: 0.5,
@@ -359,12 +349,12 @@ export function triggerBossDefeatedConfetti() {
     drag: 0.9,
     life: [1.8, 2.8],
     size: [8, 12],
-    shapes: ['petal'],
-    colors: PETAL_COLORS,
+    shapes: ['shard'],
+    colors: ARCANE_COLORS,
   });
 }
 
-/** Desafio concluído: chuva de folhas, pétalas e o kanji de "completo". */
+/** Desafio concluído: chuva de fragmentos dourados, azuis e roxos. */
 export function triggerChallengeCompleteConfetti() {
   stream(3000, 48, {
     x: () => rand(0, 1),
@@ -377,7 +367,7 @@ export function triggerChallengeCompleteConfetti() {
     wind: 30,
     life: [2.4, 3.6],
     size: [7, 12],
-    shapes: ['leaf', 'leaf', 'petal', 'petal', 'spark', 'kanji'],
-    colors: [...LEAF_COLORS, ...PETAL_COLORS, '#fbbf24'],
+    shapes: ['shard', 'shard', 'pixel', 'spark'],
+    colors: [...GOLD_COLORS, ...MANA_COLORS, ...ARCANE_COLORS],
   });
 }

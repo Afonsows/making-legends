@@ -3,7 +3,7 @@ import { Item } from './types';
 import { getRankIdFromLevel } from './xpEngine';
 
 /**
- * Recompensa base de Ryō por rank de missão (proporcional ao esforço):
+ * Recompensa base de Ouro por rank de missão (proporcional ao esforço):
  * E 15 · D 35 · C 70 · B 130 · A 220 · S 400
  */
 export function getDefaultRyoReward(rank: MissionRank): number {
@@ -18,7 +18,7 @@ export function getDefaultRyoReward(rank: MissionRank): number {
   }
 }
 
-/** Bônus de Ryō pela sequência de dias cumpridos (em fração: 0.10 = +10%). */
+/** Bônus de Ouro pela sequência de dias cumpridos (em fração: 0.10 = +10%). */
 export function getStreakRyoMultiplier(streak: number): number {
   if (streak >= 66) return 0.66;
   if (streak >= 45) return 0.45;
@@ -30,7 +30,7 @@ export function getStreakRyoMultiplier(streak: number): number {
   return 0;
 }
 
-/** Bônus de Ryō pelo prestígio (patente) do shinobi. */
+/** Bônus de Ouro pelo prestígio (rank) do caçador. */
 export function getRankRyoMultiplier(level: number): number {
   const rankId: UserRankId = getRankIdFromLevel(level);
   switch (rankId) {
@@ -44,18 +44,18 @@ export function getRankRyoMultiplier(level: number): number {
   }
 }
 
-/** Estipêndio diário de Ryō ao cumprir a meta do dia (Dia Cumprido). */
+/** Estipêndio diário de Ouro ao cumprir a meta do dia (Dia Cumprido). */
 export function getDailyCheckInRyoBonus(streak: number, level: number): number {
   const base = 40;
   return base + Math.floor(base * getStreakRyoMultiplier(streak)) + Math.floor(base * getRankRyoMultiplier(level));
 }
 
-/** Ryō recebido ao alcançar um novo nível. */
+/** Ouro recebido ao alcançar um novo nível. */
 export function getLevelUpRyoReward(newLevel: number): number {
   return 50 + newLevel * 10;
 }
 
-/** Soma do Ryō de promoção entre dois níveis (exclusivo `from`, inclusivo `to`). */
+/** Soma do Ouro de promoção entre dois níveis (exclusivo `from`, inclusivo `to`). */
 export function getLevelUpRyoBetween(fromLevel: number, toLevel: number): number {
   let total = 0;
   for (let lvl = fromLevel + 1; lvl <= toLevel; lvl++) total += getLevelUpRyoReward(lvl);
@@ -63,8 +63,8 @@ export function getLevelUpRyoBetween(fromLevel: number, toLevel: number): number
 }
 
 /**
- * Calcula o ganho final de Ryō com bônus de sequência, patente e relíquias.
- * Relíquias de XP rendem metade do seu bônus em Ryō.
+ * Calcula o ganho final de Ouro com bônus de sequência, rank e relíquias.
+ * Relíquias de XP rendem metade do seu bônus em Ouro.
  */
 export function calculateRyoGainWithBuffs(
   baseRyo: number,
@@ -89,12 +89,12 @@ export function calculateRyoGainWithBuffs(
     if (item.buffType === 'xp_boost_all' || appliesToPillar) {
       const pct = item.buffValue * 0.5;
       itemPct += pct;
-      appliedBuffs.push(`${item.name} (+${Math.round(pct)}% Ryō)`);
+      appliedBuffs.push(`${item.name} (+${Math.round(pct)}% Ouro)`);
     }
   });
 
   if (streakBonusPct > 0) appliedBuffs.push(`Sequência de ${streak} dias (+${streakBonusPct}%)`);
-  if (rankBonusPct > 0) appliedBuffs.push(`Prestígio da patente (+${rankBonusPct}%)`);
+  if (rankBonusPct > 0) appliedBuffs.push(`Prestígio do rank (+${rankBonusPct}%)`);
 
   const totalMultiplier = 1 + (streakBonusPct + rankBonusPct + itemPct) / 100;
   const finalRyo = baseRyo > 0 ? Math.max(1, Math.round(baseRyo * totalMultiplier)) : 0;

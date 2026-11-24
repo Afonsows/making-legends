@@ -116,7 +116,7 @@ export const EditChallengeModal: React.FC<EditChallengeModalProps> = ({ isOpen, 
             <p className="text-[13px] text-ink2 mt-0.5 leading-snug">
               {eliteLocked
                 ? 'Só pode ser ligado em um desafio sem faltas.'
-                : '+20% de XP, sem Escudo de Chakra, e qualquer falta encerra o desafio.'}
+                : '+20% de XP, sem Escudo de Tenacidade, e qualquer falta encerra o desafio.'}
             </p>
           </div>
           <Switch checked={elite} label="Modo Elite" onChange={(next) => (!eliteLocked || !next) && setElite(next)} />

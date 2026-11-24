@@ -35,7 +35,7 @@ export function useChallengeActions() {
     remove: (c: UserChallenge) => {
       if (
         window.confirm(
-          `Excluir "${c.title}" de vez? Os hábitos, as marcações e as recompensas (XP e Ryō) deste desafio serão desfeitos. Esta ação não pode ser revertida.`
+          `Excluir "${c.title}" de vez? Os hábitos, as marcações e as recompensas (XP e Ouro) deste desafio serão desfeitos. Esta ação não pode ser revertida.`
         )
       )
         deleteChallenge(c.id);

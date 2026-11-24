@@ -125,7 +125,7 @@ export const ToolsHub: React.FC = () => {
           pushToast({
             kind: result.rewarded ? 'reward' : 'info',
             title: 'Sessão de foco concluída!',
-            message: result.rewarded ? 'XP de Genjutsu recebido. Hora de um descanso de 5 minutos.' : 'Limite diário de recompensas de foco atingido — mas o treino continua valendo!',
+            message: result.rewarded ? 'XP de Percepção recebido. Hora de um descanso de 5 minutos.' : 'Limite diário de recompensas de foco atingido — mas o treino continua valendo!',
           });
         }
       }
@@ -145,7 +145,7 @@ export const ToolsHub: React.FC = () => {
         pushToast({
           kind: result.rewarded ? 'reward' : 'info',
           title: 'Sessão de foco concluída',
-          message: result.rewarded ? `+${TOOL_REWARDS.seal.xp} XP e +${TOOL_REWARDS.seal.ryo} Ryō pela desintoxicação.` : 'A sessão foi concluída; a recompensa vale uma vez ao dia.',
+          message: result.rewarded ? `+${TOOL_REWARDS.seal.xp} XP e +${TOOL_REWARDS.seal.ryo} Ouro pela desintoxicação.` : 'A sessão foi concluída; a recompensa vale uma vez ao dia.',
         });
       }
       setTick((t) => t + 1);
@@ -221,12 +221,12 @@ export const ToolsHub: React.FC = () => {
   const workoutsRewarded = countRewardedToday(`tool:workout:${todayStr}`);
 
   const toolsList: { id: ActiveTool; name: string; icon: React.ComponentType<{ className?: string }>; color: string; desc: string }[] = [
-    { id: 'nutrition', name: 'Diário de Nutrição', icon: Utensils, color: '#FF1341', desc: 'Controle de calorias e proteínas do guerreiro' },
-    { id: 'pomodoro', name: 'Técnica de Concentração', icon: Timer, color: '#8b5cf6', desc: 'Timer Pomodoro Shinobi de foco profundo' },
-    { id: 'books', name: 'Pergaminhos de Conhecimento', icon: BookOpen, color: '#06b6d4', desc: 'Resumos práticos de alta performance' },
-    { id: 'meditation', name: 'Meditação do Chakra', icon: Wind, color: '#18F689', desc: 'Respiração tática 4-4-4-4 e foco zen' },
+    { id: 'nutrition', name: 'Diário de Nutrição', icon: Utensils, color: '#FF1341', desc: 'Controle de calorias e proteínas (VIT)' },
+    { id: 'pomodoro', name: 'Técnica de Concentração', icon: Timer, color: '#8b5cf6', desc: 'Timer Pomodoro de foco profundo (PER)' },
+    { id: 'books', name: 'Grimórios de Conhecimento', icon: BookOpen, color: '#06b6d4', desc: 'Resumos práticos de alta performance' },
+    { id: 'meditation', name: 'Meditação', icon: Wind, color: '#18F689', desc: 'Respiração tática 4-4-4-4 e foco zen' },
     { id: 'seallock', name: 'Selo de Bloqueio', icon: Lock, color: '#eab308', desc: 'Compromisso de foco e desintoxicação digital' },
-    { id: 'workout', name: 'Registro de Treinamento', icon: Dumbbell, color: '#FF1341', desc: 'Registro de séries e exercícios de Taijutsu' },
+    { id: 'workout', name: 'Registro de Treinamento', icon: Dumbbell, color: '#FF1341', desc: 'Registro de séries e exercícios de Força' },
     { id: 'body', name: 'Diário do Corpo', icon: Droplet, color: '#38bdf8', desc: 'Rastreador de hidratação e qualidade de sono' },
   ];
 
@@ -359,7 +359,7 @@ export const ToolsHub: React.FC = () => {
           <div className="flex items-center justify-center gap-2">
             <Timer className="w-6 h-6 text-purple-400" />
             <h3 className="font-cinzel text-lg font-bold text-slate-100">
-              Técnica de Concentração (Pomodoro Shinobi)
+              Técnica de Concentração (Pomodoro)
             </h3>
           </div>
 
@@ -431,7 +431,7 @@ export const ToolsHub: React.FC = () => {
           </div>
 
           <div className="text-xs text-slate-400 font-mono">
-            Sessões de foco hoje: <span className="font-bold text-shinobi-gold">{pomodoroSessionsCompletedToday}</span> • 25 min = +{Math.round(25 * TOOL_REWARDS.pomodoroPerMinute.xp)} XP Genjutsu (até {TOOL_LIMITS.pomodoroSessions} sessões/dia)
+            Sessões de foco hoje: <span className="font-bold text-shinobi-gold">{pomodoroSessionsCompletedToday}</span> • 25 min = +{Math.round(25 * TOOL_REWARDS.pomodoroPerMinute.xp)} XP Percepção (até {TOOL_LIMITS.pomodoroSessions} sessões/dia)
           </div>
         </div>
       )}
@@ -443,7 +443,7 @@ export const ToolsHub: React.FC = () => {
             <div className="flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-cyan-400" />
               <h3 className="font-cinzel text-base font-bold text-slate-100">
-                Pergaminhos de Conhecimento (Resumos IA)
+                Grimórios de Conhecimento (resumos)
               </h3>
             </div>
             <span className="text-xs font-mono text-slate-400">
@@ -469,7 +469,7 @@ export const ToolsHub: React.FC = () => {
                 </p>
 
                 <div className="space-y-2">
-                  <div className="text-[11px] font-bold text-cyan-400 uppercase font-mono">Jutsus Práticos para Executar:</div>
+                  <div className="text-[11px] font-bold text-cyan-400 uppercase font-mono">Técnicas práticas para executar:</div>
                   {book.keyJutsus.map((jutsu, jIdx) => (
                     <div key={jIdx} className="bg-shinobi-card p-2.5 rounded-lg border border-shinobi-border/80 text-xs">
                       <div className="font-bold text-slate-200">{jutsu.rule}</div>
@@ -492,7 +492,7 @@ export const ToolsHub: React.FC = () => {
           <div className="flex items-center justify-center gap-2">
             <Wind className="w-6 h-6 text-emerald-400" />
             <h3 className="font-cinzel text-lg font-bold text-slate-100">
-              Meditação do Chakra (Respiração 4-4-4-4)
+              Meditação (respiração 4-4-4-4)
             </h3>
           </div>
 
@@ -539,7 +539,7 @@ export const ToolsHub: React.FC = () => {
                     kind: rewardedMinutes > 0 ? 'reward' : 'info',
                     title: `Meditação de ${minutes} min concluída`,
                     message: rewardedMinutes > 0
-                      ? `+${rewardedMinutes * TOOL_REWARDS.meditationPerMinute.xp} XP de Controle de Chakra.`
+                      ? `+${rewardedMinutes * TOOL_REWARDS.meditationPerMinute.xp} XP de Percepção.`
                       : `Você já atingiu o limite de ${TOOL_LIMITS.meditationMinutes} min recompensados hoje.`,
                   });
                   setMeditationElapsed(0);
@@ -612,7 +612,7 @@ export const ToolsHub: React.FC = () => {
             <div className="flex items-center gap-2">
               <Dumbbell className="w-5 h-5 text-rose-500" />
               <h3 className="font-cinzel text-base font-bold text-slate-100">
-                Registro de Treinamento (Taijutsu)
+                Registro de Treinamento (Força)
               </h3>
             </div>
             <span className="text-xs font-mono text-slate-400">
@@ -663,7 +663,7 @@ export const ToolsHub: React.FC = () => {
               type="submit"
               className="w-full py-2.5 bg-rose-600 hover:bg-rose-500 text-onaccent font-bold text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5"
             >
-              <Plus className="w-3.5 h-3.5" /> Registrar Treino (+{TOOL_REWARDS.workout.xp} XP • {workoutsRewarded}/{TOOL_LIMITS.workoutsRewarded} hoje)
+              <Plus className="w-3.5 h-3.5" /> Registrar Treino (+{Math.round(TOOL_REWARDS.workout.xp * 1.5)} XP de Força • {workoutsRewarded}/{TOOL_LIMITS.workoutsRewarded} hoje)
             </button>
           </form>
 

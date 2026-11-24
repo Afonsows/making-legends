@@ -10,6 +10,7 @@ import { addDaysToDateString, getTodayString } from '../../core/dateUtils';
 import { Mission } from '../../core/types';
 import { MissionRank, PillarId } from '../../theme/types';
 import { Segmented, Sheet, Switch, pillarColor } from '../ui/kit';
+import { getMissionAccess, highestAllowedMissionRank } from '../../core/hunter';
 import { Plus, X } from 'lucide-react';
 
 const DURATIONS = [21, 30, 40, 66, 90];
@@ -56,7 +57,8 @@ export const CreateChallengeModal: React.FC = () => {
   const [moveIds, setMoveIds] = useState<string[]>([]);
   const [newTitle, setNewTitle] = useState('');
   const [newPillar, setNewPillar] = useState<PillarId>('chakra');
-  const [newRank, setNewRank] = useState<MissionRank>('D');
+  const hunterLevel = useUserStore((s) => s.profile.level);
+  const [newRank, setNewRank] = useState<MissionRank>(() => (highestAllowedMissionRank(hunterLevel) === 'E' ? 'E' : 'D'));
   const [error, setError] = useState<string | null>(null);
 
   // Origens possíveis dos hábitos: desafios com hábitos e os avulsos
@@ -322,17 +324,22 @@ export const CreateChallengeModal: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs text-ink3 mr-1">Esforço</span>
-                    {RANKS.map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => setNewRank(r)}
-                        className={`chip !h-8 !px-2.5 ${newRank === r ? 'chip-on' : ''}`}
-                        title={`${getRankRewards(r).xp} XP`}
-                      >
-                        {r}
-                      </button>
-                    ))}
+                    {RANKS.map((r) => {
+                      const access = getMissionAccess(hunterLevel, r);
+                      const locked = access.access === 'locked';
+                      return (
+                        <button
+                          key={r}
+                          type="button"
+                          disabled={locked}
+                          onClick={() => setNewRank(r)}
+                          className={`chip !h-8 !px-2.5 disabled:opacity-30 ${newRank === r ? 'chip-on' : ''} ${access.access === 'risk' ? '!border-warn/60' : ''}`}
+                          title={locked ? access.reason : `${getRankRewards(r).xp} XP${access.access === 'risk' ? ' · missão de risco' : ''}`}
+                        >
+                          {r}
+                        </button>
+                      );
+                    })}
                     <span className="text-xs text-ink3 ml-auto tabular whitespace-nowrap shrink-0">{getRankRewards(newRank).xp} XP</span>
                   </div>
                 </div>
@@ -343,14 +350,14 @@ export const CreateChallengeModal: React.FC = () => {
               <div className="min-w-0 flex-1">
                 <div className="text-[15px] font-semibold text-ink">Modo Elite</div>
                 <p className="text-[13px] text-ink2 mt-0.5 leading-snug">
-                  +20% de XP, sem Escudo de Chakra, e qualquer falta encerra o desafio. Sem ele, faltas só pesam na adesão.
+                  +20% de XP, sem Escudo de Tenacidade, e qualquer falta encerra o desafio. Sem ele, faltas só pesam na adesão.
                 </p>
               </div>
               <Switch checked={elite} label="Modo Elite" onChange={setElite} />
             </div>
 
             <p className="text-xs text-ink3 leading-snug">
-              Cada dia conta como cumprido com metade do XP dos hábitos dele. Ao chegar ao fim: +{reward.xp} XP e +{reward.ryo} Ryō.
+              Cada dia conta como cumprido com metade do XP dos hábitos dele. Ao chegar ao fim: +{reward.xp} XP e +{reward.ryo} Ouro.
             </p>
             {error && <p className="text-[13px] text-accent">{error}</p>}
           </>

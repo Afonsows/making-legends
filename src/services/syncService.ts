@@ -451,7 +451,7 @@ class SyncService {
   private apply(merged: SyncSnapshot, local: SyncSnapshot) {
     const adoptedReset = (merged.profile.resetEpoch || '') > (local.profile.resetEpoch || '');
     if (adoptedReset) {
-      // Outro aparelho zerou o progresso: os registros locais do Dojo também recomeçam
+      // Outro aparelho zerou o progresso: os registros locais do Arsenal também recomeçam
       useHabitStore.setState({ missionLogs: [], lastCompletion: null });
       useToolStore.setState({
         nutritionLogs: {},

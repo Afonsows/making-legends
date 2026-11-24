@@ -28,9 +28,9 @@ export default defineConfig({
       manifest: {
         name: 'Making Legends',
         short_name: 'Making Legends',
-        description: 'Hábitos e performance no caminho ninja: missões diárias, desafios, duelos e a jornada até Kage.',
-        theme_color: '#0C0B0A',
-        background_color: '#0C0B0A',
+        description: 'Você foi escolhido pelo Sistema: missões diárias, desafios e ranks de caçador para subir de nível no wellness.',
+        theme_color: '#04070F',
+        background_color: '#04070F',
         display: 'standalone',
         orientation: 'portrait',
         icons: [

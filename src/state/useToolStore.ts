@@ -128,12 +128,12 @@ export const TOOL_LIMITS = {
 
 export const TOOL_REWARDS = {
   meal: { xp: 10, ryo: 8 },
-  workout: { xp: 35, ryo: 25 },
+  workout: { xp: 60, ryo: 30 },
   sleep: { xp: 20, ryo: 15 },
   water: { xp: 25, ryo: 15 },
   seal: { xp: 30, ryo: 20 },
   pomodoroPerMinute: { xp: 1.4, ryo: 0.8 },
-  meditationPerMinute: { xp: 8, ryo: 5 },
+  meditationPerMinute: { xp: 5, ryo: 3 },
 };
 
 export interface PomodoroState {
@@ -180,7 +180,7 @@ interface ToolStoreState {
   removeWaterGlass: () => void;
   logSleep: (hours: number, quality: 1 | 2 | 3 | 4 | 5, notes?: string) => { rewarded: boolean };
 
-  // 6. Registro de Treinamento (Taijutsu)
+  // 6. Registro de Treinamento (Força)
   trainingLogs: TrainingLogEntry[];
   addTrainingLog: (entry: Omit<TrainingLogEntry, 'id' | 'date'>) => { rewarded: boolean };
 
@@ -272,7 +272,7 @@ export const useToolStore = create<ToolStoreState>()(
           const index = updated.meals.length;
           if (index > TOOL_LIMITS.mealsRewarded) return { rewarded: false };
           return {
-            rewarded: grant(`tool:meal:${todayStr}:${index}`, `Refeição registrada: ${meal.name}`, TOOL_REWARDS.meal.xp, TOOL_REWARDS.meal.ryo, 'taijutsu'),
+            rewarded: grant(`tool:meal:${todayStr}:${index}`, `Refeição registrada: ${meal.name}`, TOOL_REWARDS.meal.xp, TOOL_REWARDS.meal.ryo, 'espirito'),
           };
         },
 
@@ -337,7 +337,7 @@ export const useToolStore = create<ToolStoreState>()(
               `Meditação de ${minutes} min`,
               rewardedMinutes * TOOL_REWARDS.meditationPerMinute.xp,
               rewardedMinutes * TOOL_REWARDS.meditationPerMinute.ryo,
-              'chakra'
+              'genjutsu'
             );
           }
           return { rewardedMinutes };
@@ -371,7 +371,7 @@ export const useToolStore = create<ToolStoreState>()(
           const glasses = Math.min(20, existing.waterGlasses + 1);
           set((state) => ({ bodyJournal: { ...state.bodyJournal, [todayStr]: { ...existing, waterGlasses: glasses } } }));
           if (glasses >= TOOL_LIMITS.waterGoalGlasses) {
-            grant(`tool:water:${todayStr}`, 'Meta de hidratação atingida', TOOL_REWARDS.water.xp, TOOL_REWARDS.water.ryo, 'taijutsu');
+            grant(`tool:water:${todayStr}`, 'Meta de hidratação atingida', TOOL_REWARDS.water.xp, TOOL_REWARDS.water.ryo, 'espirito');
           }
         },
 
@@ -394,7 +394,7 @@ export const useToolStore = create<ToolStoreState>()(
             },
           }));
           return {
-            rewarded: grant(`tool:sleep:${todayStr}`, 'Registro de sono', TOOL_REWARDS.sleep.xp, TOOL_REWARDS.sleep.ryo, 'taijutsu'),
+            rewarded: grant(`tool:sleep:${todayStr}`, 'Registro de sono', TOOL_REWARDS.sleep.xp, TOOL_REWARDS.sleep.ryo, 'espirito'),
           };
         },
 

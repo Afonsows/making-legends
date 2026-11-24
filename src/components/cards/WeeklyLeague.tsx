@@ -1,15 +1,16 @@
 import React from 'react';
 import { useUserStore } from '../../state/useUserStore';
 import { getTodayString, getWeekKey, addDaysToDateString, daysBetween } from '../../core/dateUtils';
-import { Medal, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { Medal, TrendingUp, TrendingDown, Minus, Check } from 'lucide-react';
+import { RankBadge } from '../ui/kit';
 
 const DIVISIONS = [
-  { min: 7, name: 'Liga Kage', kanji: '影', color: '#FF7A1A' },
-  { min: 6, name: 'Liga Diamante', kanji: '剛', color: '#22d3ee' },
-  { min: 5, name: 'Liga Ouro', kanji: '金', color: '#eab308' },
-  { min: 3, name: 'Liga Prata', kanji: '銀', color: '#cbd5e1' },
-  { min: 1, name: 'Liga Bronze', kanji: '銅', color: '#d97706' },
-  { min: 0, name: 'Liga Aprendiz', kanji: '卵', color: '#64748b' },
+  { min: 7, name: 'Liga Nacional', kanji: 'N', color: '#FF3B6B' },
+  { min: 6, name: 'Liga Rank S', kanji: 'S', color: '#FFD23F' },
+  { min: 5, name: 'Liga Rank A', kanji: 'A', color: '#B07CFF' },
+  { min: 3, name: 'Liga Rank B', kanji: 'B', color: '#5B8CFF' },
+  { min: 1, name: 'Liga Rank C', kanji: 'C', color: '#22D3EE' },
+  { min: 0, name: 'Liga Rank E', kanji: 'E', color: '#9AA5B8' },
 ];
 
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
@@ -43,7 +44,7 @@ export const WeeklyLeague: React.FC = () => {
   const daysLeft = 7 - elapsed;
 
   return (
-    <div className="bg-shinobi-card washi-texture rounded-2xl border border-shinobi-border p-4 space-y-4">
+    <div className="card p-4 space-y-4">
       <div className="flex items-start justify-between gap-3 border-b border-shinobi-border pb-3">
         <div>
           <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-shinobi-orange/15 text-shinobi-orange border border-shinobi-orange/40">
@@ -58,9 +59,7 @@ export const WeeklyLeague: React.FC = () => {
             {next ? `Mais ${next.min - daysDone} para a ${next.name}.` : 'Divisão máxima alcançada!'}
           </p>
         </div>
-        <div className="font-kanji text-5xl leading-none shrink-0" style={{ color: division.color }}>
-          {division.kanji}
-        </div>
+        <RankBadge letter={division.kanji} color={division.color} size="lg" />
       </div>
 
       <div className="grid grid-cols-7 gap-1.5">
@@ -70,7 +69,7 @@ export const WeeklyLeague: React.FC = () => {
             <div
               className={`h-9 rounded-lg border flex items-center justify-center text-sm ${
                 d.rec?.completed
-                  ? 'bg-shinobi-orange/20 border-shinobi-orange/60 text-shinobi-orange font-kanji'
+                  ? 'bg-shinobi-orange/20 border-shinobi-orange/60 text-shinobi-orange'
                   : d.isFuture
                   ? 'bg-slate-900/40 border-slate-800 text-slate-700'
                   : d.isToday
@@ -78,7 +77,7 @@ export const WeeklyLeague: React.FC = () => {
                   : 'bg-rose-950/30 border-rose-900/50 text-rose-500/70'
               }`}
             >
-              {d.rec?.completed ? '完' : d.isFuture || d.isToday ? '·' : '✗'}
+              {d.rec?.completed ? <Check className="w-4 h-4" strokeWidth={3} /> : d.isFuture || d.isToday ? '·' : '✗'}
             </div>
           </div>
         ))}
