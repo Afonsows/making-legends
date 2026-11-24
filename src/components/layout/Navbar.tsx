@@ -5,7 +5,8 @@ import { useTheme } from '../../theme/ThemeContext';
 import { calculateDailyXpProgress } from '../../core/streakEngine';
 import { AppTab } from '../../state/useUIStore';
 import { Flame, Settings2 } from 'lucide-react';
-import { AvatarView, RankBadge } from '../ui/kit';
+import { RankBadge } from '../ui/kit';
+import { HunterAvatar } from '../ui/HunterLook';
 
 interface NavbarProps {
   activeTab: AppTab;
@@ -19,7 +20,7 @@ const TITLES: Record<AppTab, string> = {
   challenges: 'Desafios',
   status: 'Status',
   tools: 'Arsenal',
-  cards: 'Sabedoria',
+  journey: 'Jornada',
 };
 
 /**
@@ -41,7 +42,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onOpenStatus, onOpenS
     challenges: 'Portões abertos',
     status: `Nível ${profile.level} · ${rankInfo.reading}`,
     tools: 'Ferramentas',
-    cards: 'Ensinamentos',
+    journey: 'Ranks e marcos',
   };
 
   return (
@@ -73,11 +74,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onOpenStatus, onOpenS
             type="button"
             onClick={onOpenStatus}
             aria-label={`Perfil de ${profile.name}`}
-            className="relative w-10 h-10 rounded-lg bg-surface2 border border-accent/40 flex items-center justify-center text-lg"
+            className="relative w-10 h-10 ml-1"
           >
-            <span className="absolute inset-0 rounded-[7px] overflow-hidden flex items-center justify-center">
-              <AvatarView profile={profile} />
-            </span>
+            <HunterAvatar size={40} />
             <span
               className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-bg ${
                 isCloudSynced ? 'bg-ok' : 'bg-ink3'

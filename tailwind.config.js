@@ -75,6 +75,8 @@ const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  // Tons das janelas do Sistema montados dinamicamente (`sys-${tone}`)
+  safelist: ['sys-blue', 'sys-purple', 'sys-gold', 'sys-red', 'sys-green'],
   darkMode: 'class',
   theme: {
     extend: {

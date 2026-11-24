@@ -13,6 +13,7 @@ import {
 import { PillarId, UserRankId } from '../theme/types';
 import { calculateXpGainWithBuffs } from '../core/xpEngine';
 import { logMindfulnessDay } from '../core/mindfulness';
+import { COSMETIC_GRANT_PREFIX, cosmeticById } from '../core/cosmetics';
 import { classChangeStatus, classXpBonusPct, resolveHunterClass, selectableClasses, skillEffectItems } from '../core/hunter';
 import { getDailyCheckInRyoBonus, calculateRyoGainWithBuffs } from '../core/ryoEngine';
 import {
@@ -289,6 +290,10 @@ interface UserStoreState {
   buyItem: (itemId: string) => { success: boolean; reason?: string };
   buySoldierPill: () => { success: boolean; reason?: string };
   buyShieldScroll: () => { success: boolean; reason?: string };
+  /** Compra um cosmético (aura ou moldura) com Ouro. */
+  buyCosmetic: (id: string) => { success: boolean; reason?: string };
+  /** Escolhe aura, moldura e título exibidos. */
+  setAppearance: (patch: { aura?: string; frame?: string; title?: string }) => void;
 
   // Dias, sequência e desafios
   /**
@@ -561,8 +566,8 @@ export const useUserStore = create<UserStoreState>()(
           if (card) {
             get().pushToast({
               kind: 'card',
-              title: 'Novo registro de sabedoria',
-              message: `"${card.title}" foi liberado na aba Sabedoria.`,
+              title: 'Nova dica do Sistema',
+              message: `"${card.title}" agora aparece nas suas missões.`,
             });
           }
         }
@@ -886,6 +891,23 @@ export const useUserStore = create<UserStoreState>()(
           soundFx.playPurchase();
           return { success: true };
         },
+
+        buyCosmetic: (id) => {
+          const { profile } = get();
+          const item = cosmeticById(id);
+          if (!item || !item.price) return { success: false, reason: 'Item indisponível na loja.' };
+          if (profile.grants?.[COSMETIC_GRANT_PREFIX + id]) return { success: false, reason: 'Você já tem este item.' };
+          if (profile.ryo < item.price) return { success: false, reason: `Faltam ${item.price - profile.ryo} Ouro.` };
+          spend(COSMETIC_GRANT_PREFIX + id, `Compra: ${item.name}`, item.price);
+          get().setAppearance(item.kind === 'aura' ? { aura: id } : { frame: id });
+          soundFx.playPurchase();
+          return { success: true };
+        },
+
+        setAppearance: (patch) =>
+          set((state) => ({
+            profile: touch({ ...state.profile, avatarConfig: { ...state.profile.avatarConfig, ...patch } }),
+          })),
 
         buyShieldScroll: () => {
           const { profile } = get();

@@ -46,6 +46,12 @@ export interface AvatarConfig {
   mindfulness?: Record<string, string[]>;
   /** Links de áudio que o próprio caçador colou para cada semana da trilha. */
   mindfulnessAudio?: Record<string, string>;
+  /** Aparência escolhida: cor de aura (id de cosmético; vazio = a do rank). */
+  aura?: string;
+  /** Moldura escolhida (id; vazio = a melhor da sequência; 'none' = sem moldura). */
+  frame?: string;
+  /** Título exibido sob o nome (id de conquista desbloqueada). */
+  title?: string;
 }
 
 export interface NotificationSettings {

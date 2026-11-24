@@ -187,16 +187,24 @@ Cada novo nível paga **50 + 10 × nível** Ouro.
 
 Registrar além do limite continua salvando os dados, só não paga XP. O Pomodoro continua contando ao trocar de aba.
 
-## 8. Loja do Sistema
+## 8. Loja do Sistema (só o que tem uso)
 
-- **Poção de Foco** — 600 Ouro — +25% de XP até o fim do dia (1 por dia).
-- **Selo de Proteção** — 900 Ouro — +1 Escudo de Tenacidade na semana (1 por semana, indisponível no Modo Elite).
-- Equipamentos permanentes: Adaga de Aço de Mana (2.500), Elixir de Ervas da Montanha (4.500), Licença de Caçador (6.000), Núcleo dos Cinco Atributos (9.000).
+Regras em `src/core/cosmetics.ts` (testes em `src/tests/gamification.test.ts`).
 
-## 9. Registros de Sabedoria e Liga
+- **Aparência** — o que todo mundo vê no seu avatar:
+  - **Aura**: a do rank é automática e cresce a cada promoção (cinza fraca no E → dourada no S → vermelha no Nacional). Auras compradas trocam só a cor: Carmesim e Esmeralda (2.500), Sombria e Glacial (4.000), Solar (8.000).
+  - **Moldura**: Bronze, Prata, Ouro e Lendária liberam pela **melhor sequência** (7, 30, 66 e 100 dias). Neon (1.500) e Arcana (3.500) são compradas.
+  - Compras ficam no livro-razão (`shop:cosmetic:<id>`): nunca são cobradas duas vezes e valem em todos os aparelhos.
+- **Proteção**: **Selo de Proteção** — 900 Ouro — +1 escudo na semana (1 por semana, fora do Modo Elite).
+- A Poção de Foco e as relíquias saíram da loja e o Inventário saiu do Status. Relíquias que já estavam equipadas continuam valendo.
 
-- Registros liberam pelo total de **Dias Cumpridos** da sua vida no app — nunca são perdidos ao começar um desafio novo.
-- A **Liga Semanal** é real: sua divisão depende dos Dias Cumpridos da semana, e o rival é você mesmo na semana anterior.
+## 9. Portão da semana, jornada, títulos, dicas e liga
+
+- **Portão da semana** (tela Hoje, `src/core/weeklyGate.ts`): um chefe do seu rank por semana. A vida dele = **5 dias de meta cumprida** (5 × metade do maior XP previsto da semana); o dano = XP das missões da semana. Limpar paga Ouro pelo rank (E 150 · D 200 · C 300 · B 400 · A 500 · S 700). Desmarcar missões devolve a vida e estorna o Ouro. Só decide depois que os dados da nuvem chegam.
+- **Jornada** (aba própria, no lugar de Sabedoria): os portões de rank do E ao Nacional, o que cada um libera (classe, habilidades, missões, Ouro do portão), o seu avatar no rank atual, a trilha de molduras da sequência e a Liga da semana.
+- **Títulos**: cada conquista desbloqueada vira um título; escolha no Status (embaixo do nome).
+- **Dicas do Sistema**: os antigos ensinamentos agora aparecem dentro da janela de cada missão (combinando com o atributo) e no lembrete da manhã. Continuam liberando pelos Dias Cumpridos.
+- **Liga Semanal**: sua divisão depende dos Dias Cumpridos da semana, e o rival é você mesmo na semana anterior.
 
 ## 10. Dados e sincronização
 

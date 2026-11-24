@@ -26,7 +26,7 @@ const GROUP_ICON: Record<AchievementGroup, React.ComponentType<{ className?: str
 
 const PREVIEW_COUNT = 8;
 
-function useAchievements(): Achievement[] {
+export function useAchievements(): Achievement[] {
   const profile = useUserStore((s) => s.profile);
   const challenges = useChallengeStore((s) => s.challenges);
   return useMemo(() => evaluateAchievements(profile, challenges), [profile, challenges]);

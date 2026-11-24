@@ -9,6 +9,7 @@ import { sceneForMission, templateForMission } from '../../core/missionTemplates
 import { PHYSICAL_PILLAR, PHYSICAL_XP_BONUS_PCT } from '../../core/xpEngine';
 import { CheckButton, RankBadge, Sheet, pillarColor } from '../ui/kit';
 import { MissionScene } from './MissionScene';
+import { tipForMission } from '../../core/tips';
 import { ArrowDown, ArrowUp, Check, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 
 interface MissionCardProps {
@@ -81,6 +82,8 @@ export const MissionCard: React.FC<MissionCardProps> = ({
   };
 
   const description = mission.description || template?.description;
+  const completedDays = useUserStore((s) => Object.values(s.profile.dayLog || {}).filter((d) => d.completed).length);
+  const tip = isOpen ? tipForMission(mission.pillarId, completedDays, getTodayString()) : null;
 
   return (
     <div
@@ -161,6 +164,14 @@ export const MissionCard: React.FC<MissionCardProps> = ({
               <p className="text-[13px] text-ink2">Sem instruções. Use "Editar" para descrever como cumprir esta missão.</p>
             )}
           </div>
+
+          {tip && (
+            <div className="rounded-md border border-arcane/40 bg-arcane/5 p-3.5">
+              <div className="t-label !text-arcane">Dica do Sistema · {tip.title}</div>
+              <p className="text-[13px] text-ink mt-1.5 leading-relaxed">{tip.wisdom}</p>
+              <p className="text-[12.5px] text-ink2 mt-1.5">Ação: {tip.actionTip}</p>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
             <span className="inline-flex items-center gap-1.5">

@@ -1,175 +1,189 @@
 import React, { useState } from 'react';
-import { useUserStore, SOLDIER_PILL_PRICE, SHIELD_SCROLL_PRICE } from '../../state/useUserStore';
-import { SHOP_ITEMS } from '../../core/itemsData';
-import { SOLDIER_PILL_XP_BONUS_PCT } from '../../core/xpEngine';
+import { Check, Lock, Shield } from 'lucide-react';
+import { useUserStore, SHIELD_SCROLL_PRICE } from '../../state/useUserStore';
+import { COSMETICS, Cosmetic, RANK_AURAS } from '../../core/cosmetics';
+import { getRankIdFromLevel } from '../../core/xpEngine';
 import { getTodayString, getWeekKey } from '../../core/dateUtils';
-import { soundFx } from '../../utils/audio';
-import { CheckCircle2, ShoppingBag } from 'lucide-react';
+import { SectionHeader, SystemWindow } from '../ui/kit';
+import { HunterAvatar, useHunterLook } from '../ui/HunterLook';
 
-const BUFF_TEXT: Record<string, (v: number) => string> = {
-  xp_boost_all: (v) => `+${v}% XP em todas as missões`,
-  xp_boost_pillar: (v) => `+${v}% XP no pilar`,
-  extra_shield: (v) => `+${v} Escudo de Tenacidade por semana`,
-  damage_boost: (v) => `+${v}% de dano nos chefes`,
-};
-
-/** Loja do Sistema: dá uso real ao Ouro conquistado. */
+/**
+ * Loja do Sistema: só o que tem uso.
+ *  - Aparência: auras e molduras que todo mundo vê no seu avatar.
+ *  - Proteção: o Selo de Proteção (+1 escudo na semana).
+ */
 export const ShopPanel: React.FC = () => {
-  const { profile, buyItem, buySoldierPill, buyShieldScroll } = useUserStore();
-  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-  const today = getTodayString();
-  const pillActive = profile.soldierPillDates.includes(today);
-  const shieldBought = profile.extraShieldWeeks.includes(getWeekKey(today));
+  const profile = useUserStore((s) => s.profile);
+  const { buyCosmetic, setAppearance, buyShieldScroll } = useUserStore();
+  const { aura, frame, owned } = useHunterLook();
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const rankAura = RANK_AURAS[getRankIdFromLevel(profile.level)];
+  const shieldBoughtThisWeek = profile.extraShieldWeeks.includes(getWeekKey(getTodayString()));
 
-  const handle = (result: { success: boolean; reason?: string }, successText: string) => {
-    if (result.success) {
-      setFeedback({ ok: true, text: successText });
-    } else {
-      soundFx.playError();
-      setFeedback({ ok: false, text: result.reason || 'Não foi possível comprar.' });
-    }
-    setTimeout(() => setFeedback(null), 3500);
+  const feedback = (ok: boolean, text: string) => {
+    setMessage({ ok, text });
+    setTimeout(() => setMessage(null), 3500);
   };
 
-  const consumables = [
-    {
-      id: 'pill',
-      icon: '💊',
-      kanji: 'P',
-      name: 'Poção de Foco',
-      desc: `+${SOLDIER_PILL_XP_BONUS_PCT}% de XP em tudo que você concluir hoje. Ideal para dias de treino pesado.`,
-      price: SOLDIER_PILL_PRICE,
-      disabled: pillActive,
-      status: pillActive ? 'Ativa hoje' : 'Vale até 23:59',
-      onBuy: () => handle(buySoldierPill(), 'Poção de Foco ativada! Seu XP está ampliado até o fim do dia.'),
-    },
-    {
-      id: 'shield',
-      icon: '📜',
-      kanji: 'E',
-      name: 'Selo de Proteção',
-      desc: 'Reforça o Escudo de Tenacidade: +1 falta protegida nesta semana para a sua sequência.',
-      price: SHIELD_SCROLL_PRICE,
-      disabled: shieldBought || profile.isHardModeEnabled,
-      status: profile.isHardModeEnabled ? 'Indisponível no Modo Elite' : shieldBought ? 'Já usado nesta semana' : '1 por semana',
-      onBuy: () => handle(buyShieldScroll(), 'Escudo reforçado! Você tem mais uma proteção nesta semana.'),
-    },
-  ];
+  const act = (c: Cosmetic) => {
+    if (owned(c)) {
+      setAppearance(c.kind === 'aura' ? { aura: c.id } : { frame: c.id });
+      return feedback(true, `${c.name} em uso.`);
+    }
+    if (!c.price) return;
+    const r = buyCosmetic(c.id);
+    feedback(r.success, r.success ? `${c.name} comprada e em uso.` : r.reason || 'Não foi possível comprar.');
+  };
+
+  const Item: React.FC<{ c: Cosmetic }> = ({ c }) => {
+    const has = owned(c);
+    const inUse = c.kind === 'aura' ? aura.id === c.id : frame?.id === c.id;
+    return (
+      <button
+        type="button"
+        onClick={() => act(c)}
+        disabled={!has && !c.price}
+        className={`text-left rounded-md border p-3 transition-colors disabled:opacity-50 ${
+          inUse ? 'border-accent bg-accent/10' : 'border-line hover:border-accent/60'
+        }`}
+      >
+        <div className="flex items-center gap-2.5">
+          <span
+            className={`w-9 h-9 shrink-0 ${c.kind === 'aura' ? 'rounded-full' : 'rounded-lg border-2'}`}
+            style={
+              c.kind === 'aura'
+                ? { background: `radial-gradient(circle, ${c.color}, transparent 70%)`, boxShadow: `0 0 14px ${c.color}` }
+                : { borderColor: c.color, boxShadow: `0 0 10px -3px ${c.color}` }
+            }
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <div className="text-[13px] font-bold text-ink leading-tight">{c.name}</div>
+            <div className="text-[11px] mt-0.5">
+              {inUse ? (
+                <span className="text-accent font-semibold">Em uso</span>
+              ) : has ? (
+                <span className="text-ok font-semibold">Usar</span>
+              ) : c.streak ? (
+                <span className="text-ink3 inline-flex items-center gap-1">
+                  <Lock className="w-3 h-3" /> {c.streak} dias seguidos
+                </span>
+              ) : (
+                <span className="text-gold font-bold tabular">{c.price?.toLocaleString('pt-BR')} Ouro</span>
+              )}
+            </div>
+          </div>
+        </div>
+        <p className="text-[11px] text-ink2 mt-2 leading-snug">{c.description}</p>
+      </button>
+    );
+  };
+
+  const auras = COSMETICS.filter((c) => c.kind === 'aura');
+  const frames = COSMETICS.filter((c) => c.kind === 'frame');
 
   return (
-    <div className="space-y-4 animate-in fade-in">
-      <div className="pergaminho-bg rounded-2xl border border-shinobi-orange/40 p-5 relative overflow-hidden">
-        <div className="absolute -top-6 right-2 font-kanji text-[110px] leading-none text-white/[0.04] select-none pointer-events-none"></div>
-        <div className="flex items-center justify-between gap-3 relative">
-          <div>
-            <h2 className="font-cinzel text-lg sm:text-xl text-slate-100 flex items-center gap-2">
-              <ShoppingBag className="w-5 h-5 text-shinobi-orange" />
-              Loja do Sistema
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">Troque o Ouro das suas missões por vantagens reais.</p>
-          </div>
-          <div className="text-right shrink-0">
-            <div className="text-[10px] font-mono text-slate-400 uppercase">Sua bolsa</div>
-            <div className="font-mono font-bold text-lg text-amber-300">🪙 {profile.ryo}</div>
+    <div className="space-y-6">
+      <SystemWindow tone="gold" title="Loja do Sistema" bodyClassName="p-5 pt-4">
+        <div className="flex items-center gap-4">
+          <HunterAvatar size={64} />
+          <div className="min-w-0 flex-1">
+            <div className="t-label">Seu Ouro</div>
+            <div className="t-num text-[32px] text-gold mt-1">{(profile.ryo || 0).toLocaleString('pt-BR')}</div>
+            <div className="text-[12px] text-ink2 mt-1 truncate">
+              {aura.name}
+              {frame ? ` · ${frame.name}` : ''}
+            </div>
           </div>
         </div>
-      </div>
+        {message && <p className={`text-[12.5px] mt-3 ${message.ok ? 'text-ok' : 'text-danger'}`}>{message.text}</p>}
+      </SystemWindow>
 
-      {feedback && (
-        <div
-          className={`p-3 rounded-xl text-xs border animate-in fade-in ${
-            feedback.ok ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-200' : 'bg-rose-950/50 border-rose-500/40 text-rose-200'
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
-
-      <div className="space-y-2">
-        <h3 className="font-cinzel text-sm text-slate-200">Suprimentos</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {consumables.map((c) => {
-            const affordable = profile.ryo >= c.price;
-            return (
-              <div key={c.id} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col gap-3 relative overflow-hidden">
-                <div className="absolute -right-2 -bottom-4 font-kanji text-7xl text-white/[0.04] pointer-events-none">{c.kanji}</div>
-                <div className="flex items-start gap-3">
-                  <span className="text-3xl">{c.icon}</span>
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm text-slate-100">{c.name}</div>
-                    <p className="text-[11px] text-slate-400 leading-snug mt-0.5">{c.desc}</p>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between gap-2 mt-auto">
-                  <span className="text-[10px] font-mono text-slate-500">{c.status}</span>
-                  <button
-                    onClick={c.onBuy}
-                    disabled={c.disabled}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold font-mono transition-all ${
-                      c.disabled
-                        ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                        : affordable
-                        ? ' bg-amber-500 text-slate-950 '
-                        : 'bg-slate-800 text-amber-300/70 border border-amber-500/30'
-                    }`}
-                  >
-                    🪙 {c.price}
-                  </button>
-                </div>
+      <section>
+        <SectionHeader title="Aura" meta="a força cresce com o rank" />
+        <div className="grid grid-cols-2 gap-2.5 mt-2">
+          <button
+            type="button"
+            onClick={() => {
+              setAppearance({ aura: '' });
+              feedback(true, 'Aura do rank em uso.');
+            }}
+            className={`text-left rounded-md border p-3 ${aura.id === 'rank' ? 'border-accent bg-accent/10' : 'border-line hover:border-accent/60'}`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span
+                className="w-9 h-9 shrink-0 rounded-full"
+                style={{ background: `radial-gradient(circle, ${rankAura.color}, transparent 70%)`, boxShadow: `0 0 14px ${rankAura.color}` }}
+                aria-hidden="true"
+              />
+              <div>
+                <div className="text-[13px] font-bold text-ink leading-tight">{rankAura.name}</div>
+                <div className="text-[11px] mt-0.5 text-accent font-semibold">{aura.id === 'rank' ? 'Em uso' : 'Usar'}</div>
               </div>
-            );
-          })}
+            </div>
+            <p className="text-[11px] text-ink2 mt-2 leading-snug">Muda de cor sozinha a cada rank.</p>
+          </button>
+          {auras.map((c) => (
+            <Item key={c.id} c={c} />
+          ))}
         </div>
-      </div>
+      </section>
 
-      <div className="space-y-2">
-        <h3 className="font-cinzel text-sm text-slate-200">Equipamentos do Ferreiro</h3>
-        <p className="text-[11px] text-slate-500">Itens permanentes: depois de comprados, ficam na sua mochila para equipar (1 por tipo).</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {SHOP_ITEMS.map((item) => {
-            const owned = profile.inventory.includes(item.id);
-            const price = item.shopPrice || 0;
-            const affordable = profile.ryo >= price;
-            return (
-              <div
-                key={item.id}
-                className={`p-4 rounded-2xl border flex flex-col gap-3 ${owned ? 'bg-emerald-950/15 border-emerald-500/30' : 'bg-slate-900 border-slate-800'}`}
-              >
-                <div className="flex items-start gap-3">
-                  <span className="text-3xl">{item.icon}</span>
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm text-slate-100">{item.name}</div>
-                    <div className="text-[10px] font-mono text-shinobi-orange uppercase">
-                      {item.type === 'gear' ? 'Equipamento' : item.type === 'relic' ? 'Relíquia' : item.type === 'scroll' ? 'Grimório' : 'Elixir'} •{' '}
-                      {item.rarity}
-                    </div>
-                    <p className="text-[11px] text-slate-400 leading-snug mt-1">{item.description}</p>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between gap-2 mt-auto">
-                  <span className="text-[11px] font-mono font-bold text-emerald-300">{BUFF_TEXT[item.buffType]?.(item.buffValue)}</span>
-                  {owned ? (
-                    <span className="text-xs font-bold text-emerald-300 flex items-center gap-1">
-                      <CheckCircle2 className="w-4 h-4" /> Na mochila
-                    </span>
-                  ) : (
-                    <button
-                      onClick={() => handle(buyItem(item.id), `${item.name} adicionado à mochila! Equipe na aba Mochila.`)}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-bold font-mono transition-all ${
-                        affordable
-                          ? ' bg-amber-500 text-slate-950 '
-                          : 'bg-slate-800 text-amber-300/70 border border-amber-500/30'
-                      }`}
-                    >
-                      🪙 {price}
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+      <section>
+        <SectionHeader title="Moldura" meta={`recorde: ${profile.bestStreak || 0} dias`} />
+        <div className="grid grid-cols-2 gap-2.5 mt-2">
+          {frames.map((c) => (
+            <Item key={c.id} c={c} />
+          ))}
         </div>
-      </div>
+        {frame && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm w-full mt-2.5"
+            onClick={() => {
+              setAppearance({ frame: 'none' });
+              feedback(true, 'Sem moldura.');
+            }}
+          >
+            Usar sem moldura
+          </button>
+        )}
+      </section>
+
+      <section>
+        <SectionHeader title="Proteção" />
+        <div className="card mt-2 p-4 flex items-center gap-3">
+          <Shield className="w-8 h-8 text-arcane shrink-0" />
+          <div className="min-w-0 flex-1">
+            <div className="text-[14px] font-bold text-ink">Selo de Proteção</div>
+            <p className="text-[12px] text-ink2 mt-0.5 leading-snug">
+              +1 escudo nesta semana: um dia perdido não quebra a sequência. 1 por semana, fora do Modo Elite.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-gold btn-sm shrink-0"
+            disabled={shieldBoughtThisWeek || profile.isHardModeEnabled}
+            onClick={() => {
+              const r = buyShieldScroll();
+              feedback(r.success, r.success ? 'Selo de Proteção ativo nesta semana.' : r.reason || 'Não foi possível comprar.');
+            }}
+          >
+            {shieldBoughtThisWeek ? (
+              <>
+                <Check className="w-4 h-4" /> Ativo
+              </>
+            ) : (
+              `${SHIELD_SCROLL_PRICE} Ouro`
+            )}
+          </button>
+        </div>
+      </section>
+
+      <p className="text-[12px] text-ink3 leading-snug">
+        Ouro vem das missões, da missão diária, do portão da semana e de cada nível novo. Relíquias que você já tinha equipadas continuam
+        valendo.
+      </p>
     </div>
   );
 };

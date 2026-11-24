@@ -2,6 +2,7 @@ import { useUserStore } from '../state/useUserStore';
 import { useHabitStore } from '../state/useHabitStore';
 import { calculateDailyXpProgress } from '../core/streakEngine';
 import { getTodayString } from '../core/dateUtils';
+import { tipForMission } from '../core/tips';
 
 /**
  * Lembretes locais (manhã e noite).
@@ -82,9 +83,11 @@ function checkReminders() {
   const morning = minutesOf(settings.morningTime);
   if (nowMin >= morning && nowMin < morning + 90 && !alreadySent('morning')) {
     markSent('morning');
+    const done = Object.values(useUserStore.getState().profile.dayLog || {}).filter((d) => d.completed).length;
+    const tip = tipForMission(missions[0]?.pillarId || 'chakra', done, getTodayString());
     showSystemNotification(
       '[Sistema] A missão diária chegou',
-      `${pending} ${pending === 1 ? 'missão aguarda' : 'missões aguardam'} por você. Meta do dia: ${progress.target50PctXp} XP.`
+      `${pending} ${pending === 1 ? 'missão aguarda' : 'missões aguardam'} por você. Meta do dia: ${progress.target50PctXp} XP.${tip ? ` Dica: ${tip.actionTip}` : ''}`
     );
   }
 

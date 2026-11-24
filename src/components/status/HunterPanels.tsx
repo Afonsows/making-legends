@@ -22,7 +22,60 @@ import {
   statPoints,
 } from '../../core/hunter';
 import { useTheme } from '../../theme/ThemeContext';
-import { AvatarView, Bar, RankBadge, Sheet, SystemWindow, pillarColor } from '../ui/kit';
+import { Bar, RankBadge, Sheet, SystemWindow, pillarColor } from '../ui/kit';
+import { HunterAvatar } from '../ui/HunterLook';
+import { useAchievements } from './Achievements';
+
+/** Escolha do título (conquistas desbloqueadas) exibido sob o nome. */
+const TitlePickerSheet: React.FC<{ isOpen: boolean; onClose: () => void; current?: string }> = ({ isOpen, onClose, current }) => {
+  const achievements = useAchievements();
+  const setAppearance = useUserStore((s) => s.setAppearance);
+  const unlocked = achievements.filter((a) => a.unlocked);
+  const locked = achievements.filter((a) => !a.unlocked).slice(0, 4);
+  const pick = (id: string) => {
+    setAppearance({ title: id });
+    onClose();
+  };
+  return (
+    <Sheet isOpen={isOpen} onClose={onClose} title="Título" subtitle="Cada conquista vira um título. Escolha o que aparece sob o seu nome.">
+      {unlocked.length === 0 ? (
+        <p className="text-[13px] text-ink2">Nenhum título ainda. Cumpra a meta do dia por 3 dias seguidos para ganhar o primeiro.</p>
+      ) : (
+        <ul className="space-y-2">
+          {unlocked.map((a) => (
+            <li key={a.id}>
+              <button
+                type="button"
+                onClick={() => pick(a.id)}
+                className={`w-full text-left rounded-md border px-3.5 py-2.5 ${current === a.id ? 'border-gold bg-gold/10' : 'border-line hover:border-gold/60'}`}
+              >
+                <div className="text-[14px] font-bold text-gold">[{a.title}]</div>
+                <div className="text-[12px] text-ink2 mt-0.5">{a.description}</div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {current && (
+        <button type="button" className="btn btn-ghost btn-sm w-full mt-3" onClick={() => pick('')}>
+          Não mostrar título
+        </button>
+      )}
+      {locked.length > 0 && (
+        <div className="mt-4">
+          <div className="t-label">Próximos títulos</div>
+          <ul className="mt-2 space-y-1 text-[12.5px] text-ink3">
+            {locked.map((a) => (
+              <li key={a.id}>
+                [{a.title}] — {a.description} ({a.current}/{a.target})
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Sheet>
+  );
+};
 
 /** Escolha da classe: lista com bônus, a sugerida pelo atributo e o limite de trocas. */
 const ClassPickerSheet: React.FC<{ profile: UserProfile; isOpen: boolean; onClose: () => void }> = ({ profile, isOpen, onClose }) => {
@@ -110,6 +163,9 @@ export const StatusPanel: React.FC<{ profile: UserProfile; onEditProfile: () => 
   const rank = getRankByLevel(profile.level);
   const hunterClass = resolveHunterClass(profile.level, profile.pillarXp, profile.avatarConfig.classChoice);
   const [isClassOpen, setIsClassOpen] = useState(false);
+  const [isTitleOpen, setIsTitleOpen] = useState(false);
+  const achievements = useAchievements();
+  const title = achievements.find((a) => a.id === profile.avatarConfig.title && a.unlocked);
   const canPickClass = profile.level >= CLASS_AWAKEN_LEVEL;
   const { currentLevel, currentLevelXp, nextLevelXpThreshold, progressPercent } = getLevelProgress(profile.totalXp);
   const next = nextHunterRank(profile.level);
@@ -121,11 +177,9 @@ export const StatusPanel: React.FC<{ profile: UserProfile; onEditProfile: () => 
           type="button"
           onClick={onEditProfile}
           aria-label="Editar perfil e avatar"
-          className="relative w-16 h-16 rounded-lg bg-surface2 border border-accent/40 flex items-center justify-center text-3xl shrink-0"
+          className="relative w-16 h-16 shrink-0"
         >
-          <span className="absolute inset-0 rounded-[7px] overflow-hidden flex items-center justify-center">
-            <AvatarView profile={profile} />
-          </span>
+          <HunterAvatar size={64} profile={profile} />
           <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-md bg-accent text-onaccent flex items-center justify-center border-2 border-surface">
             <Pencil className="w-3 h-3" />
           </span>
@@ -133,6 +187,10 @@ export const StatusPanel: React.FC<{ profile: UserProfile; onEditProfile: () => 
         <div className="min-w-0 flex-1">
           <div className="t-label">Nome</div>
           <h2 className="text-xl font-bold text-ink truncate leading-tight mt-1">{profile.name}</h2>
+          <button type="button" onClick={() => setIsTitleOpen(true)} className="mt-1 text-[12.5px] font-bold text-gold truncate max-w-full text-left">
+            {title ? `[${title.title}]` : achievements.some((a) => a.unlocked) ? 'Escolher título' : 'Sem título ainda'}
+          </button>
+          <TitlePickerSheet isOpen={isTitleOpen} onClose={() => setIsTitleOpen(false)} current={profile.avatarConfig.title} />
         </div>
         <div className="text-right shrink-0">
           <div className="t-label">Nível</div>

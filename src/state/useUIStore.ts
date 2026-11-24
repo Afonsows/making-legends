@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
-export type AppTab = 'missions' | 'challenges' | 'status' | 'tools' | 'cards';
+export type AppTab = 'missions' | 'challenges' | 'journey' | 'status' | 'tools';
 
 interface UIStoreState {
   // Aparência: claro, escuro ou acompanhar o aparelho

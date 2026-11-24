@@ -11,7 +11,7 @@ import { WeekSummaryCard } from './WeekSummary';
 
 interface ProfileOverviewProps {
   onEditProfile: () => void;
-  onOpenInventory: () => void;
+  onOpenShop: () => void;
 }
 
 const CHART_DAYS = 14;
@@ -153,7 +153,7 @@ const ConsistencyMap: React.FC<{ doneDates: Set<string>; shielded: Set<string> }
 };
 
 /** Aba "Resumo" do Perfil: janela de status, habilidades, indicadores e gráficos. */
-export const ProfileOverview: React.FC<ProfileOverviewProps> = ({ onEditProfile, onOpenInventory }) => {
+export const ProfileOverview: React.FC<ProfileOverviewProps> = ({ onEditProfile, onOpenShop }) => {
   const { profile, getEquippedItems, unequipItem } = useUserStore();
   const eliteChallenges = useChallengeViews().open.filter((v) => v.challenge.isEliteMode && v.stats.state === 'active');
   const equipped = getEquippedItems();
@@ -181,6 +181,9 @@ export const ProfileOverview: React.FC<ProfileOverviewProps> = ({ onEditProfile,
     <div className="space-y-6">
       {/* Janela de status: nome, nível, classe, rank e atributos */}
       <StatusPanel profile={profile} onEditProfile={onEditProfile} />
+      <button type="button" onClick={onOpenShop} className="btn btn-ghost w-full -mt-2">
+        Aparência: aura e moldura · Loja
+      </button>
 
       {/* Indicadores */}
       <div className="card grid grid-cols-2 divide-x divide-line">
@@ -239,35 +242,6 @@ export const ProfileOverview: React.FC<ProfileOverviewProps> = ({ onEditProfile,
         <SectionHeader title="Consistência" />
         <div className="mt-2">
           <ConsistencyMap doneDates={doneDates} shielded={shielded} />
-        </div>
-      </section>
-
-      {/* Relíquias equipadas */}
-      <section>
-        <SectionHeader title="Relíquias equipadas" meta={equipped.length || undefined}>
-          <button type="button" onClick={onOpenInventory} className="text-[13px] font-semibold text-ink2 hover:text-ink px-1">
-            Abrir mochila
-          </button>
-        </SectionHeader>
-        <div className="card mt-2 divide-y divide-line">
-          {equipped.length === 0 ? (
-            <p className="px-5 py-6 text-[13px] text-ink2 text-center">Nenhuma relíquia equipada.</p>
-          ) : (
-            equipped.map((item) => (
-              <div key={item.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="text-xl shrink-0" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold text-ink truncate">{item.name}</div>
-                  <div className="text-xs text-ink2 truncate">{item.description}</div>
-                </div>
-                <button type="button" onClick={() => unequipItem(item.id)} className="btn btn-ghost btn-sm shrink-0">
-                  Remover
-                </button>
-              </div>
-            ))
-          )}
         </div>
       </section>
 

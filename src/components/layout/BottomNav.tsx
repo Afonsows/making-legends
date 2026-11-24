@@ -1,5 +1,5 @@
 import React from 'react';
-import { ListChecks, Target, User, Swords, BookOpen } from 'lucide-react';
+import { ListChecks, Target, User, Swords, Map } from 'lucide-react';
 import { AppTab } from '../../state/useUIStore';
 
 export type TabType = AppTab;
@@ -13,9 +13,9 @@ interface BottomNavProps {
 const NAV_ITEMS: { id: TabType; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { id: 'missions', label: 'Hoje', icon: ListChecks },
   { id: 'challenges', label: 'Desafios', icon: Target },
+  { id: 'journey', label: 'Jornada', icon: Map },
   { id: 'status', label: 'Status', icon: User },
   { id: 'tools', label: 'Arsenal', icon: Swords },
-  { id: 'cards', label: 'Sabedoria', icon: BookOpen },
 ];
 
 /** Barra inferior: plana, encostada na borda, com a aba ativa marcada por um traço. */

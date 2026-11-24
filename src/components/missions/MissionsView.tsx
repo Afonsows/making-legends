@@ -8,7 +8,7 @@ import { DailyCheckInCard } from './DailyCheckInCard';
 import { ChallengeGroup, HabitList } from './ChallengeGroup';
 import { BoardTodayCards } from '../challenges/board/BoardTodayCards';
 import { WeekRecapBanner } from '../status/WeekSummary';
-import { DailyScrollWidget } from '../cards/DailyScrollWidget';
+import { WeeklyGateCard } from './WeeklyGateCard';
 import { MissionHistoryModal } from '../modals/MissionHistoryModal';
 import { Mission } from '../../core/types';
 import { isBoard } from '../../core/board';
@@ -16,7 +16,6 @@ import { Menu } from '../ui/kit';
 import { Flag, History, Plus } from 'lucide-react';
 
 interface MissionsViewProps {
-  onOpenCard?: () => void;
 }
 
 type MissionDraft = Omit<Mission, 'id' | 'isCompletedToday' | 'completedDates' | 'order' | 'createdAt'>;
@@ -25,7 +24,7 @@ type MissionDraft = Omit<Mission, 'id' | 'isCompletedToday' | 'completedDates' |
  * Tela "Hoje": a meta do dia e, abaixo, cada desafio em andamento com os
  * seus próprios hábitos. Hábitos de desafios encerrados não aparecem aqui.
  */
-export const MissionsView: React.FC<MissionsViewProps> = ({ onOpenCard }) => {
+export const MissionsView: React.FC<MissionsViewProps> = () => {
   const { addMission, updateMission } = useHabitStore();
   const openStartChallengeModal = useUserStore((s) => s.openStartChallengeModal);
   const openDetailModal = useChallengeStore((s) => s.openDetailModal);
@@ -57,6 +56,9 @@ export const MissionsView: React.FC<MissionsViewProps> = ({ onOpenCard }) => {
       <DailyCheckInCard
         menuItems={[{ label: 'Histórico de missões', icon: History, onSelect: () => setIsHistoryOpen(true) }]}
       />
+
+      {/* Portão da semana: o chefe é a meta da semana */}
+      <WeeklyGateCard />
 
       {/* Resumo semanal: só no domingo e na segunda */}
       <WeekRecapBanner />
@@ -120,9 +122,6 @@ export const MissionsView: React.FC<MissionsViewProps> = ({ onOpenCard }) => {
           <Plus className="w-4 h-4" /> Novo desafio
         </button>
       )}
-
-      {/* Ensinamento do dia */}
-      <DailyScrollWidget onNavigateToScrolls={onOpenCard} />
 
       <AddMissionModal
         key={editing ? `edit_${editing.id}` : `new_${addTo ?? 'loose'}`}

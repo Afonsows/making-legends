@@ -11,7 +11,7 @@ import { MissionsView } from './components/missions/MissionsView';
 import { ChallengesView } from './components/challenges/ChallengesView';
 import { StatusWindow } from './components/status/StatusWindow';
 import { ToolsHub } from './components/tools/ToolsHub';
-import { TeachingCardsView } from './components/cards/TeachingCardsView';
+import { JourneyView } from './components/journey/JourneyView';
 import { OnboardingQuiz } from './components/onboarding/OnboardingQuiz';
 import { LevelUpModal } from './components/modals/LevelUpModal';
 import { BossVictoryModal } from './components/modals/BossVictoryModal';
@@ -25,6 +25,7 @@ import { AuthModal } from './components/auth/AuthModal';
 
 import { ToastHost } from './components/ui/ToastHost';
 import { useApplyTheme } from './components/ui/kit';
+import { useApplyAura } from './components/ui/HunterLook';
 import { useUIStore } from './state/useUIStore';
 import { useAchievementToasts } from './components/status/Achievements';
 import { useChallengeStore, migrateLegacyChallenges, applyBoardFixes } from './state/useChallengeStore';
@@ -155,12 +156,12 @@ export const AppContent: React.FC = () => {
       {/* Conteúdo Principal da Aba Selecionada */}
       <main className="flex-1 w-full max-w-2xl mx-auto relative">
         {activeTab === 'missions' && (
-          <MissionsView onOpenCard={() => setActiveTab('cards')} />
+          <MissionsView />
         )}
         {activeTab === 'challenges' && <ChallengesView />}
         {activeTab === 'status' && <StatusWindow />}
         {activeTab === 'tools' && <ToolsHub />}
-        {activeTab === 'cards' && <TeachingCardsView />}
+        {activeTab === 'journey' && <JourneyView />}
       </main>
 
       {/* Barra de Navegação Inferior Mobile */}
@@ -211,6 +212,7 @@ export const AppContent: React.FC = () => {
 
 export const App: React.FC = () => {
   useApplyTheme();
+  useApplyAura();
   return (
     <ThemeProvider>
       <AppContent />
