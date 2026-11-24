@@ -16,6 +16,7 @@ import { useChallengeActions } from './ChallengesView';
 import { challengeEndNote, challengeStateLabel } from './challengeText';
 import { Bar, CheckButton, Menu, SectionHeader, Sheet, Stat } from '../ui/kit';
 import { Ban, CheckCircle2, Copy, LayoutGrid, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { SystemFrame } from '../ui/SystemFrame';
 
 const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
@@ -139,8 +140,11 @@ export const ChallengeDetailModal: React.FC = () => {
           aria-modal="true"
           aria-label={challenge.title}
           onClick={(e) => e.stopPropagation()}
-          className="modal-panel w-full max-w-2xl bg-bg border border-line rounded-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom"
+          className="sys-window sys-blue modal-panel w-full max-w-2xl flex flex-col animate-in slide-in-from-bottom"
         >
+<div className="sys-bg" aria-hidden="true" />
+<SystemFrame />
+
           {/* Cabeçalho */}
           <div className="px-5 pt-5 pb-4 border-b border-line">
             <div className="flex items-start justify-between gap-2">

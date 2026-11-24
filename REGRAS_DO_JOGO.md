@@ -47,7 +47,8 @@ Regras em `src/core/hunter.ts` (testes em `src/tests/hunter.test.ts`).
 
 - A classe **desperta no Rank D** (nível 5) e segue o atributo mais treinado: FOR → **Lutador**, AGI → **Assassino**, VIT → **Tanque**, INT → **Mago**, PER → **Arqueiro**. Bônus: **+10% de XP** no atributo da classe.
 - Atributos equilibrados (o menor tem ao menos 60% do maior) → **Curandeiro** (+5% em tudo). Equilibrado no Rank S → classe oculta **Soberano** (+10% em tudo).
-- A classe muda sozinha se outro atributo passar a liderar.
+- Sem escolha, vale a **classe sugerida**, que muda sozinha se outro atributo passar a liderar.
+- O caçador pode **escolher a classe** no Status (toque em Classe): **2 trocas em qualquer período de 14 dias**. Voltar à sugerida também conta como troca. Soberano só pode ser escolhido no Rank S.
 
 ### Habilidades (efeito real)
 
@@ -64,6 +65,22 @@ Regras em `src/core/hunter.ts` (testes em `src/tests/hunter.test.ts`).
 | Presença Absoluta | S | +10% de XP e +10% de dano |
 
 Todos os bônus de XP são **somados** (nunca multiplicados entre si) e ficam gravados no lançamento — desmarcar devolve exatamente o que foi dado.
+
+### Missões: modelos e cenas
+
+- Modelos prontos (Treino, Mente, Foco, Vitalidade, Disciplina) em `src/core/missionTemplates.ts`, cada um com cena animada, passo a passo e ficha (séries, repetições, tempo...). O rank do modelo é rebaixado ao limite do caçador.
+- O modelo é reconhecido pelo **título**, sem salvar nada extra na missão (os dados da nuvem não mudam). Missões criadas à mão ganham a cena por palavras do título ("flexão", "leitura", "foco"...) ou pelo atributo.
+- Tocar na missão abre a janela dela: cena grande, instruções, ficha, recompensa e o botão de concluir.
+
+### Meditação: trilha Atenção Plena
+
+- 8 semanas na ordem do livro *Atenção Plena* (Williams e Penman), em `src/core/mindfulness.ts`. Cada semana tem uma prática principal; a seguinte **libera com 6 dias de prática** (dias diferentes).
+- Prática guiada com timer e passo a passo (texto próprio). O áudio do livro é um link que o próprio caçador cola em cada semana.
+- Cada prática conta como meditação no Arsenal (XP de Percepção, dentro do limite diário).
+
+### Perfil
+
+- Foto própria: carregada no perfil, recortada em 256×256 e sincronizada junto com o avatar.
 
 ### Visual
 

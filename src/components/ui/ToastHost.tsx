@@ -2,6 +2,7 @@ import React from 'react';
 import { useUserStore, ToastKind } from '../../state/useUserStore';
 import { X } from 'lucide-react';
 import { SystemTone } from './kit';
+import { SystemFrame } from './SystemFrame';
 
 /** Cada tipo de aviso vira uma janela do Sistema com a cor do seu significado. */
 const KIND: Record<ToastKind, { tone: SystemTone; header: string }> = {
@@ -28,6 +29,8 @@ export const ToastHost: React.FC = () => {
             role="status"
             className={`sys-window sys-${kind.tone} animate-sys-open pointer-events-auto w-full max-w-md px-4 pt-3 pb-3.5`}
           >
+            <div className="sys-bg" aria-hidden="true" />
+            <SystemFrame />
             <div className="flex items-center gap-2.5">
               <span className="sys-bang" aria-hidden="true">!</span>
               <span className="sys-title !text-[11px] flex-1">{kind.header}</span>

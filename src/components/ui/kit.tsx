@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, MoreHorizontal, X } from 'lucide-react';
 import { PillarId } from '../../theme/types';
 import { ThemeMode, useUIStore } from '../../state/useUIStore';
+import { SystemFrame } from './SystemFrame';
+export { SystemFrame };
 
 /**
  * Peças básicas do sistema visual "O Sistema".
@@ -29,6 +31,8 @@ export const SystemWindow: React.FC<{
   children?: React.ReactNode;
 }> = ({ tone = 'blue', title, bang = true, className = '', bodyClassName = 'p-5', animate = false, children }) => (
   <div className={`sys-window sys-${tone} ${animate ? 'animate-sys-open' : ''} ${className}`}>
+    <div className="sys-bg" aria-hidden="true" />
+    <SystemFrame />
     {title && (
       <div className="pt-4 px-4">
         <div className="sys-head">
@@ -349,7 +353,7 @@ export const Sheet: React.FC<{
   if (!isOpen) return null;
   return (
     <div
-      className="fixed inset-0 flex items-end sm:items-center justify-center bg-black/70 animate-in fade-in"
+      className="fixed inset-0 flex items-end sm:items-center justify-center bg-black/60 animate-in fade-in px-2 sm:px-0"
       style={{ zIndex }}
       onClick={onClose}
     >
@@ -358,9 +362,11 @@ export const Sheet: React.FC<{
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md bg-surface border border-accent/40 rounded-t-2xl sm:rounded-xl shadow-[0_0_40px_-12px_rgb(var(--accent)/calc(0.7*var(--glow)))] flex flex-col animate-in slide-in-from-bottom"
+        className="sys-window sys-blue w-full sm:max-w-md flex flex-col animate-in slide-in-from-bottom mb-2 sm:mb-0"
         style={{ maxHeight: 'calc(100dvh - var(--safe-top) - 1.5rem)' }}
       >
+        <div className="sys-bg" aria-hidden="true" />
+        <SystemFrame />
         <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0">
             <h2 className="t-title text-2xl text-ink">{title}</h2>
@@ -372,7 +378,7 @@ export const Sheet: React.FC<{
         </div>
         <div className="px-5 pb-5 overflow-y-auto overscroll-contain">{children}</div>
         {footer && (
-          <div className="px-5 pt-3 border-t border-line" style={{ paddingBottom: 'max(var(--safe-bottom), 1rem)' }}>
+          <div className="px-5 pt-3 border-t border-accent/20" style={{ paddingBottom: 'max(var(--safe-bottom), 1rem)' }}>
             {footer}
           </div>
         )}
@@ -411,3 +417,16 @@ export function avatarOf(profile: { gender?: string; avatarConfig?: { customEmoj
   if (chosen) return LEGACY_DEFAULT_AVATARS[chosen] || chosen;
   return profile.gender === 'female' ? '🧍‍♀️' : '🧍‍♂️';
 }
+
+/** Foto do caçador (se houver) ou o avatar em emoji. Preenche o contêiner. */
+export const AvatarView: React.FC<{
+  profile: { gender?: string; avatarConfig?: { customEmoji?: string; customImage?: string } };
+  emojiClassName?: string;
+}> = ({ profile, emojiClassName = '' }) =>
+  profile.avatarConfig?.customImage ? (
+    <img src={profile.avatarConfig.customImage} alt="" className="w-full h-full object-cover" draggable={false} />
+  ) : (
+    <span className={emojiClassName} aria-hidden="true">
+      {avatarOf(profile)}
+    </span>
+  );

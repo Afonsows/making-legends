@@ -218,7 +218,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    background-color: rgb(2 4 12 / 0.78);
+    background-color: rgb(2 4 12 / 0.62);
     padding: max(var(--safe-top), 0.875rem) max(var(--safe-right), 0.75rem) max(var(--safe-bottom), 0.875rem)
       max(var(--safe-left), 0.75rem);
   }
@@ -262,49 +262,85 @@
   }
 
   /*
+   * Vidro líquido: superfície translúcida que desfoca o que está atrás,
+   * com reflexo no topo. Base das janelas do Sistema e dos painéis por cima da tela.
+   */
+  .glass-panel {
+    --sys: var(--accent);
+    position: relative;
+    isolation: isolate;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / calc(0.07 * var(--glow))) 0%, transparent 22%),
+      linear-gradient(160deg, rgb(var(--sys) / 0.14), rgb(var(--surface) / 0.84) 45%, rgb(var(--bg) / 0.92));
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    backdrop-filter: blur(22px) saturate(165%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / calc(0.12 * var(--glow))),
+      inset 0 0 40px -12px rgb(var(--sys) / calc(0.5 * var(--glow))),
+      0 0 46px -10px rgb(var(--sys) / calc(0.55 * var(--glow)));
+  }
+  html.light .glass-panel {
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.45)),
+      rgb(var(--sys) / 0.06);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 14px 40px -16px rgb(var(--sys) / 0.45);
+  }
+
+  /*
    * JANELA DO SISTEMA — o aviso que aparece para o jogador.
-   * Uso: <div class="sys-window sys-blue|sys-purple|sys-gold|sys-red">
-   *        <div class="sys-head"><span class="sys-bang">!</span><span class="sys-title">Notificação</span></div>
-   *        ...conteúdo...
-   *      </div>
-   * O componente <SystemWindow> (ui/kit.tsx) monta essa estrutura.
+   * Vidro líquido + moldura SVG (<SystemFrame>) com cantos chanfrados.
+   * Use o componente <SystemWindow> (ui/kit.tsx).
    */
   .sys-window {
     --sys: var(--accent);
+    --cut: 14px;
     position: relative;
-    border-radius: 0.375rem;
-    border: 1px solid rgb(var(--sys) / 0.75);
-    background:
-      linear-gradient(180deg, rgb(var(--sys) / 0.10), transparent 38%),
-      repeating-linear-gradient(0deg, rgb(var(--sys) / calc(0.035 * var(--glow))) 0 1px, transparent 1px 3px),
-      rgb(var(--surface) / 0.94);
-    box-shadow:
-      0 0 0 1px rgb(var(--sys) / 0.12),
-      inset 0 0 26px -6px rgb(var(--sys) / calc(0.45 * var(--glow))),
-      0 0 34px -6px rgb(var(--sys) / calc(0.55 * var(--glow)));
+    isolation: isolate;
   }
-  html.light .sys-window {
-    background: linear-gradient(180deg, rgb(var(--sys) / 0.08), transparent 40%), rgb(var(--surface));
-    box-shadow: 0 0 0 1px rgb(var(--sys) / 0.12), 0 8px 24px -12px rgb(var(--sys) / 0.45);
-  }
-  /* Cantoneiras nos quatro cantos */
-  .sys-window::before {
-    content: '';
+  /* Fundo de vidro recortado nos cantos chanfrados */
+  .sys-window > .sys-bg {
     position: absolute;
-    inset: -4px;
-    pointer-events: none;
+    inset: 0;
+    z-index: -1;
+    clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
     background:
-      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) top left / 14px 2px,
-      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) top left / 2px 14px,
-      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) top right / 14px 2px,
-      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) top right / 2px 14px,
-      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) bottom left / 14px 2px,
-      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) bottom left / 2px 14px,
-      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) bottom right / 14px 2px,
-      linear-gradient(rgb(var(--sys)), rgb(var(--sys))) bottom right / 2px 14px;
-    background-repeat: no-repeat;
-    filter: drop-shadow(0 0 4px rgb(var(--sys) / calc(0.9 * var(--glow))));
+      linear-gradient(180deg, rgb(255 255 255 / calc(0.06 * var(--glow))) 0%, transparent 18%),
+      linear-gradient(170deg, rgb(var(--sys) / 0.16), rgb(var(--surface) / 0.86) 40%, rgb(var(--bg) / 0.93)),
+      repeating-linear-gradient(0deg, rgb(var(--sys) / calc(0.03 * var(--glow))) 0 1px, transparent 1px 3px);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: inset 0 0 36px -8px rgb(var(--sys) / calc(0.55 * var(--glow)));
   }
+  html.light .sys-window > .sys-bg {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.6)), rgb(var(--sys) / 0.07);
+  }
+
+  /* As camadas da janela nunca herdam espaçamento (space-y-*) do contêiner */
+  .sys-window > .sys-bg,
+  .sys-window > .sys-frame {
+    margin: 0 !important;
+  }
+
+  /* Moldura SVG */
+  .sys-frame {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    overflow: visible;
+    filter: drop-shadow(0 0 3px rgb(var(--sys) / calc(0.95 * var(--glow)))) drop-shadow(0 0 12px rgb(var(--sys) / calc(0.55 * var(--glow))));
+  }
+  .sys-frame path {
+    fill: none;
+    stroke: rgb(var(--sys));
+    stroke-linejoin: miter;
+  }
+  .sys-frame .sys-frame-outer { stroke-width: 1.5; }
+  .sys-frame .sys-frame-inner { stroke-width: 1; opacity: 0.45; }
+  .sys-frame .sys-frame-bar { stroke-width: 3.5; }
+  .sys-frame .sys-frame-corner { stroke-width: 3.5; }
+  html.light .sys-frame { filter: none; }
+
   .sys-blue { --sys: var(--accent); }
   .sys-purple { --sys: var(--arcane); }
   .sys-gold { --sys: var(--gold); }
@@ -321,10 +357,10 @@
     width: fit-content;
     max-width: 100%;
     padding: 0.4rem 1rem;
-    border: 1px solid rgb(var(--sys) / 0.7);
+    border: 1.5px solid rgb(var(--sys) / 0.85);
     border-radius: 0.25rem;
-    background: rgb(var(--sys) / 0.08);
-    box-shadow: inset 0 0 12px -4px rgb(var(--sys) / calc(0.6 * var(--glow)));
+    background: rgb(var(--sys) / 0.1);
+    box-shadow: inset 0 0 12px -4px rgb(var(--sys) / calc(0.7 * var(--glow))), 0 0 12px -4px rgb(var(--sys) / calc(0.8 * var(--glow)));
   }
   .sys-bang {
     display: inline-flex;
@@ -333,8 +369,8 @@
     width: 1.375rem;
     height: 1.375rem;
     border: 1.5px solid rgb(var(--sys));
-    border-radius: 0.25rem;
-    color: rgb(var(--sys));
+    border-radius: 0.4rem;
+    color: rgb(var(--ink));
     font-weight: 900;
     font-size: 0.8125rem;
     line-height: 1;
@@ -722,4 +758,71 @@
   .track > i {
     transition: none;
   }
+}
+
+/* ── Cenas animadas das missões (MissionScene) ── */
+.mission-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.mission-scene .ms-floor {
+  stroke: rgb(var(--accent) / 0.55);
+  stroke-width: 1;
+}
+.mission-scene .ms-glow line,
+.mission-scene .ms-glow circle {
+  stroke: rgb(var(--accent));
+  fill: rgb(var(--accent));
+}
+.mission-scene .ms-body line {
+  stroke: #060a16;
+}
+.mission-scene .ms-body circle {
+  fill: #060a16;
+}
+.mission-scene .ms-aura ellipse {
+  fill: rgb(var(--accent));
+}
+.mission-scene .ms-aura .ms-aura-2 {
+  fill: rgb(var(--arcane));
+}
+.mission-scene .ms-prop,
+.mission-scene .ms-prop rect {
+  fill: #0d1730;
+  stroke: rgb(var(--accent) / 0.5);
+  stroke-width: 0.6;
+}
+.mission-scene .ms-pillow { fill: #15244a; }
+.mission-scene .ms-book { fill: #0d1730; stroke: rgb(var(--accent)); stroke-width: 0.8; }
+.mission-scene .ms-page {
+  fill: rgb(var(--accent) / 0.35);
+  stroke: rgb(var(--accent));
+  stroke-width: 0.5;
+  transform-origin: 124px 72px;
+  transform-box: view-box;
+}
+.mission-scene .ms-paper { fill: rgb(var(--ink) / 0.85); }
+.mission-scene .ms-screen { fill: rgb(var(--accent) / 0.55); stroke: rgb(var(--accent)); stroke-width: 0.8; }
+.mission-scene .ms-code { stroke: #e9f6ff; stroke-width: 1.2; stroke-linecap: round; opacity: 0.85; }
+.mission-scene .ms-lines line { stroke: rgb(var(--accent)); stroke-width: 1.5; stroke-linecap: round; }
+.mission-scene .ms-glass { fill: rgb(var(--accent) / 0.45); stroke: #e9f6ff; stroke-width: 0.7; }
+.mission-scene .ms-z text { fill: rgb(var(--accent)); font-weight: 900; font-family: inherit; }
+.mission-scene .ms-phone { fill: #0d1730; stroke: rgb(var(--ink2, var(--ink))); stroke-width: 1; }
+.mission-scene .ms-phone-screen { fill: rgb(var(--accent) / 0.25); }
+.mission-scene .ms-slash { stroke: rgb(var(--danger)); stroke-width: 3; stroke-linecap: round; }
+.mission-scene .ms-bowl { fill: #0d1730; stroke: rgb(var(--accent)); stroke-width: 0.8; }
+.mission-scene .ms-steam { fill: none; stroke: rgb(var(--ink) / 0.7); stroke-width: 1; }
+.mission-scene.is-done .ms-glow line,
+.mission-scene.is-done .ms-glow circle { stroke: rgb(var(--ok)); fill: rgb(var(--ok)); }
+.mission-scene.is-done .ms-aura ellipse { fill: rgb(var(--ok)); }
+
+/* Moldura escura da cena: sempre "tela", também no tema claro */
+.scene-box {
+  position: relative;
+  border-radius: 0.375rem;
+  border: 1px solid rgb(var(--accent) / 0.5);
+  background: radial-gradient(120% 90% at 50% 60%, #0b1630, #03060e 75%);
+  box-shadow: inset 0 0 24px -6px rgb(var(--accent) / 0.55);
+  overflow: hidden;
 }

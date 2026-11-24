@@ -22,7 +22,9 @@ import {
   Check,
   Trash2,
 } from 'lucide-react';
-import { avatarOf } from '../ui/kit';
+import { AvatarView, avatarOf } from '../ui/kit';
+import { fileToAvatarDataUrl } from '../../utils/image';
+import { SystemFrame } from '../ui/SystemFrame';
 
 export interface AvatarOption {
   emoji: string;
@@ -94,6 +96,21 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   const [editWhatsapp, setEditWhatsapp] = useState(profile.whatsapp || '');
   const [editGender, setEditGender] = useState<'male' | 'female'>(profile.gender || 'male');
   const [editAvatarEmoji, setEditAvatarEmoji] = useState(currentAvatar);
+  const [editAvatarImage, setEditAvatarImage] = useState(profile.avatarConfig.customImage || '');
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handlePickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setPhotoError(null);
+    try {
+      setEditAvatarImage(await fileToAvatarDataUrl(file));
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : 'Não foi possível usar esta imagem.');
+    }
+  };
   const [activeCategory, setActiveCategory] = useState<'all' | 'cacadores' | 'cacadoras' | 'elite' | 'invocacoes' | 'mana'>('all');
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -105,6 +122,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
       setEditWhatsapp(profile.whatsapp || '');
       setEditGender(profile.gender || 'male');
       setEditAvatarEmoji(currentAvatar);
+      setEditAvatarImage(profile.avatarConfig.customImage || '');
+      setPhotoError(null);
       setSaveSuccess(false);
     }
   }, [isOpen, profile, currentAvatar]);
@@ -118,6 +137,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   const handleSelectAvatar = (emoji: string) => {
     soundFx.playButtonClick();
     setEditAvatarEmoji(emoji);
+    setEditAvatarImage('');
     const option = AVATAR_OPTIONS.find((a) => a.emoji === emoji);
     if (option?.category === 'cacadoras') setEditGender('female');
     else if (option?.category === 'cacadores') setEditGender('male');
@@ -136,6 +156,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
       avatarConfig: {
         ...profile.avatarConfig,
         customEmoji: editAvatarEmoji,
+        // '' (e não undefined) para a remoção da foto valer também nos outros aparelhos
+        customImage: editAvatarImage,
       },
     };
 
@@ -210,7 +232,10 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
 
   return (
     <div className="modal-overlay z-[100] bg-black/85 animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-shinobi-gold/60 w-full max-w-2xl rounded-2xl overflow-hidden flex flex-col modal-panel my-auto relative z-[101]">
+      <div className="sys-window sys-blue w-full max-w-2xl flex flex-col modal-panel my-auto z-[101]">
+<div className="sys-bg" aria-hidden="true" />
+<SystemFrame />
+
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-shinobi-border bg-slate-950/80">
           <div className="flex items-center gap-2.5">
@@ -239,8 +264,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
           {/* Card de Pré-visualização do Guerreiro */}
           <div className="pergaminho-bg rounded-2xl border border-shinobi-gold/40 p-4 flex items-center gap-4">
             <div className="relative flex-shrink-0">
-              <div className="w-16 h-16 rounded-2xl bg-shinobi-card border border-shinobi-gold flex items-center justify-center text-3xl ">
-                <span>{editAvatarEmoji}</span>
+              <div className="w-16 h-16 rounded-lg overflow-hidden bg-surface2 border border-accent/60 flex items-center justify-center text-3xl">
+                <AvatarView profile={{ gender: editGender, avatarConfig: { customEmoji: editAvatarEmoji, customImage: editAvatarImage } }} />
               </div>
               <div className="absolute -bottom-1.5 -right-1.5 bg-shinobi-crimson text-onaccent text-[10px] font-mono font-bold px-2 py-0.2 rounded-full border border-slate-900 ">
                 Nv. {profile.level}
@@ -263,9 +288,24 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                 {editName || 'Caçador'}
               </div>
               <div className="text-[11px] text-slate-400">
-                Avatar ativo: <strong className="text-shinobi-gold">{AVATAR_OPTIONS.find((a) => a.emoji === editAvatarEmoji)?.label || 'Avatar Personalizado'}</strong>
+                Avatar ativo: <strong className="text-shinobi-gold">{editAvatarImage ? 'Foto própria' : AVATAR_OPTIONS.find((a) => a.emoji === editAvatarEmoji)?.label || 'Avatar personalizado'}</strong>
               </div>
             </div>
+          </div>
+
+          {/* Foto do perfil */}
+          <div className="flex flex-wrap items-center gap-2">
+            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handlePickPhoto} />
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => fileInputRef.current?.click()}>
+              {editAvatarImage ? 'Trocar foto' : 'Carregar foto'}
+            </button>
+            {editAvatarImage && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditAvatarImage('')}>
+                Remover foto
+              </button>
+            )}
+            <span className="text-[11px] text-ink3">A foto é recortada em quadrado e fica no seu perfil em todos os aparelhos.</span>
+            {photoError && <span className="text-[12px] text-danger w-full">{photoError}</span>}
           </div>
 
           <form id="profile-form" onSubmit={handleSave} className="space-y-5">

@@ -3,8 +3,10 @@ import { Mission, TimeOfDay } from '../../core/types';
 import { PillarId, MissionRank } from '../../theme/types';
 import { useTheme } from '../../theme/ThemeContext';
 import { useUserStore } from '../../state/useUserStore';
-import { getMissionAccess, highestAllowedMissionRank, rankIndex } from '../../core/hunter';
+import { clampMissionRank, getMissionAccess, highestAllowedMissionRank, rankIndex } from '../../core/hunter';
+import { TemplatePicker } from './TemplatePicker';
 import { X, Sparkles, Plus, Edit3 } from 'lucide-react';
+import { SystemFrame } from '../ui/SystemFrame';
 
 interface AddMissionModalProps {
   isOpen: boolean;
@@ -79,7 +81,10 @@ export const AddMissionModal: React.FC<AddMissionModalProps> = ({
 
   return (
     <div className="modal-overlay z-[100] bg-black/85 animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-700/90 w-full max-w-lg rounded-2xl overflow-hidden flex flex-col modal-panel my-auto relative z-[101]">
+      <div className="sys-window sys-blue w-full max-w-lg flex flex-col modal-panel my-auto z-[101]">
+<div className="sys-bg" aria-hidden="true" />
+<SystemFrame />
+
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-shinobi-border bg-shinobi-bg/60">
           <div className="flex items-center gap-2">
@@ -98,6 +103,23 @@ export const AddMissionModal: React.FC<AddMissionModalProps> = ({
           </button>
         </div>        {/* Formulário com Scroll Interno */}
         <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
+          {/* Modelos prontos (só ao criar) */}
+          {!initialData && (
+            <div>
+              <label className="block text-xs font-bold text-slate-200 mb-1.5">Modelos prontos</label>
+              <TemplatePicker
+                selectedTitle={title}
+                onPick={(t) => {
+                  setTitle(t.title);
+                  setDescription(t.description);
+                  setPillarId(t.pillarId);
+                  setRank(clampMissionRank(level, t.rank));
+                  setTimeOfDay(t.timeOfDay);
+                }}
+              />
+            </div>
+          )}
+
           {/* Título da Missão */}
           <div>
             <label className="block text-xs font-bold text-slate-200 mb-1">

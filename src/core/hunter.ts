@@ -311,3 +311,48 @@ export function skillEffectItems(level: number): Item[] {
   }
   return items;
 }
+
+// ── Escolha de classe ─────────────────────────────────────────
+
+/** Trocas de classe permitidas dentro da janela móvel. */
+export const CLASS_CHANGES_PER_WINDOW = 2;
+export const CLASS_CHANGE_WINDOW_DAYS = 14;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Classes que o caçador pode escolher agora (Soberano só no Rank S). */
+export function selectableClasses(level: number): HunterClass[] {
+  if (level < CLASS_AWAKEN_LEVEL) return [];
+  const ids: HunterClassId[] = ['lutador', 'assassino', 'tanque', 'mago', 'arqueiro', 'curandeiro'];
+  if (level >= RANK_MIN_LEVELS.sannin) ids.push('soberano');
+  return ids.map((id) => HUNTER_CLASSES[id]);
+}
+
+/**
+ * Classe em vigor: a escolhida pelo caçador (se válida para o nível dele)
+ * ou, sem escolha, a sugerida pelo atributo mais treinado.
+ */
+export function resolveHunterClass(level: number, pillarXp: Record<PillarId, number>, choice?: string | null): HunterClass {
+  if (level < CLASS_AWAKEN_LEVEL) return HUNTER_CLASSES.none;
+  const chosen = choice ? selectableClasses(level).find((c) => c.id === choice) : undefined;
+  return chosen || getHunterClass(level, pillarXp);
+}
+
+export interface ClassChangeStatus {
+  /** Trocas ainda disponíveis na janela atual. */
+  remaining: number;
+  /** Quando a próxima troca volta a ficar disponível (ISO), se esgotadas. */
+  nextAvailableAt: string | null;
+}
+
+/** Até 2 trocas em qualquer período de 14 dias (janela móvel). */
+export function classChangeStatus(changes: string[] = [], now: Date = new Date()): ClassChangeStatus {
+  const nowMs = now.getTime();
+  const inWindow = changes
+    .map((iso) => Date.parse(iso))
+    .filter((ms) => Number.isFinite(ms) && nowMs - ms < CLASS_CHANGE_WINDOW_DAYS * DAY_MS)
+    .sort((a, b) => a - b);
+  const remaining = Math.max(0, CLASS_CHANGES_PER_WINDOW - inWindow.length);
+  const nextAvailableAt =
+    remaining > 0 ? null : new Date(inWindow[inWindow.length - CLASS_CHANGES_PER_WINDOW] + CLASS_CHANGE_WINDOW_DAYS * DAY_MS).toISOString();
+  return { remaining, nextAvailableAt };
+}

@@ -12,7 +12,8 @@ import {
 } from '../core/types';
 import { PillarId, UserRankId } from '../theme/types';
 import { calculateXpGainWithBuffs } from '../core/xpEngine';
-import { classXpBonusPct, getHunterClass, skillEffectItems } from '../core/hunter';
+import { logMindfulnessDay } from '../core/mindfulness';
+import { classChangeStatus, classXpBonusPct, resolveHunterClass, selectableClasses, skillEffectItems } from '../core/hunter';
 import { getDailyCheckInRyoBonus, calculateRyoGainWithBuffs } from '../core/ryoEngine';
 import {
   computeCurrentStreak,
@@ -245,6 +246,12 @@ interface UserStoreState {
 
   // Perfil
   updateProfile: (updates: Partial<UserProfile>) => void;
+  /** Escolhe a classe do caçador ('' = voltar à sugerida). Limite: 2 trocas a cada 14 dias. */
+  chooseHunterClass: (classId: string) => { ok: boolean; reason?: string };
+  /** Marca a prática de hoje numa semana da trilha Atenção Plena. */
+  logMindfulnessPractice: (week: number) => void;
+  /** Guarda o link de áudio que o caçador escolheu para a semana. */
+  setMindfulnessAudio: (week: number, url: string) => void;
   /** Marca que o caçador alterou algo neste aparelho (usado para decidir preferências na sincronização). */
   touch: () => void;
   /** Zera toda a progressão, preservando a identidade e as preferências do cadastro. */
@@ -572,6 +579,54 @@ export const useUserStore = create<UserStoreState>()(
         toasts: [],
 
         updateProfile: (updates) => set((state) => ({ profile: touch({ ...state.profile, ...updates }) })),
+
+        logMindfulnessPractice: (week) => {
+          const today = getTodayString();
+          set((state) => ({
+            profile: touch({
+              ...state.profile,
+              avatarConfig: {
+                ...state.profile.avatarConfig,
+                mindfulness: logMindfulnessDay(state.profile.avatarConfig.mindfulness, week, today, today),
+              },
+            }),
+          }));
+        },
+
+        setMindfulnessAudio: (week, url) =>
+          set((state) => ({
+            profile: touch({
+              ...state.profile,
+              avatarConfig: {
+                ...state.profile.avatarConfig,
+                mindfulnessAudio: { ...(state.profile.avatarConfig.mindfulnessAudio || {}), [String(week)]: url.trim() },
+              },
+            }),
+          })),
+
+        chooseHunterClass: (classId) => {
+          const { profile } = get();
+          const current = profile.avatarConfig.classChoice || '';
+          if (current === classId) return { ok: true };
+          if (classId && !selectableClasses(profile.level).some((c) => c.id === classId)) {
+            return { ok: false, reason: 'Classe indisponível no seu rank.' };
+          }
+          const changes = profile.avatarConfig.classChanges || [];
+          if (classChangeStatus(changes).remaining <= 0) {
+            return { ok: false, reason: 'Você já trocou de classe 2 vezes nos últimos 14 dias.' };
+          }
+          set((state) => ({
+            profile: touch({
+              ...state.profile,
+              avatarConfig: {
+                ...state.profile.avatarConfig,
+                classChoice: classId,
+                classChanges: [...changes, new Date().toISOString()].slice(-6),
+              },
+            }),
+          }));
+          return { ok: true };
+        },
         touch: () => set((state) => ({ profile: touch(state.profile) })),
 
         resetProgress: () => {
@@ -705,7 +760,7 @@ export const useUserStore = create<UserStoreState>()(
           const equipped = get().getEquippedItems();
           // Relíquias + habilidades liberadas pelo rank (bônus de XP e de dano)
           const withSkills = [...equipped, ...skillEffectItems(profile.level)];
-          const hunterClass = getHunterClass(profile.level, profile.pillarXp);
+          const hunterClass = resolveHunterClass(profile.level, profile.pillarXp, profile.avatarConfig.classChoice);
           const pillarId = params.pillarId;
 
           const finalXp =

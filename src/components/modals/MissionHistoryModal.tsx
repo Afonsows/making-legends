@@ -17,6 +17,7 @@ import {
   Trash2,
   Filter
 } from 'lucide-react';
+import { SystemFrame } from '../ui/SystemFrame';
 
 interface MissionHistoryModalProps {
   isOpen: boolean;
@@ -52,7 +53,10 @@ export const MissionHistoryModal: React.FC<MissionHistoryModalProps> = ({ isOpen
 
   return (
     <div className="modal-overlay z-[100] bg-black/85 animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-shinobi-gold/60 w-full max-w-2xl rounded-2xl overflow-hidden flex flex-col modal-panel my-auto relative z-[101]">
+      <div className="sys-window sys-blue w-full max-w-2xl flex flex-col modal-panel my-auto z-[101]">
+<div className="sys-bg" aria-hidden="true" />
+<SystemFrame />
+
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/80">
           <div className="flex items-center gap-2.5">

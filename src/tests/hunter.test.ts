@@ -111,3 +111,31 @@ describe('atributos', () => {
     expect(statPoints(250)).toBe(12);
   });
 });
+
+import { classChangeStatus, resolveHunterClass, selectableClasses } from '../core/hunter';
+
+describe('escolha de classe', () => {
+  it('a escolha vale a partir do Rank D; sem escolha, vale a sugerida', () => {
+    const pillars = xp(100, 100, 100, 100, 900);
+    expect(resolveHunterClass(4, pillars, 'mago').id).toBe('none');
+    expect(resolveHunterClass(10, pillars).id).toBe('arqueiro');
+    expect(resolveHunterClass(10, pillars, 'mago').id).toBe('mago');
+  });
+
+  it('Soberano só pode ser escolhido no Rank S', () => {
+    expect(selectableClasses(10).map((c) => c.id)).not.toContain('soberano');
+    expect(selectableClasses(50).map((c) => c.id)).toContain('soberano');
+    expect(resolveHunterClass(10, xp(100, 100, 100, 100, 900), 'soberano').id).toBe('arqueiro');
+  });
+
+  it('permite 2 trocas a cada 14 dias (janela móvel)', () => {
+    const now = new Date('2026-11-24T12:00:00Z');
+    expect(classChangeStatus([], now).remaining).toBe(2);
+    expect(classChangeStatus(['2026-11-20T12:00:00Z'], now).remaining).toBe(1);
+    const full = classChangeStatus(['2026-11-12T12:00:00Z', '2026-11-20T12:00:00Z'], now);
+    expect(full.remaining).toBe(0);
+    expect(full.nextAvailableAt).toBe('2026-11-26T12:00:00.000Z');
+    // troca de mais de 14 dias atrás não conta
+    expect(classChangeStatus(['2026-11-01T12:00:00Z', '2026-11-20T12:00:00Z'], now).remaining).toBe(1);
+  });
+});

@@ -6,6 +6,7 @@ import { PillarId } from '../../../theme/types';
 import { Menu, pillarColor } from '../../ui/kit';
 import { sectionColor } from './BoardChallengeView';
 import { ArrowDown, ArrowUp, CalendarDays, Columns3, List, Plus, Trash2, X } from 'lucide-react';
+import { SystemFrame } from '../../ui/SystemFrame';
 
 const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const WEEKDAY_NAMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -104,8 +105,11 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
         aria-modal="true"
         aria-label="Editar quadro"
         onClick={(e) => e.stopPropagation()}
-        className="modal-panel w-full max-w-2xl bg-bg border border-line rounded-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom"
+        className="sys-window sys-blue modal-panel w-full max-w-2xl flex flex-col animate-in slide-in-from-bottom"
       >
+<div className="sys-bg" aria-hidden="true" />
+<SystemFrame />
+
         <div className="px-5 pt-5 pb-4 border-b border-line flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="t-label">Personalizar</div>

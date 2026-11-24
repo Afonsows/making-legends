@@ -4,6 +4,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { getLevelUpRyoBetween } from '../../core/ryoEngine';
 import { highestAllowedMissionRank, skillsUnlockedBetween, CLASS_AWAKEN_LEVEL } from '../../core/hunter';
 import { RankBadge, SystemWindow } from '../ui/kit';
+import { SystemFrame } from '../ui/SystemFrame';
 
 /**
  * Janela do Sistema ao subir de nível (azul) ou de rank (amarelo).
@@ -70,6 +71,8 @@ export const LevelUpModal: React.FC = () => {
 
           {skills.length > 0 && (
             <div className="sys-window sys-purple mt-4 p-3.5 text-left">
+              <div className="sys-bg" aria-hidden="true" />
+              <SystemFrame chamfer={8} />
               <div className="t-label !text-arcane">Nova habilidade</div>
               {skills.map((s) => (
                 <div key={s.id} className="mt-2">

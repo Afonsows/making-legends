@@ -22,6 +22,8 @@ import {
   ChevronRight,
   Flame
 } from 'lucide-react';
+import { MindfulnessTrack } from './MindfulnessTrack';
+import { Segmented } from '../ui/kit';
 
 type ActiveTool = 'nutrition' | 'pomodoro' | 'books' | 'meditation' | 'seallock' | 'workout' | 'body' | null;
 
@@ -85,6 +87,7 @@ export const ToolsHub: React.FC = () => {
   const [breathSeconds, setBreathSeconds] = useState(4);
   const [isMeditating, setIsMeditating] = useState(false);
   const [meditationElapsed, setMeditationElapsed] = useState(0);
+  const [meditationMode, setMeditationMode] = useState<'mindful' | 'box'>('mindful');
 
   // Formulário de Refeição
   const [mealName, setMealName] = useState('');
@@ -224,7 +227,7 @@ export const ToolsHub: React.FC = () => {
     { id: 'nutrition', name: 'Diário de Nutrição', icon: Utensils, color: '#FF1341', desc: 'Controle de calorias e proteínas (VIT)' },
     { id: 'pomodoro', name: 'Técnica de Concentração', icon: Timer, color: '#8b5cf6', desc: 'Timer Pomodoro de foco profundo (PER)' },
     { id: 'books', name: 'Grimórios de Conhecimento', icon: BookOpen, color: '#06b6d4', desc: 'Resumos práticos de alta performance' },
-    { id: 'meditation', name: 'Meditação', icon: Wind, color: '#18F689', desc: 'Respiração tática 4-4-4-4 e foco zen' },
+    { id: 'meditation', name: 'Meditação', icon: Wind, color: '#18F689', desc: 'Trilha Atenção Plena (8 semanas) e respiração 4-4-4-4' },
     { id: 'seallock', name: 'Selo de Bloqueio', icon: Lock, color: '#eab308', desc: 'Compromisso de foco e desintoxicação digital' },
     { id: 'workout', name: 'Registro de Treinamento', icon: Dumbbell, color: '#FF1341', desc: 'Registro de séries e exercícios de Força' },
     { id: 'body', name: 'Diário do Corpo', icon: Droplet, color: '#38bdf8', desc: 'Rastreador de hidratação e qualidade de sono' },
@@ -486,8 +489,19 @@ export const ToolsHub: React.FC = () => {
         </div>
       )}
 
-      {/* 4. MEDITAÇÃO DO CHAKRA */}
+      {/* 4. MEDITAÇÃO */}
       {activeTool === 'meditation' && (
+        <div className="space-y-4">
+          <Segmented
+            options={[
+              { id: 'mindful', label: 'Atenção Plena (8 semanas)' },
+              { id: 'box', label: 'Respiração 4-4-4-4' },
+            ]}
+            value={meditationMode}
+            onChange={setMeditationMode}
+          />
+          {meditationMode === 'mindful' && <MindfulnessTrack />}
+        {meditationMode === 'box' && (
         <div className="bg-shinobi-card rounded-2xl border border-shinobi-border p-6 text-center space-y-6">
           <div className="flex items-center justify-center gap-2">
             <Wind className="w-6 h-6 text-emerald-400" />
@@ -497,7 +511,7 @@ export const ToolsHub: React.FC = () => {
           </div>
 
           <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Técnica samurai de controle do sistema nervoso: 4s Inspire, 4s Segure, 4s Expire, 4s Vazio.
+            Respiração quadrada para acalmar o sistema nervoso: 4s inspire, 4s segure, 4s expire, 4s vazio.
           </p>
 
           {/* Animação Circular de Respiração */}
@@ -551,6 +565,8 @@ export const ToolsHub: React.FC = () => {
               </button>
             )}
           </div>
+        </div>
+        )}
         </div>
       )}
 

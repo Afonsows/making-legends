@@ -8,6 +8,7 @@ import {
   Check
 } from 'lucide-react';
 import { soundFx } from '../../utils/audio';
+import { SystemFrame } from '../ui/SystemFrame';
 
 interface TeachingCardModalProps {
   card: TeachingCard | null;
@@ -81,16 +82,18 @@ export const TeachingCardModal: React.FC<TeachingCardModalProps> = ({ card, onCl
         onClick={(e) => e.stopPropagation()}
         className={`w-full max-w-md sm:max-w-lg p-4 sm:p-5 relative transition-all duration-300 flex flex-col justify-between animate-sys-open ${rarityConfig.modalBorder} ${rarityConfig.modalBg}`}
       >
+        <div className="sys-bg" aria-hidden="true" />
+        <SystemFrame />
         {/* Efeitos Sutis de Fundo */}
         {card.rarity === 'legendary' && (
           <>
-            <div className="absolute top-0 left-0 right-0 h-1 bg-amber-400 " />
+            
             <div className="absolute -top-12 -right-12 w-48 h-48 bg-amber-500/10 rounded-full hidden pointer-events-none" />
           </>
         )}
         {card.rarity === 'rare' && (
           <>
-            <div className="absolute top-0 left-0 right-0 h-1 bg-cyan-400 " />
+            
             <div className="absolute -top-12 -right-12 w-48 h-48 bg-cyan-500/10 rounded-full hidden pointer-events-none" />
           </>
         )}

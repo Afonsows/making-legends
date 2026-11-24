@@ -5,7 +5,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { calculateDailyXpProgress } from '../../core/streakEngine';
 import { AppTab } from '../../state/useUIStore';
 import { Flame, Settings2 } from 'lucide-react';
-import { RankBadge, avatarOf } from '../ui/kit';
+import { AvatarView, RankBadge } from '../ui/kit';
 
 interface NavbarProps {
   activeTab: AppTab;
@@ -33,7 +33,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onOpenStatus, onOpenS
 
   const rankInfo = getRankByLevel(profile.level);
   const todayDone = calculateDailyXpProgress(missions).isUnlocked;
-  const avatar = avatarOf(profile);
 
   const eyebrow: Record<AppTab, string> = {
     missions: new Date()
@@ -76,7 +75,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onOpenStatus, onOpenS
             aria-label={`Perfil de ${profile.name}`}
             className="relative w-10 h-10 rounded-lg bg-surface2 border border-accent/40 flex items-center justify-center text-lg"
           >
-            <span aria-hidden="true">{avatar}</span>
+            <span className="absolute inset-0 rounded-[7px] overflow-hidden flex items-center justify-center">
+              <AvatarView profile={profile} />
+            </span>
             <span
               className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-bg ${
                 isCloudSynced ? 'bg-ok' : 'bg-ink3'

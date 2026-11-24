@@ -5,6 +5,7 @@ import { useUserStore } from '../../state/useUserStore';
 import { useHabitStore } from '../../state/useHabitStore';
 import { X, Mail, Lock, Sparkles, User, LogOut, CheckCircle2, AlertCircle } from 'lucide-react';
 import { soundFx } from '../../utils/audio';
+import { SystemFrame } from '../ui/SystemFrame';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -98,7 +99,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   return (
     <div className="modal-overlay z-[100] bg-black/85 animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-2xl overflow-hidden p-6 space-y-4 my-auto relative z-[101]">
+      <div className="sys-window sys-blue w-full max-w-md p-6 space-y-4 my-auto z-[101]">
+<div className="sys-bg" aria-hidden="true" />
+<SystemFrame />
+
         {/* Header */}
         <div className="flex items-center justify-between border-b border-shinobi-border pb-3">
           <div className="flex items-center gap-2.5">

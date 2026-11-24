@@ -1,5 +1,6 @@
-import React from 'react';
-import { Lock, Pencil } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronRight, Lock, Pencil } from 'lucide-react';
+import { useUserStore } from '../../state/useUserStore';
 import { UserProfile } from '../../core/types';
 import { getLevelProgress } from '../../core/xpEngine';
 import {
@@ -8,21 +9,108 @@ import {
   MISSION_RANK_ORDER,
   STAT_ABBR,
   STAT_ORDER,
+  CLASS_CHANGE_WINDOW_DAYS,
+  CLASS_CHANGES_PER_WINDOW,
+  classChangeStatus,
   getHunterClass,
   getMissionAccess,
+  resolveHunterClass,
+  selectableClasses,
   isSkillUnlocked,
   nextHunterRank,
   riskUnlockLevel,
   statPoints,
 } from '../../core/hunter';
 import { useTheme } from '../../theme/ThemeContext';
-import { Bar, RankBadge, SystemWindow, avatarOf, pillarColor } from '../ui/kit';
+import { AvatarView, Bar, RankBadge, Sheet, SystemWindow, pillarColor } from '../ui/kit';
+
+/** Escolha da classe: lista com bônus, a sugerida pelo atributo e o limite de trocas. */
+const ClassPickerSheet: React.FC<{ profile: UserProfile; isOpen: boolean; onClose: () => void }> = ({ profile, isOpen, onClose }) => {
+  const { theme } = useTheme();
+  const chooseHunterClass = useUserStore((s) => s.chooseHunterClass);
+  const [error, setError] = useState<string | null>(null);
+  const choice = profile.avatarConfig.classChoice || '';
+  const current = resolveHunterClass(profile.level, profile.pillarXp, choice);
+  const suggested = getHunterClass(profile.level, profile.pillarXp);
+  const status = classChangeStatus(profile.avatarConfig.classChanges);
+  const options = selectableClasses(profile.level);
+
+  const pick = (id: string) => {
+    if (id === choice) return onClose();
+    const result = chooseHunterClass(id);
+    if (!result.ok) return setError(result.reason || 'Não foi possível trocar agora.');
+    setError(null);
+    onClose();
+  };
+
+  const nextDate = status.nextAvailableAt
+    ? new Date(status.nextAvailableAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
+    : null;
+
+  return (
+    <Sheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Classe"
+      subtitle={`Você pode trocar ${CLASS_CHANGES_PER_WINDOW} vezes a cada ${CLASS_CHANGE_WINDOW_DAYS} dias. ${
+        status.remaining > 0 ? `Trocas disponíveis agora: ${status.remaining}.` : `Próxima troca em ${nextDate}.`
+      }`}
+    >
+      <ul className="space-y-2">
+        {options.map((c) => {
+          const isCurrent = c.id === current.id;
+          const isSuggested = c.id === suggested.id;
+          const stat = c.stat ? theme.pillars[c.stat] : null;
+          return (
+            <li key={c.id}>
+              <button
+                type="button"
+                disabled={!isCurrent && status.remaining <= 0}
+                onClick={() => pick(isSuggested && !choice ? '' : c.id)}
+                className={`w-full text-left rounded-md border px-3.5 py-3 transition-colors disabled:opacity-40 ${
+                  isCurrent ? 'border-arcane bg-arcane/10 shadow-[0_0_14px_-4px_rgb(var(--arcane)/calc(0.9*var(--glow)))]' : 'border-line hover:border-arcane/60'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[15px] font-bold text-ink">{c.name}</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-arcane">
+                    {isCurrent ? 'Atual' : isSuggested ? 'Sugerida' : ''}
+                  </span>
+                </div>
+                <div className="text-[12.5px] font-semibold text-arcane mt-0.5">
+                  +{c.bonusPct}% de XP {stat ? `em ${stat.name}` : 'em todos os atributos'}
+                </div>
+                <div className="text-[12px] text-ink2 mt-0.5 leading-snug">{c.tagline}</div>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {choice && (
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm w-full mt-3"
+          disabled={status.remaining <= 0}
+          onClick={() => pick('')}
+        >
+          Voltar à classe sugerida ({suggested.name})
+        </button>
+      )}
+      {error && <p className="text-[12.5px] text-danger mt-3">{error}</p>}
+      <p className="text-[12px] text-ink3 mt-3 leading-snug">
+        A sugerida segue o atributo que você mais treina. Escolhendo uma classe, ela fica fixa até você trocar de novo.
+      </p>
+    </Sheet>
+  );
+};
 
 /** Janela de status: nome, nível, classe, rank e os cinco atributos. */
 export const StatusPanel: React.FC<{ profile: UserProfile; onEditProfile: () => void }> = ({ profile, onEditProfile }) => {
   const { theme, getRankByLevel } = useTheme();
   const rank = getRankByLevel(profile.level);
-  const hunterClass = getHunterClass(profile.level, profile.pillarXp);
+  const hunterClass = resolveHunterClass(profile.level, profile.pillarXp, profile.avatarConfig.classChoice);
+  const [isClassOpen, setIsClassOpen] = useState(false);
+  const canPickClass = profile.level >= CLASS_AWAKEN_LEVEL;
   const { currentLevel, currentLevelXp, nextLevelXpThreshold, progressPercent } = getLevelProgress(profile.totalXp);
   const next = nextHunterRank(profile.level);
 
@@ -35,7 +123,9 @@ export const StatusPanel: React.FC<{ profile: UserProfile; onEditProfile: () => 
           aria-label="Editar perfil e avatar"
           className="relative w-16 h-16 rounded-lg bg-surface2 border border-accent/40 flex items-center justify-center text-3xl shrink-0"
         >
-          <span aria-hidden="true">{avatarOf(profile)}</span>
+          <span className="absolute inset-0 rounded-[7px] overflow-hidden flex items-center justify-center">
+            <AvatarView profile={profile} />
+          </span>
           <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-md bg-accent text-onaccent flex items-center justify-center border-2 border-surface">
             <Pencil className="w-3 h-3" />
           </span>
@@ -50,20 +140,32 @@ export const StatusPanel: React.FC<{ profile: UserProfile; onEditProfile: () => 
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 mt-5">
-        <div className="rounded-md border border-arcane/40 bg-arcane/5 px-3 py-2.5 min-w-0">
-          <dt className="t-label !text-arcane">Classe</dt>
-          <dd className="text-[15px] font-bold text-ink mt-1.5 truncate">{hunterClass.name}</dd>
-        </div>
+      <div className="grid grid-cols-2 gap-3 mt-5">
+        <button
+          type="button"
+          disabled={!canPickClass}
+          onClick={() => setIsClassOpen(true)}
+          className="text-left rounded-md border border-arcane/40 bg-arcane/5 px-3 py-2.5 min-w-0 hover:border-arcane disabled:hover:border-arcane/40"
+          aria-label={canPickClass ? `Classe: ${hunterClass.name}. Trocar classe` : 'Classe ainda não despertou'}
+        >
+          <span className="t-label !text-arcane flex items-center justify-between">
+            Classe {canPickClass && <ChevronRight className="w-3.5 h-3.5" />}
+          </span>
+          <span className="block text-[15px] font-bold text-ink mt-1.5 truncate">{hunterClass.name}</span>
+        </button>
         <div className="rounded-md border border-line px-3 py-2.5 flex items-center gap-2.5 min-w-0" style={{ borderColor: `${rank.titleColor}66` }}>
           <RankBadge letter={rank.badge} color={rank.titleColor} />
           <div className="min-w-0">
-            <dt className="t-label">Rank</dt>
-            <dd className="text-[13px] font-bold text-ink mt-1 truncate">{rank.reading}</dd>
+            <div className="t-label">Rank</div>
+            <div className="text-[13px] font-bold text-ink mt-1 truncate">{rank.reading}</div>
           </div>
         </div>
-      </dl>
-      <p className="text-[12.5px] text-ink2 mt-2.5 leading-snug">{hunterClass.tagline}</p>
+      </div>
+      <p className="text-[12.5px] text-ink2 mt-2.5 leading-snug">
+        {hunterClass.tagline}
+        {canPickClass && !profile.avatarConfig.classChoice && ' (sugerida pelo seu atributo mais treinado — toque para escolher)'}
+      </p>
+      <ClassPickerSheet profile={profile} isOpen={isClassOpen} onClose={() => setIsClassOpen(false)} />
 
       <Bar value={progressPercent} className="mt-5" />
       <div className="flex justify-between mt-2 text-[12.5px] text-ink2 tabular">

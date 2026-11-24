@@ -36,6 +36,16 @@ export interface AvatarConfig {
   headband: 'iron_slate' | 'cloth_crimson' | 'band_gold' | 'mask_shadow';
   auraColor: 'crimson' | 'chakra' | 'jade' | 'gold' | 'violet';
   customEmoji?: string;
+  /** Foto do perfil (JPEG em data URL, 256×256). Vazio = sem foto. */
+  customImage?: string;
+  /** Classe escolhida pelo caçador (id de HUNTER_CLASSES). Sem escolha = classe sugerida pelo atributo. */
+  classChoice?: string;
+  /** Instantes (ISO) das trocas de classe — limite de 2 a cada 14 dias. */
+  classChanges?: string[];
+  /** Trilha Atenção Plena: semana → dias (YYYY-MM-DD) com a prática feita. */
+  mindfulness?: Record<string, string[]>;
+  /** Links de áudio que o próprio caçador colou para cada semana da trilha. */
+  mindfulnessAudio?: Record<string, string>;
 }
 
 export interface NotificationSettings {

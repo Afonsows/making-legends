@@ -10,7 +10,8 @@ import { addDaysToDateString, getTodayString } from '../../core/dateUtils';
 import { Mission } from '../../core/types';
 import { MissionRank, PillarId } from '../../theme/types';
 import { Segmented, Sheet, Switch, pillarColor } from '../ui/kit';
-import { getMissionAccess, highestAllowedMissionRank } from '../../core/hunter';
+import { clampMissionRank, getMissionAccess, highestAllowedMissionRank } from '../../core/hunter';
+import { TemplatePicker } from '../missions/TemplatePicker';
 import { Plus, X } from 'lucide-react';
 
 const DURATIONS = [21, 30, 40, 66, 90];
@@ -292,6 +293,19 @@ export const CreateChallengeModal: React.FC = () => {
                 ))}
 
                 <div className="px-4 py-3 space-y-2.5">
+                  <div className="t-label">Modelos prontos (toque para incluir)</div>
+                  <TemplatePicker
+                    onPick={(t) => {
+                      if (drafts.some((d) => d.title === t.title)) return;
+                      const rank = clampMissionRank(hunterLevel, t.rank);
+                      const r = getRankRewards(rank);
+                      setDrafts((list) => [
+                        ...list,
+                        { title: t.title, description: t.description, pillarId: t.pillarId, rank, xpReward: r.xp, ryoReward: r.ryo, timeOfDay: t.timeOfDay, isCustom: true },
+                      ]);
+                    }}
+                  />
+                  <div className="t-label pt-1">Ou crie o seu</div>
                   <div className="flex gap-2">
                     <input
                       className="field flex-1"

@@ -95,6 +95,11 @@ describe('missões: concluir e desfazer', () => {
   });
 
   it('alternar várias vezes não gera XP nem dano extra', () => {
+    // Chefe resistente: com o bônus de Força, um crítico aleatório derrubaria o 1º chefe (200 HP)
+    // e o teste passaria a medir a recompensa da vitória, não o vai-e-volta da missão.
+    useDuelStore.setState({
+      adversaries: originalAdversaries.map((a, i) => (i === 0 ? { ...a, maxHp: 100000, currentHp: 100000 } : { ...a })),
+    });
     const m = useHabitStore.getState().missions[1];
     useHabitStore.getState().toggleCompleteMission(m.id);
     const once = snapshot();
@@ -106,7 +111,8 @@ describe('missões: concluir e desfazer', () => {
     expect(after.totalXp).toBe(once.totalXp);
     expect(after.ryo).toBe(once.ryo);
     // O dano pode variar (crítico aleatório), mas nunca acumula: 1 golpe ativo apenas
-    const totalDamage = originalAdversaries.reduce((acc, a, i) => acc + (a.maxHp - after.bossHp[i]), 0);
+    const totalDamage = useDuelStore.getState().adversaries.reduce((acc, a) => acc + (a.maxHp - a.currentHp), 0);
+    expect(totalDamage).toBeGreaterThan(0);
     const missionXp = useUserStore.getState().profile.grants[`mission:${m.id}:${getTodayString()}`].xp;
     expect(totalDamage).toBeLessThanOrEqual(Math.ceil(missionXp * 1.35 * 1.5));
   });
