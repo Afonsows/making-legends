@@ -306,7 +306,8 @@ const Figure: React.FC<{ def: SceneDef; layer: 'glow' | 'body'; still: boolean }
 };
 
 /** Cena animada da missão. `size` controla só a altura; a largura acompanha. */
-export const MissionScene: React.FC<{ scene: SceneId; className?: string; done?: boolean; compact?: boolean }> = ({
+/** Cena vetorial (usada enquanto a cena ainda não tem ilustração). */
+const VectorScene: React.FC<{ scene: SceneId; className?: string; done?: boolean; compact?: boolean }> = ({
   scene,
   className = '',
   done = false,
@@ -366,4 +367,54 @@ export const MissionScene: React.FC<{ scene: SceneId; className?: string; done?:
       {def.front?.(id)}
     </svg>
   );
+};
+
+/**
+ * Ilustrações no estilo anime (manhwa) de cada cena. Arte original gerada para o
+ * app: um caçador de cabelo preto e moletom escuro, com aura azul, fazendo a atividade.
+ * Cenas sem ilustração ainda usam a versão vetorial.
+ */
+export const SCENE_IMAGES: Partial<Record<SceneId, string>> = {
+  pushups: '/images/scenes/pushups.webp',
+  squats: '/images/scenes/squats.webp',
+  situps: '/images/scenes/situps.webp',
+  run: '/images/scenes/run.webp',
+  walk: '/images/scenes/walk.webp',
+  stretch: '/images/scenes/stretch.webp',
+  read: '/images/scenes/read.webp',
+  study: '/images/scenes/study.webp',
+  focus: '/images/scenes/focus.webp',
+  meditate: '/images/scenes/meditate.webp',
+  water: '/images/scenes/water.webp',
+  sleep: '/images/scenes/sleep.webp',
+  nophone: '/images/scenes/nophone.webp',
+  meal: '/images/scenes/meal.webp',
+  generic: '/images/scenes/generic.webp',
+};
+
+/** Ilustração com leve movimento de câmera e brilho de aura por cima. */
+const SceneArt: React.FC<{ src: string; done: boolean; compact: boolean; className: string }> = ({ src, done, compact, className }) => (
+  <div className={`scene-art ${done ? 'is-done' : ''} ${compact ? 'h-full' : 'aspect-[1.45]'} ${className}`}>
+    <img src={src} alt="Ilustração da missão" loading="lazy" decoding="async" draggable={false} />
+    <span className="scene-art-glow" aria-hidden="true" />
+    {!compact && (
+      <span className="scene-art-sparks" aria-hidden="true">
+        {[12, 28, 46, 63, 79, 90].map((left, i) => (
+          <i key={left} style={{ left: `${left}%`, animationDelay: `${i * 0.7}s` }} />
+        ))}
+      </span>
+    )}
+  </div>
+);
+
+/** Cena da missão: a ilustração, quando existe; senão, a versão vetorial animada. */
+export const MissionScene: React.FC<{ scene: SceneId; className?: string; done?: boolean; compact?: boolean }> = ({
+  scene,
+  className = '',
+  done = false,
+  compact = false,
+}) => {
+  const src = SCENE_IMAGES[scene];
+  if (src) return <SceneArt src={src} done={done} compact={compact} className={className} />;
+  return <VectorScene scene={scene} className={className} done={done} compact={compact} />;
 };

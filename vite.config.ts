@@ -24,7 +24,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'logo.png', 'icon-192.png', 'icon-512.png'],
+      includeAssets: ['favicon.png', 'logo.png', 'icon-192.png', 'icon-512.png', 'images/scenes/*.webp'],
       manifest: {
         name: 'Making Legends',
         short_name: 'Making Legends',
