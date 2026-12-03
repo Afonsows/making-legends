@@ -361,7 +361,7 @@ describe('Fase 2 da Operação Afiliado (fases do quadro)', () => {
     expect(tt.activeFrom).toBe('2026-12-03');
   });
 
-  it('TikTok Shop recusado: quadro já salvo vira Instagram principal, Shopee 8 e TikTok sem link', () => {
+  it('TikTok Shop recusado: quadro já salvo vira Instagram principal, Shopee Vídeos e TikTok sem link', () => {
     const fix2 = BOARD_FIXES.find((f) => f.id === 'afiliado-fase-2-insta')!;
     const c = phase2Board();
     // simula o quadro salvo antes da mudança (seção do TikTok Shop e fase antiga)
@@ -373,7 +373,7 @@ describe('Fase 2 da Operação Afiliado (fases do quadro)', () => {
     const sections = fix2.apply(velho.sections, velho);
     expect(sections.filter((s) => s.id.startsWith('f2-')).map((s) => s.id)).toEqual(['f2-reest', 'f2-prod', 'f2-ig', 'f2-shp', 'f2-tt', 'f2-met']);
     expect(sections.find((s) => s.id === 'f2-tt')!.title).toBe('TikTok · Achei pra Mim');
-    expect(sections.find((s) => s.id === 'f2-shp')!.rows.filter((r) => r.activeFrom === '2026-12-03')).toHaveLength(8);
+    expect(sections.find((s) => s.id === 'f2-shp')!.rows.filter((r) => r.activeFrom === '2026-12-03')).toHaveLength(4);
     expect(sections.find((s) => s.id === 'apc')).toBeDefined();
     const stages = fix2.stages!(velho)!;
     expect(stages.find((st) => st.id === 'f2')!.label).toBe('Fase 2 · Instagram, Shopee e TikTok');
@@ -394,7 +394,7 @@ describe('Fase 2: uma caixinha por tarefa, cada uma no seu dia', () => {
   const labels = (c: UserChallenge, sectionId: string, date: string) =>
     c.sections!.find((s) => s.id === sectionId)!.rows.filter((r) => rowActiveOn(r, date)).map((r) => r.label);
 
-  it('03/12: 11 vídeos no TikTok, 3 + 6 Reels, 8 na Shopee e 5 Stories, um por caixinha', () => {
+  it('03/12: 11 vídeos no TikTok, 3 + 6 Reels, 4 na Shopee e 5 Stories, um por caixinha', () => {
     const c = novo();
     const d = '2026-12-03';
     expect(labels(c, 'f2-tt', d).filter((l) => l.startsWith('Vídeo'))).toHaveLength(11);
@@ -403,16 +403,30 @@ describe('Fase 2: uma caixinha por tarefa, cada uma no seu dia', () => {
       'Reels principal 1', 'Reels principal 2', 'Reels principal 3',
       'Reels de teste 1', 'Reels de teste 2', 'Reels de teste 3', 'Reels de teste 4', 'Reels de teste 5', 'Reels de teste 6',
     ]);
-    expect(labels(c, 'f2-shp', d)).toHaveLength(8);
+    expect(labels(c, 'f2-shp', d)).toHaveLength(4);
     // no 1º dia ainda não há métrica para ler, veredito nem remix
     expect(labels(c, 'f2-met', d)).toEqual(['Responder comentários e mensagens', 'Registrar no Diário de Resultados (Notion)']);
     expect(labels(c, 'f2-prod', d)).toEqual(['4 produtos novos na carteira (/produzir-shop)', 'Conferir a folha de contato dos 11 vídeos']);
-    expect(boardDayProgress(c, d).total).toBe(2 + 9 + 8 + 16 + 2);
+    expect(boardDayProgress(c, d).total).toBe(2 + 9 + 4 + 16 + 2);
   });
 
-  it('a partir de 04/12: 17 vídeos, métricas de ontem; veredito e remix com a data dos produtos', () => {
+  it('a partir de 04/12: 5 produtos × 2 vídeos = 10 no TikTok, 5 + 5 Reels e 5 na Shopee', () => {
     const c = novo();
-    expect(labels(c, 'f2-tt', '2026-12-04').filter((l) => l.startsWith('Vídeo'))).toHaveLength(17);
+    const d = '2026-12-04';
+    expect(labels(c, 'f2-tt', d).filter((l) => l.startsWith('Vídeo'))).toHaveLength(10);
+    expect(labels(c, 'f2-tt', d).filter((l) => l.startsWith('Story'))).toHaveLength(5);
+    expect(labels(c, 'f2-ig', d)).toEqual([
+      'Reels principal 1', 'Reels principal 2', 'Reels principal 3', 'Reels principal 4', 'Reels principal 5',
+      'Reels de teste 1', 'Reels de teste 2', 'Reels de teste 3', 'Reels de teste 4', 'Reels de teste 5',
+    ]);
+    expect(labels(c, 'f2-shp', d)).toHaveLength(5);
+    expect(labels(c, 'f2-prod', d)).toEqual(['5 produtos novos na carteira (/produzir-shop)', 'Conferir a folha de contato dos 10 vídeos']);
+    expect(labels(c, 'f2-ig', '2026-12-20')).toHaveLength(10);
+    expect(labels(c, 'f2-shp', '2026-12-20')).toHaveLength(5);
+  });
+
+  it('a partir de 04/12: métricas de ontem; veredito e remix com a data dos produtos', () => {
+    const c = novo();
     expect(labels(c, 'f2-met', '2026-12-04')[0]).toBe('Instagram: views e cliques dos Reels de 03/12');
     expect(labels(c, 'f2-prod', '2026-12-06')[0]).toBe('Veredito dos produtos de 03/12 (/remix-agenda)');
     expect(labels(c, 'f2-prod', '2026-12-08').slice(0, 2)).toEqual([
@@ -434,7 +448,7 @@ describe('Fase 2: uma caixinha por tarefa, cada uma no seu dia', () => {
       sections,
       marks: {
         '2026-12-02': ['f2-reest.analise'],
-        '2026-12-03': ['f2-ig.principal', 'f2-ig.stories', 'f2-shp.v3', 'f2-tt.n3', 'f2-tt.viral', 'f2-reest.analise'],
+        '2026-12-03': ['f2-ig.principal', 'f2-ig.stories', 'f2-shp.v2', 'f2-tt.n3', 'f2-tt.viral', 'f2-reest.analise'],
       },
     };
     const novas = diario.apply(velho.sections!, velho);
@@ -444,14 +458,91 @@ describe('Fase 2: uma caixinha por tarefa, cada uma no seu dia', () => {
     expect(marks['2026-12-03']).toEqual([
       'f2-ig.d1203-p1', 'f2-ig.d1203-p2', 'f2-ig.d1203-p3',
       'f2-tt.d1203-s1', 'f2-tt.d1203-s2', 'f2-tt.d1203-s3', 'f2-tt.d1203-s4', 'f2-tt.d1203-s5',
-      'f2-shp.d1203-v07', 'f2-shp.d1203-v08',
+      'f2-shp.d1203-v04',
       'f2-tt.d1203-v11',
       'f2-tt.d1203-viral',
       'f2-reest.analise',
     ]);
-    expect(boardDayProgress(depois, '2026-12-03').done).toBe(3 + 5 + 2 + 1);
+    expect(boardDayProgress(depois, '2026-12-03').done).toBe(3 + 5 + 1 + 1);
     // rodar de novo não muda nada
     expect(diario.apply(novas, depois)).toBe(novas);
     expect(diario.marks!(depois)).toBeUndefined();
+  });
+});
+
+describe('Fase 2: formato de 04/12 (5 produtos × 2 vídeos) em quadro já salvo', () => {
+  const fix = BOARD_FIXES.find((f) => f.id === 'afiliado-fase-2')!;
+  const f5x2 = BOARD_FIXES.find((f) => f.id === 'afiliado-fase-2-5x2')!;
+  const atual = () => {
+    const base = makeBoard('2026-11-19');
+    return { ...base, sections: fix.apply(base.sections!, base), stages: fix.stages!(base) };
+  };
+
+  it('troca as caixinhas antigas (17 vídeos, 8 na Shopee) e mantém o que foi marcado e ainda existe', () => {
+    const c = atual();
+    const shp = c.sections!.find((s) => s.id === 'f2-shp')!;
+    const tt = c.sections!.find((s) => s.id === 'f2-tt')!;
+    // simula o quadro salvo com o formato anterior: 8 na Shopee em 03/12 e 17 vídeos em 04/12
+    const extraShp = ['v05', 'v06', 'v07', 'v08'].map((v) => ({ id: `d1203-${v}`, label: v, activeFrom: '2026-12-03', activeUntil: '2026-12-03' }));
+    const extraTt = range17().map((n) => ({ id: `d1204-x${n}`, label: `Vídeo ${n}`, activeFrom: '2026-12-04', activeUntil: '2026-12-04' }));
+    const velho: UserChallenge = {
+      ...c,
+      sections: c.sections!.map((s) => (s.id === 'f2-shp' ? { ...shp, rows: [...shp.rows, ...extraShp] } : s.id === 'f2-tt' ? { ...tt, rows: [...tt.rows, ...extraTt] } : s)),
+      stages: c.stages!.map((st) => (st.id === 'f2' ? { ...st, note: 'antiga' } : st)),
+      marks: { '2026-12-03': ['f2-shp.d1203-v01', 'f2-shp.d1203-v07', 'f2-tt.d1203-v02', 'vq-x.y'], '2026-12-02': ['f2-reest.analise'] },
+    };
+    const novas = f5x2.apply(velho.sections!, velho);
+    expect(novas.find((s) => s.id === 'f2-shp')!.rows.filter((r) => r.activeFrom === '2026-12-03')).toHaveLength(4);
+    expect(novas.find((s) => s.id === 'f2-tt')!.rows.filter((r) => r.activeFrom === '2026-12-04' && r.label.startsWith('Vídeo'))).toHaveLength(10);
+    const marks = f5x2.marks!(velho)!;
+    expect(marks['2026-12-03']).toEqual(['f2-shp.d1203-v01', 'f2-tt.d1203-v02', 'vq-x.y']);
+    expect(marks['2026-12-02']).toEqual(['f2-reest.analise']);
+    expect(f5x2.stages!(velho)!.find((st) => st.id === 'f2')!.note).toContain('5 produtos novos por dia');
+    // quadro já no formato novo: nada muda
+    expect(f5x2.apply(c.sections!, c)).toBe(c.sections);
+    expect(f5x2.stages!(c)).toBeUndefined();
+    expect(f5x2.marks!({ ...c, marks: { '2026-12-03': ['f2-shp.d1203-v01'] } })).toBeUndefined();
+  });
+});
+
+const range17 = () => Array.from({ length: 17 }, (_, i) => i + 1);
+
+describe('Perfil viral Só 1% Acerta: 6 quizzes por dia, um por caixinha', () => {
+  const fix = BOARD_FIXES.find((f) => f.id === 'afiliado-fase-2')!;
+  const viral = BOARD_FIXES.find((f) => f.id === 'afiliado-viral-quiz')!;
+  const novo = () => {
+    const base = makeBoard('2026-11-19');
+    const comF2 = { ...base, sections: fix.apply(base.sections!, base), stages: fix.stages!(base) };
+    return { ...comF2, sections: viral.apply(comF2.sections, comF2) };
+  };
+  const labels = (c: UserChallenge, sectionId: string, date: string) =>
+    c.sections!.find((s) => s.id === sectionId)!.rows.filter((r) => rowActiveOn(r, date)).map((r) => r.label);
+
+  it('04/12: criar o perfil, 6 quizzes com horário e a produção de amanhã', () => {
+    const c = novo();
+    const d = '2026-12-04';
+    expect(labels(c, 'vq-setup', d)).toHaveLength(4);
+    expect(labels(c, 'vq-post', d).filter((l) => l.startsWith('Quiz'))).toEqual([
+      'Quiz 1 · 07:30 (/postar-viral)', 'Quiz 2 · 10:30 (/postar-viral)', 'Quiz 3 · 12:30 (/postar-viral)',
+      'Quiz 4 · 15:30 (/postar-viral)', 'Quiz 5 · 18:30 (/postar-viral)', 'Quiz 6 · 21:00 (/postar-viral)',
+    ]);
+    expect(labels(c, 'vq-prod', d)).toEqual(['6 quizzes de 05/12 (/produzir-viral)', 'Conferir a folha de contato e as páginas no Notion']);
+  });
+
+  it('depois: métricas de ontem; o perfil só se cria uma vez; acaba em 28/12', () => {
+    const c = novo();
+    expect(labels(c, 'vq-setup', '2026-12-05')).toHaveLength(0);
+    expect(labels(c, 'vq-prod', '2026-12-05')[0]).toBe('Views e seguidores dos quizzes de 04/12');
+    expect(labels(c, 'vq-post', '2026-12-03')).toHaveLength(0);
+    expect(labels(c, 'vq-post', '2026-12-28').filter((l) => l.startsWith('Quiz'))).toHaveLength(6);
+    expect(labels(c, 'vq-prod', '2026-12-28')).toEqual(['Views e seguidores dos quizzes de 27/12']);
+    expect(labels(c, 'vq-post', '2026-12-29')).toHaveLength(0);
+  });
+
+  it('não duplica e as outras seções ficam como estavam', () => {
+    const c = novo();
+    expect(viral.apply(c.sections!, c)).toBe(c.sections);
+    expect(c.sections!.find((s) => s.id === 'f2-tt')).toBeDefined();
+    expect(c.sections!.filter((s) => s.id.startsWith('vq-')).map((s) => s.id)).toEqual(['vq-setup', 'vq-post', 'vq-prod']);
   });
 });
