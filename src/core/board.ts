@@ -1,4 +1,4 @@
-import { BoardMilestone, BoardRow, BoardSection, UserChallenge } from './types';
+import { BoardMilestone, BoardRow, BoardSection, BoardStage, UserChallenge } from './types';
 import { PillarId } from '../theme/types';
 import { addDaysToDateString, daysBetween, isValidDateString, parseDate } from './dateUtils';
 
@@ -38,10 +38,20 @@ export function cellKey(sectionId: string, rowId: string, colId?: string): strin
   return colId ? `${sectionId}.${rowId}.${colId}` : `${sectionId}.${rowId}`;
 }
 
+const inPeriod = (p: { activeFrom?: string; activeUntil?: string }, date: string) =>
+  (!p.activeFrom || date >= p.activeFrom) && (!p.activeUntil || date <= p.activeUntil);
+
 export function rowActiveOn(row: BoardRow, date: string): boolean {
+  if (!inPeriod(row, date)) return false;
   if (!row.weekdays || row.weekdays.length === 0 || row.weekdays.length >= 7) return true;
   return row.weekdays.includes(parseDate(date).getDay());
 }
+
+/** A seção vale nesta data (respeita o período da fase a que ela pertence). */
+export const sectionActiveOn = (section: BoardSection, date: string): boolean => inPeriod(section, date);
+
+/** Seção que já terminou antes de `date` (fica só no histórico). */
+export const sectionEnded = (section: BoardSection, date: string): boolean => Boolean(section.activeUntil && section.activeUntil < date);
 
 export interface BoardCell {
   key: string;
@@ -54,6 +64,7 @@ export interface BoardCell {
 /** Células que existem em uma seção em uma data (respeitando os dias da semana de cada linha). */
 export function sectionCells(section: BoardSection, date: string): BoardCell[] {
   const out: BoardCell[] = [];
+  if (!sectionActiveOn(section, date)) return out;
   section.rows.forEach((row) => {
     if (!rowActiveOn(row, date)) return;
     if (section.kind === 'matrix') {
@@ -203,6 +214,73 @@ export function boardStats(c: UserChallenge, today: string): BoardStats {
 }
 
 // ─────────────────────────────────────────────────────────────
+// Fases do quadro
+// ─────────────────────────────────────────────────────────────
+
+/** Fase em que uma data cai (a última que começa até ela). */
+export function stageOn(c: Pick<UserChallenge, 'stages'>, date: string): BoardStage | undefined {
+  return (c.stages || [])
+    .filter((s) => s.from <= date && (!s.until || date <= s.until))
+    .sort((a, b) => b.from.localeCompare(a.from))[0];
+}
+
+export type StageStatus = 'done' | 'current' | 'upcoming';
+
+export interface StageStats {
+  stage: BoardStage;
+  status: StageStatus;
+  from: string;
+  until: string;
+  /** Dias da fase já vividos (até hoje). */
+  days: number;
+  /** Duração total da fase. */
+  totalDays: number;
+  daysCompleted: number;
+  /** Dias encerrados que não bateram a meta. */
+  daysMissed: number;
+  /** Média do % obrigatório nos dias vividos da fase. */
+  adherence: number;
+  /** Tarefas marcadas na fase (obrigatórias + extras). */
+  tasksDone: number;
+}
+
+/** Números de cada fase, calculados das marcações como o resto do quadro. */
+export function stageStats(c: UserChallenge, today: string): StageStats[] {
+  const end = boardEndDate(c);
+  return (c.stages || []).map((stage) => {
+    const from = stage.from < c.startDate ? c.startDate : stage.from;
+    const until = stage.until && stage.until < end ? stage.until : end;
+    const lastLived = today < until ? today : until;
+    const status: StageStatus = today > until ? 'done' : today >= from ? 'current' : 'upcoming';
+    const lived = lastLived >= from ? daysBetween(from, lastLived) + 1 : 0;
+    let daysCompleted = 0;
+    let daysMissed = 0;
+    let pctSum = 0;
+    let tasksDone = 0;
+    for (let i = 0; i < lived; i++) {
+      const date = addDaysToDateString(from, i);
+      const p = boardDayProgress(c, date);
+      pctSum += p.pct;
+      tasksDone += p.done + p.optionalDone;
+      if (p.completed) daysCompleted++;
+      else if (date < today) daysMissed++;
+    }
+    return {
+      stage,
+      status,
+      from,
+      until,
+      days: lived,
+      totalDays: daysBetween(from, until) + 1,
+      daysCompleted,
+      daysMissed,
+      adherence: lived > 0 ? Math.round(pctSum / lived) : 0,
+      tasksDone,
+    };
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
 // Recompensas: o conjunto de lançamentos que o dia "merece"
 // ─────────────────────────────────────────────────────────────
 
@@ -282,6 +360,8 @@ export function sanitizeSections(sections: BoardSection[]): BoardSection[] {
           const row: BoardRow = { id: r.id, label: r.label.trim() };
           if (r.optional) row.optional = true;
           if (weekdays.length > 0 && weekdays.length < 7) row.weekdays = weekdays;
+          if (r.activeFrom && isValidDateString(r.activeFrom)) row.activeFrom = r.activeFrom;
+          if (r.activeUntil && isValidDateString(r.activeUntil)) row.activeUntil = r.activeUntil;
           return row;
         }),
       columns: s.kind === 'matrix' ? (s.columns || []).filter((col) => col.label.trim()).map((col) => ({ ...col, label: col.label.trim() })) : undefined,
@@ -323,8 +403,133 @@ const brandMatrix = (id: string, title: string, code: string, color: string, ski
   columns: NETWORKS.filter((n) => !skip.includes(n.id)).map((n) => ({ ...n })),
 });
 
+// ── Fase 2 da Operação Afiliado (decidida em 02/12/2026) ──
+const F1_END = '2026-12-01';
+const RESTRUCTURE_DAY = '2026-12-02';
+const F2_START = '2026-12-03';
+
+const PHASE2_SECTIONS: BoardSection[] = [
+  {
+    id: 'f2-reest',
+    title: 'Reestruturação',
+    kind: 'list',
+    pillarId: 'ninjutsu',
+    color: '#8B7CF6',
+    activeFrom: RESTRUCTURE_DAY,
+    activeUntil: RESTRUCTURE_DAY,
+    rows: [
+      { id: 'analise', label: 'Analisar a 1ª semana, as métricas e os estudos do NotebookLM' },
+      { id: 'redes', label: 'Fechar as 3 redes: TikTok Shop, Instagram × Shopee e Shopee Vídeos' },
+      { id: 'curadoria', label: 'Fechar a curadoria (4 tipos) e o ciclo de até 5 vídeos por produto' },
+      { id: 'quadro', label: 'Montar a Fase 2 no Making Legends' },
+      { id: 'tiktok', label: 'TikTok: deixar os vídeos privados e trocar nome, foto e bio' },
+      { id: 'insta', label: 'Instagram: arquivar os posts e trocar nome, foto e bio' },
+      { id: 'skills', label: 'Criar as skills de produção e de remix e agenda' },
+    ],
+  },
+  {
+    id: 'f2-prod',
+    title: 'Produção com o Claude',
+    kind: 'list',
+    pillarId: 'ninjutsu',
+    color: '#8B7CF6',
+    activeFrom: F2_START,
+    rows: [
+      { id: 'curadoria', label: 'Produção: 4 produtos novos (mais vendido, carro-chefe, vendas > afiliados, novo promissor)' },
+      { id: 'folha', label: 'Conferir a folha de contato dos ~19 vídeos novos' },
+      { id: 'veredito', label: 'Veredito dos produtos no 4º dia: vencedor fica, o resto sai', activeFrom: '2026-12-06' },
+      { id: 'remix', label: 'Remix e agenda: vencedores, remixes e guia de postagem do dia', activeFrom: '2026-12-07' },
+    ],
+  },
+  {
+    id: 'f2-tt',
+    title: 'TikTok Shop',
+    kind: 'list',
+    pillarId: 'genjutsu',
+    color: '#FE2C55',
+    activeFrom: F2_START,
+    rows: [
+      { id: 'n1', label: 'Vídeos novos 1–5' },
+      { id: 'n2', label: 'Vídeos novos 6–10' },
+      { id: 'n3', label: 'Vídeos novos 11–15' },
+      { id: 'n4', label: 'Vídeos novos 16–19' },
+      { id: 'r1', label: 'Remixes 1–3', activeFrom: '2026-12-07' },
+      { id: 'r2', label: 'Remixes 4–6', activeFrom: '2026-12-10' },
+      { id: 'r3', label: 'Remixes 7–11', activeFrom: '2026-12-13' },
+      { id: 'stories', label: 'Stories: compartilhar os 5 melhores do dia' },
+    ],
+  },
+  {
+    id: 'f2-shp',
+    title: 'Shopee Vídeos',
+    kind: 'list',
+    pillarId: 'genjutsu',
+    color: '#EE4D2D',
+    activeFrom: F2_START,
+    rows: [
+      { id: 'v1', label: 'Vídeos 1–3 (1 por produto, nunca repetir)' },
+      { id: 'v2', label: 'Vídeos 4–5' },
+    ],
+  },
+  {
+    id: 'f2-ig',
+    title: 'Instagram × Shopee',
+    kind: 'list',
+    pillarId: 'genjutsu',
+    color: '#C13584',
+    activeFrom: F2_START,
+    rows: [
+      { id: 'principal', label: '3 Reels principais com marcação Shopee' },
+      { id: 'teste', label: 'Reels de teste (outras versões, até 6)', optional: true },
+    ],
+  },
+  {
+    id: 'f2-met',
+    title: 'Métricas e decisões',
+    kind: 'list',
+    pillarId: 'ninjutsu',
+    activeFrom: F2_START,
+    rows: [
+      { id: 'tt', label: 'TikTok Shop: vendas e views por vídeo' },
+      { id: 'shp', label: 'Shopee: relatório por Sub_id (qual gancho vendeu)' },
+      { id: 'resp', label: 'Responder comentários e mensagens' },
+      { id: 'diario', label: 'Registrar no Diário de Resultados (Notion)' },
+      { id: 'semana', label: 'Revisão da semana: carteira, vencedores e ganchos', weekdays: [0] },
+    ],
+  },
+];
+
+const phase2Stages = (startDate: string): BoardStage[] => [
+  {
+    id: 'f1',
+    label: 'Fase 1 · Acheis',
+    from: startDate,
+    until: F1_END,
+    note: '3 marcas (Casa, pra Mim e Setup) com 9 vídeos por dia em TikTok, Instagram, YouTube e Pinterest, 3 sites próprios, ofertas relâmpago e as primeiras vendas.',
+  },
+  {
+    id: 'reest',
+    label: 'Reestruturação',
+    from: RESTRUCTURE_DAY,
+    until: RESTRUCTURE_DAY,
+    note: 'Análise da 1ª semana e virada para o TikTok Shop, o Instagram × Shopee e o Shopee Vídeos.',
+  },
+  {
+    id: 'f2',
+    label: 'Fase 2 · TikTok Shop, Shopee e Insta',
+    from: F2_START,
+    note: '4 produtos novos por dia com até 5 vídeos cada; TikTok Shop de 19 a 30 vídeos por dia, Shopee Vídeos 5 e Instagram 3 + testes. Vencedores ganham remixes.',
+  },
+];
+
 /** Ajustes pontuais em quadros já criados (aplicados uma vez por quadro, marcados em `boardFixes`). */
-export const BOARD_FIXES: { id: string; category: string; apply: (sections: BoardSection[]) => BoardSection[] }[] = [
+export const BOARD_FIXES: {
+  id: string;
+  category: string;
+  apply: (sections: BoardSection[], challenge: UserChallenge) => BoardSection[];
+  /** Fases que o ajuste define (opcional). */
+  stages?: (challenge: UserChallenge) => BoardStage[] | undefined;
+}[] = [
   {
     // 19/11/2026: o Achei pro Setup não posta no Pinterest
     id: 'afiliado-aps-sem-pinterest',
@@ -334,7 +539,24 @@ export const BOARD_FIXES: { id: string; category: string; apply: (sections: Boar
         s.id === 'aps' && s.kind === 'matrix' ? { ...s, columns: (s.columns || []).filter((c) => c.id !== 'pin') } : s
       ),
   },
+  {
+    // 02/12/2026: Fase 1 encerrada em 01/12, reestruturação hoje e Fase 2 a partir de 03/12.
+    // As seções da Fase 1 ganham fim em 01/12 (o histórico fica intacto); as novas começam depois.
+    id: 'afiliado-fase-2',
+    category: 'Operação Afiliado',
+    apply: (sections, c) => {
+      if (!spansPhase2(c) || sections.some((s) => s.id.startsWith('f2-'))) return sections;
+      const ended = sections.map((s) => (s.activeUntil && s.activeUntil <= F1_END ? s : { ...s, activeUntil: F1_END }));
+      return [...ended, ...JSON.parse(JSON.stringify(PHASE2_SECTIONS))];
+    },
+    stages: (c) => (spansPhase2(c) && !(c.stages || []).length ? phase2Stages(c.startDate) : undefined),
+  },
 ];
+
+/** O quadro começou antes da Fase 2 e ainda está de pé nela. */
+function spansPhase2(c: Pick<UserChallenge, 'startDate' | 'targetDays'>): boolean {
+  return c.startDate <= F1_END && boardEndDate(c) >= F2_START;
+}
 
 export const BOARD_TEMPLATES: BoardTemplate[] = [
   {

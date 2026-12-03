@@ -11,10 +11,12 @@ import {
   rowActiveOn,
   sectionCells,
   sectionProgress,
+  stageOn,
+  stageStats,
 } from '../../../core/board';
 import { BoardSection, UserChallenge } from '../../../core/types';
 import { Bar, Menu, Ring, SectionHeader, Stat, pillarColor } from '../../ui/kit';
-import { CalendarDays, Check, CheckCheck, ChevronDown, Flag, RotateCcw } from 'lucide-react';
+import { CalendarDays, Check, CheckCheck, ChevronDown, Flag, Layers, RotateCcw } from 'lucide-react';
 
 const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
@@ -50,6 +52,7 @@ export const BoardChallengeView: React.FC<BoardChallengeViewProps> = ({ challeng
   const day = boardDayProgress(challenge, date);
   const marks = marksOn(challenge, date);
   const goal = goalPctOf(challenge);
+  const stage = stageOn(challenge, today);
 
   const toggle = (keys: string[], value?: boolean) => {
     const res = toggleBoardCells(challenge.id, keys, date, value);
@@ -71,7 +74,7 @@ export const BoardChallengeView: React.FC<BoardChallengeViewProps> = ({ challeng
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="t-label">
-              {notStarted ? 'Começa em ' + shortDate(challenge.startDate) : `Fase · ${stats.phase}`}
+              {notStarted ? 'Começa em ' + shortDate(challenge.startDate) : stage ? stage.label : `Fase · ${stats.phase}`}
             </div>
             <div className="flex items-baseline gap-2 mt-3">
               <span className="t-label">Dia</span>
@@ -107,6 +110,8 @@ export const BoardChallengeView: React.FC<BoardChallengeViewProps> = ({ challeng
           )}
         </p>
       </div>
+
+      {(challenge.stages || []).length > 0 && <BoardStages challenge={challenge} today={today} onSelect={setSelectedDate} />}
 
       {/* Seletor de dia */}
       {strip.length > 0 && (
@@ -343,6 +348,82 @@ const MatrixGrid: React.FC<{
           })}
         </React.Fragment>
       ))}
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────
+
+const STAGE_TAG: Record<string, { label: string; cls: string }> = {
+  done: { label: 'Completa', cls: 'text-ok border-ok/50' },
+  current: { label: 'Em curso', cls: 'text-accent border-accent/50' },
+  upcoming: { label: 'A seguir', cls: 'text-ink3 border-line' },
+};
+
+/** Fases do quadro: a história do desafio (Fase 1, reestruturação, Fase 2…) com os números de cada uma. */
+const BoardStages: React.FC<{ challenge: UserChallenge; today: string; onSelect: (date: string) => void }> = ({
+  challenge,
+  today,
+  onSelect,
+}) => {
+  const [open, setOpen] = useState(false);
+  const list = stageStats(challenge, today);
+  const current = list.find((s) => s.status === 'current');
+  const doneCount = list.filter((s) => s.status === 'done').length;
+  return (
+    <div className="card overflow-hidden">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="w-full flex items-center gap-3 px-4 py-3 text-left">
+        <Layers className="w-4 h-4 text-ink2 shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold text-ink">Fases do projeto</span>
+          <span className="block text-[12px] text-ink2 mt-0.5 truncate">
+            {doneCount} {doneCount === 1 ? 'concluída' : 'concluídas'}
+            {current ? ` · agora: ${current.stage.label}` : ''}
+          </span>
+        </span>
+        <ChevronDown className={`w-4 h-4 text-ink3 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <ol className="px-4 pb-4 space-y-2.5 animate-in fade-in">
+          {list.map((s) => {
+            const tag = STAGE_TAG[s.status];
+            return (
+              <li key={s.stage.id} className="rounded-xl border border-line p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <button type="button" onClick={() => onSelect(s.status === 'upcoming' ? today : s.from)} className="min-w-0 text-left">
+                    <span className="block text-[14px] font-semibold text-ink">{s.stage.label}</span>
+                    <span className="block text-[12px] text-ink3 tabular mt-0.5">
+                      {s.from === s.until ? shortDate(s.from) : `${shortDate(s.from)} a ${shortDate(s.until)}`} · {s.totalDays}{' '}
+                      {s.totalDays === 1 ? 'dia' : 'dias'}
+                    </span>
+                  </button>
+                  <span className={`chip !h-6 !px-2 !text-[10.5px] shrink-0 border ${tag.cls}`}>{tag.label}</span>
+                </div>
+                {s.stage.note && <p className="text-[12.5px] text-ink2 mt-2 leading-snug">{s.stage.note}</p>}
+                {s.days > 0 && (
+                  <div className="grid grid-cols-3 gap-2 mt-2.5 pt-2.5 border-t border-line text-center">
+                    <div>
+                      <div className="t-num text-[17px] text-ink">
+                        {s.daysCompleted}
+                        <span className="text-[11px] text-ink3">/{s.days}</span>
+                      </div>
+                      <div className="text-[10.5px] text-ink3 mt-0.5">dias cumpridos</div>
+                    </div>
+                    <div>
+                      <div className="t-num text-[17px] text-ink">{s.adherence}%</div>
+                      <div className="text-[10.5px] text-ink3 mt-0.5">adesão</div>
+                    </div>
+                    <div>
+                      <div className="t-num text-[17px] text-ink">{s.tasksDone}</div>
+                      <div className="text-[10.5px] text-ink3 mt-0.5">tarefas feitas</div>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </div>
   );
 };

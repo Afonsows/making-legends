@@ -1,5 +1,6 @@
 import { ChallengeStats } from '../../core/challenges';
-import { formatDateBR } from '../../core/dateUtils';
+import { formatDateBR, getTodayString } from '../../core/dateUtils';
+import { stageOn } from '../../core/board';
 import { UserChallenge } from '../../core/types';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -10,7 +11,7 @@ export function challengeStateLabel(challenge: UserChallenge, stats: ChallengeSt
     case 'scheduled':
       return stats.daysUntilStart === 1 ? 'Começa amanhã' : `Começa em ${stats.daysUntilStart} dias`;
     case 'active':
-      return `Dia ${stats.dayNumber} de ${stats.targetDays} · ${stats.phase}`;
+      return `Dia ${stats.dayNumber} de ${stats.targetDays} · ${stageOn(challenge, getTodayString())?.label ?? stats.phase}`;
     case 'completed':
       return challenge.closedAt ? 'Concluído antes do fim' : 'Concluído';
     case 'failed':

@@ -44,6 +44,9 @@ import {
   instantiateTemplate,
   rowActiveOn,
   sanitizeSections,
+  BOARD_FIXES,
+  stageOn,
+  stageStats,
 } from '../core/board';
 import { UserChallenge } from '../core/types';
 
@@ -274,7 +277,7 @@ describe('quadro de operação: loja e recompensas', () => {
     expect(cols('aps')).toEqual(['rev', 'tt', 'ig', 'yt']);
     expect(cols('apc')).toContain('pin');
     expect(cols('apm')).toContain('pin');
-    expect(fixed.boardFixes).toEqual(['afiliado-aps-sem-pinterest']);
+    expect(fixed.boardFixes).toContain('afiliado-aps-sem-pinterest');
     expect(xp()).toBe(before);
 
     // Se o dono devolver o Pinterest depois, o ajuste não o tira de novo
@@ -293,5 +296,68 @@ describe('quadro de operação: loja e recompensas', () => {
     useChallengeStore.getState().toggleBoardCells(ch.id, ['rel.casa', 'rel.mim', 'rel.setup'], getTodayString());
     useChallengeStore.getState().deleteChallenge(ch.id);
     expect(xp()).toBe(before);
+  });
+});
+
+describe('Fase 2 da Operação Afiliado (fases do quadro)', () => {
+  const fix = BOARD_FIXES.find((f) => f.id === 'afiliado-fase-2')!;
+
+  const phase2Board = (marks: Record<string, string[]> = {}) => {
+    const base = makeBoard('2026-11-19', marks);
+    return { ...base, sections: fix.apply(base.sections!, base), stages: fix.stages!(base) };
+  };
+
+  it('a Fase 1 continua igual: dias passados não viram falta', () => {
+    const day = '2026-11-25';
+    const before = makeBoard('2026-11-19');
+    before.marks = { [day]: requiredKeys(before, day) };
+    const after = phase2Board(before.marks);
+    expect(boardDayProgress(after, day)).toEqual(boardDayProgress(before, day));
+    expect(boardDayProgress(after, day).completed).toBe(true);
+  });
+
+  it('as tarefas antigas somem a partir de 02/12; a reestruturação vale só em 02/12', () => {
+    const c = phase2Board();
+    const activeSections = (date: string) =>
+      (c.sections || []).filter((s) => s.rows.some((r) => rowActiveOn(r, date)) && (!s.activeFrom || date >= s.activeFrom) && (!s.activeUntil || date <= s.activeUntil)).map((s) => s.id);
+    expect(activeSections('2026-12-01')).toEqual(['rel', 'apc', 'apm', 'aps', 'met', 'cur']);
+    expect(activeSections('2026-12-02')).toEqual(['f2-reest']);
+    expect(activeSections('2026-12-03')).toEqual(['f2-prod', 'f2-tt', 'f2-shp', 'f2-ig', 'f2-met']);
+    expect(boardDayProgress(c, '2026-12-02').total).toBe(7);
+  });
+
+  it('remixes e veredito entram nos dias certos', () => {
+    const c = phase2Board();
+    const has = (date: string, key: string) => requiredKeys(c, date).includes(key);
+    expect(has('2026-12-03', 'f2-tt.n4')).toBe(true);
+    expect(has('2026-12-06', 'f2-tt.r1')).toBe(false);
+    expect(has('2026-12-07', 'f2-tt.r1')).toBe(true);
+    expect(has('2026-12-12', 'f2-tt.r3')).toBe(false);
+    expect(has('2026-12-13', 'f2-tt.r3')).toBe(true);
+    expect(has('2026-12-05', 'f2-prod.veredito')).toBe(false);
+    expect(has('2026-12-06', 'f2-prod.veredito')).toBe(true);
+  });
+
+  it('fases: Fase 1 até 01/12, reestruturação em 02/12 e Fase 2 depois', () => {
+    const c = phase2Board();
+    expect(stageOn(c, '2026-11-30')?.id).toBe('f1');
+    expect(stageOn(c, '2026-12-02')?.id).toBe('reest');
+    expect(stageOn(c, '2026-12-20')?.id).toBe('f2');
+    const stats = stageStats(c, '2026-12-02');
+    expect(stats.map((s) => s.status)).toEqual(['done', 'current', 'upcoming']);
+    expect(stats[0].totalDays).toBe(13);
+    expect(stats[2].until).toBe('2026-12-28');
+  });
+
+  it('o ajuste não duplica as seções se rodar de novo', () => {
+    const c = phase2Board();
+    expect(fix.apply(c.sections!, c)).toBe(c.sections);
+  });
+
+  it('linhas com período sobrevivem ao editor', () => {
+    const c = phase2Board();
+    const tt = sanitizeSections(c.sections!).find((s) => s.id === 'f2-tt')!;
+    expect(tt.rows.find((r) => r.id === 'r1')!.activeFrom).toBe('2026-12-07');
+    expect(tt.activeFrom).toBe('2026-12-03');
   });
 });

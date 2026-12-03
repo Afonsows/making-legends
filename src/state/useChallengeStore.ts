@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { UserChallenge, Mission, BoardSection, BoardMilestone } from '../core/types';
+import { UserChallenge, Mission, BoardSection, BoardMilestone, BoardStage } from '../core/types';
 import {
   BOARD_FIXES,
   BOARD_TEMPLATES,
@@ -340,7 +340,7 @@ interface ChallengeStoreState {
   /** Salva a estrutura do quadro (seções, meta do dia, marcos). */
   updateBoard: (
     challengeId: string,
-    updates: { sections?: BoardSection[]; dailyGoalPct?: number; milestones?: BoardMilestone[]; boardFixes?: string[] }
+    updates: { sections?: BoardSection[]; dailyGoalPct?: number; milestones?: BoardMilestone[]; boardFixes?: string[]; stages?: BoardStage[] }
   ) => void;
 }
 
@@ -622,6 +622,7 @@ export const useChallengeStore = create<ChallengeStoreState>()(
                 }
               : {}),
             ...(updates.boardFixes ? { boardFixes: updates.boardFixes } : {}),
+            ...(updates.stages ? { stages: updates.stages } : {}),
           };
           replace(updated);
           syncBoardRewards(updated);
@@ -693,8 +694,9 @@ export function applyBoardFixes(): void {
     if (!isBoard(c)) return;
     const pending = BOARD_FIXES.filter((f) => f.category === c.category && !(c.boardFixes || []).includes(f.id));
     if (!pending.length) return;
-    const sections = pending.reduce((acc, f) => f.apply(acc), c.sections || []);
-    store.updateBoard(c.id, { sections, boardFixes: [...(c.boardFixes || []), ...pending.map((f) => f.id)] });
+    const sections = pending.reduce((acc, f) => f.apply(acc, c), c.sections || []);
+    const stages = pending.reduce<BoardStage[] | undefined>((acc, f) => f.stages?.(c) ?? acc, undefined);
+    store.updateBoard(c.id, { sections, boardFixes: [...(c.boardFixes || []), ...pending.map((f) => f.id)], ...(stages ? { stages } : {}) });
   });
 }
 

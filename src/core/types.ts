@@ -321,6 +321,10 @@ export interface BoardRow {
   optional?: boolean;
   /** Dias da semana em que a linha aparece (0 = domingo). Vazio/ausente = todos os dias. */
   weekdays?: number[];
+  /** Primeiro dia (YYYY-MM-DD) em que a linha aparece. Ausente = desde o início. */
+  activeFrom?: string;
+  /** Último dia (YYYY-MM-DD) em que a linha aparece. Ausente = até o fim. */
+  activeUntil?: string;
 }
 
 export interface BoardColumn {
@@ -341,6 +345,27 @@ export interface BoardSection {
   color?: string;
   rows: BoardRow[];
   columns?: BoardColumn[];
+  /**
+   * Período em que a seção vale (YYYY-MM-DD, inclusive). Fora dele a seção some do dia
+   * e não entra na meta. É assim que uma fase nova troca as tarefas sem apagar o histórico.
+   */
+  activeFrom?: string;
+  activeUntil?: string;
+}
+
+/**
+ * Fase de um quadro (ex.: "Fase 1", "Reestruturação", "Fase 2").
+ * Só organiza a história do desafio: o progresso continua vindo das marcações.
+ */
+export interface BoardStage {
+  id: string;
+  label: string;
+  /** Primeiro dia da fase (YYYY-MM-DD). */
+  from: string;
+  /** Último dia da fase (YYYY-MM-DD). Ausente = até o fim do desafio. */
+  until?: string;
+  /** Resumo do que a fase foi ou do que ela pede. */
+  note?: string;
 }
 
 /** Data marcante dentro do desafio (ex.: Black Friday). */
@@ -409,6 +434,8 @@ export interface UserChallenge {
   /** % das tarefas obrigatórias para o dia contar como cumprido (padrão 80). */
   dailyGoalPct?: number;
   milestones?: BoardMilestone[];
+  /** Fases do quadro, em ordem. */
+  stages?: BoardStage[];
   /** Ajustes automáticos já aplicados a este quadro (ids de `BOARD_FIXES`). */
   boardFixes?: string[];
 }

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useChallengeStore } from '../../../state/useChallengeStore';
 import { BoardMilestone, BoardRow, BoardSection, UserChallenge } from '../../../core/types';
-import { goalPctOf, newBoardId } from '../../../core/board';
+import { goalPctOf, newBoardId, sectionCells, sectionEnded } from '../../../core/board';
+import { getTodayString } from '../../../core/dateUtils';
 import { PillarId } from '../../../theme/types';
 import { Menu, pillarColor } from '../../ui/kit';
 import { sectionColor } from './BoardChallengeView';
@@ -50,7 +51,8 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
 
   useEffect(() => {
     if (!isOpen) return;
-    setSections(JSON.parse(JSON.stringify(challenge.sections || [])));
+    // Seções de fases já encerradas não aparecem para edição (ficam como estão, só no histórico)
+    setSections(JSON.parse(JSON.stringify((challenge.sections || []).filter((s) => !sectionEnded(s, getTodayString())))));
     setGoal(goalPctOf(challenge));
     setMilestones(JSON.parse(JSON.stringify(challenge.milestones || [])));
     setOpenWeekdays(null);
@@ -88,13 +90,12 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
     if (window.confirm(`Remover a seção "${section.title}" do quadro?`)) setSections((list) => list.filter((s) => s.id !== section.id));
   };
 
-  const requiredPerDay = sections.reduce((acc, s) => {
-    const rows = s.rows.filter((r) => !r.optional && r.label.trim() && (!r.weekdays || r.weekdays.length === 0 || r.weekdays.length === 7));
-    return acc + rows.length * (s.kind === 'matrix' ? (s.columns || []).filter((c) => c.label.trim()).length : 1);
-  }, 0);
+  // Tarefas obrigatórias de hoje (respeita dias da semana e o período de cada fase)
+  const requiredPerDay = sections.reduce((acc, s) => acc + sectionCells(s, getTodayString()).filter((c) => !c.optional).length, 0);
 
   const handleSave = () => {
-    updateBoard(challenge.id, { sections, dailyGoalPct: goal, milestones });
+    const ended = (challenge.sections || []).filter((s) => sectionEnded(s, getTodayString()));
+    updateBoard(challenge.id, { sections: [...ended, ...sections], dailyGoalPct: goal, milestones });
     onClose();
   };
 
