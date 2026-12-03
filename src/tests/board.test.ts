@@ -322,7 +322,7 @@ describe('Fase 2 da Operação Afiliado (fases do quadro)', () => {
       (c.sections || []).filter((s) => s.rows.some((r) => rowActiveOn(r, date)) && (!s.activeFrom || date >= s.activeFrom) && (!s.activeUntil || date <= s.activeUntil)).map((s) => s.id);
     expect(activeSections('2026-12-01')).toEqual(['rel', 'apc', 'apm', 'aps', 'met', 'cur']);
     expect(activeSections('2026-12-02')).toEqual(['f2-reest']);
-    expect(activeSections('2026-12-03')).toEqual(['f2-prod', 'f2-tt', 'f2-shp', 'f2-ig', 'f2-met']);
+    expect(activeSections('2026-12-03')).toEqual(['f2-prod', 'f2-ig', 'f2-shp', 'f2-tt', 'f2-met']);
     expect(boardDayProgress(c, '2026-12-02').total).toBe(7);
   });
 
@@ -359,5 +359,27 @@ describe('Fase 2 da Operação Afiliado (fases do quadro)', () => {
     const tt = sanitizeSections(c.sections!).find((s) => s.id === 'f2-tt')!;
     expect(tt.rows.find((r) => r.id === 'r1')!.activeFrom).toBe('2026-12-07');
     expect(tt.activeFrom).toBe('2026-12-03');
+  });
+
+  it('TikTok Shop recusado: quadro já salvo vira Instagram principal, Shopee 8 e TikTok sem link', () => {
+    const fix2 = BOARD_FIXES.find((f) => f.id === 'afiliado-fase-2-insta')!;
+    const c = phase2Board();
+    // simula o quadro salvo antes da mudança (seção do TikTok Shop e fase antiga)
+    const velho = {
+      ...c,
+      sections: c.sections!.map((s) => (s.id === 'f2-tt' ? { ...s, title: 'TikTok Shop' } : s)),
+      stages: c.stages!.map((st) => (st.id === 'f2' ? { ...st, label: 'Fase 2 · TikTok Shop, Shopee e Insta' } : st)),
+    };
+    const sections = fix2.apply(velho.sections, velho);
+    expect(sections.filter((s) => s.id.startsWith('f2-')).map((s) => s.id)).toEqual(['f2-reest', 'f2-prod', 'f2-ig', 'f2-shp', 'f2-tt', 'f2-met']);
+    expect(sections.find((s) => s.id === 'f2-tt')!.title).toBe('TikTok · Achei pra Mim');
+    expect(sections.find((s) => s.id === 'f2-shp')!.rows).toHaveLength(3);
+    expect(sections.find((s) => s.id === 'apc')).toBeDefined();
+    const stages = fix2.stages!(velho)!;
+    expect(stages.find((st) => st.id === 'f2')!.label).toBe('Fase 2 · Instagram, Shopee e TikTok');
+    expect(stages.find((st) => st.id === 'f1')).toEqual(velho.stages.find((st) => st.id === 'f1'));
+    // quadro novo (já com as seções atuais): nada muda
+    expect(fix2.apply(c.sections!, c)).toBe(c.sections);
+    expect(fix2.stages!(c)).toBeUndefined();
   });
 });

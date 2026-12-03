@@ -442,21 +442,16 @@ const PHASE2_SECTIONS: BoardSection[] = [
     ],
   },
   {
-    id: 'f2-tt',
-    title: 'TikTok Shop',
+    id: 'f2-ig',
+    title: 'Instagram × Shopee (principal)',
     kind: 'list',
     pillarId: 'genjutsu',
-    color: '#FE2C55',
+    color: '#C13584',
     activeFrom: F2_START,
     rows: [
-      { id: 'n1', label: 'Vídeos novos 1–5' },
-      { id: 'n2', label: 'Vídeos novos 6–10' },
-      { id: 'n3', label: 'Vídeos novos 11–15' },
-      { id: 'n4', label: 'Vídeos novos 16–19' },
-      { id: 'r1', label: 'Remixes 1–3', activeFrom: '2026-12-07' },
-      { id: 'r2', label: 'Remixes 4–6', activeFrom: '2026-12-10' },
-      { id: 'r3', label: 'Remixes 7–11', activeFrom: '2026-12-13' },
-      { id: 'stories', label: 'Stories: compartilhar os 5 melhores do dia' },
+      { id: 'principal', label: '3 Reels principais com marcação Shopee' },
+      { id: 'teste', label: 'Reels de teste (até 6)', optional: true },
+      { id: 'stories', label: 'Stories com os melhores do dia' },
     ],
   },
   {
@@ -468,19 +463,26 @@ const PHASE2_SECTIONS: BoardSection[] = [
     activeFrom: F2_START,
     rows: [
       { id: 'v1', label: 'Vídeos 1–3 (1 por produto, nunca repetir)' },
-      { id: 'v2', label: 'Vídeos 4–5' },
+      { id: 'v2', label: 'Vídeos 4–6' },
+      { id: 'v3', label: 'Vídeos 7–8' },
     ],
   },
   {
-    id: 'f2-ig',
-    title: 'Instagram × Shopee',
+    id: 'f2-tt',
+    title: 'TikTok · Achei pra Mim',
     kind: 'list',
     pillarId: 'genjutsu',
-    color: '#C13584',
+    color: '#FE2C55',
     activeFrom: F2_START,
     rows: [
-      { id: 'principal', label: '3 Reels principais com marcação Shopee' },
-      { id: 'teste', label: 'Reels de teste (outras versões, até 6)', optional: true },
+      { id: 'n1', label: 'Vídeos do dia 1–5' },
+      { id: 'n2', label: 'Vídeos do dia 6–10' },
+      { id: 'n3', label: 'Vídeos do dia 11–15' },
+      { id: 'n4', label: 'Vídeos do dia 16–19' },
+      { id: 'r1', label: 'Remixes 1–3', activeFrom: '2026-12-07' },
+      { id: 'r2', label: 'Remixes 4–6', activeFrom: '2026-12-10' },
+      { id: 'r3', label: 'Remixes 7–11', activeFrom: '2026-12-13' },
+      { id: 'viral', label: 'Tentativa de viral (post seu, fora da meta)', optional: true },
     ],
   },
   {
@@ -490,8 +492,9 @@ const PHASE2_SECTIONS: BoardSection[] = [
     pillarId: 'ninjutsu',
     activeFrom: F2_START,
     rows: [
-      { id: 'tt', label: 'TikTok Shop: vendas e views por vídeo' },
-      { id: 'shp', label: 'Shopee: relatório por Sub_id (qual gancho vendeu)' },
+      { id: 'ig', label: 'Instagram: views e cliques na marcação de cada Reels' },
+      { id: 'shp', label: 'Shopee: relatório de conversões por produto' },
+      { id: 'tt', label: 'TikTok: views por vídeo e seguidores' },
       { id: 'resp', label: 'Responder comentários e mensagens' },
       { id: 'diario', label: 'Registrar no Diário de Resultados (Notion)' },
       { id: 'semana', label: 'Revisão da semana: carteira, vencedores e ganchos', weekdays: [0] },
@@ -512,13 +515,13 @@ const phase2Stages = (startDate: string): BoardStage[] => [
     label: 'Reestruturação',
     from: RESTRUCTURE_DAY,
     until: RESTRUCTURE_DAY,
-    note: 'Análise da 1ª semana e virada para o TikTok Shop, o Instagram × Shopee e o Shopee Vídeos.',
+    note: 'Análise da 1ª semana e virada para o Instagram × Shopee e o Shopee Vídeos (o TikTok Shop foi recusado).',
   },
   {
     id: 'f2',
-    label: 'Fase 2 · TikTok Shop, Shopee e Insta',
+    label: 'Fase 2 · Instagram, Shopee e TikTok',
     from: F2_START,
-    note: '4 produtos novos por dia com até 5 vídeos cada; TikTok Shop de 19 a 30 vídeos por dia, Shopee Vídeos 5 e Instagram 3 + testes. Vencedores ganham remixes.',
+    note: 'TikTok Shop recusado em 02/12: Instagram × Shopee como rede principal (3 Reels + testes), Shopee Vídeos com 8 produtos por dia e TikTok do Achei pra Mim sem link (19 a 30 vídeos). 4 produtos novos por dia com até 5 vídeos cada; vencedores ganham remixes.',
   },
 ];
 
@@ -550,6 +553,29 @@ export const BOARD_FIXES: {
       return [...ended, ...JSON.parse(JSON.stringify(PHASE2_SECTIONS))];
     },
     stages: (c) => (spansPhase2(c) && !(c.stages || []).length ? phase2Stages(c.startDate) : undefined),
+  },
+  {
+    // 02/12/2026 (noite): TikTok Shop recusado. Instagram × Shopee vira a rede principal, Shopee Vídeos
+    // sobe para 8 e o TikTok passa para o Achei pra Mim sem link. A Fase 2 ainda não tinha começado,
+    // então as seções dela são trocadas inteiras (a Reestruturação de 02/12 fica como estava).
+    id: 'afiliado-fase-2-insta',
+    category: 'Operação Afiliado',
+    apply: (sections) => {
+      const velha = sections.find((s) => s.id === 'f2-tt');
+      if (!velha || velha.title !== 'TikTok Shop') return sections;
+      const trocar = new Set(PHASE2_SECTIONS.map((s) => s.id).filter((id) => id !== 'f2-reest' && id !== 'f2-prod'));
+      const pos = sections.findIndex((s) => trocar.has(s.id));
+      const resto = sections.filter((s) => !trocar.has(s.id));
+      const novas: BoardSection[] = JSON.parse(JSON.stringify(PHASE2_SECTIONS.filter((s) => trocar.has(s.id))));
+      resto.splice(pos, 0, ...novas);
+      return resto;
+    },
+    stages: (c) => {
+      const novas = new Map(phase2Stages(c.startDate).map((st) => [st.id, st]));
+      const f2 = (c.stages || []).find((st) => st.id === 'f2');
+      if (!f2 || f2.label === novas.get('f2')!.label) return undefined;
+      return (c.stages || []).map((st) => (novas.has(st.id) && st.id !== 'f1' ? { ...st, label: novas.get(st.id)!.label, note: novas.get(st.id)!.note } : st));
+    },
   },
 ];
 
