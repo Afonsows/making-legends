@@ -340,7 +340,14 @@ interface ChallengeStoreState {
   /** Salva a estrutura do quadro (seções, meta do dia, marcos). */
   updateBoard: (
     challengeId: string,
-    updates: { sections?: BoardSection[]; dailyGoalPct?: number; milestones?: BoardMilestone[]; boardFixes?: string[]; stages?: BoardStage[] }
+    updates: {
+      sections?: BoardSection[];
+      dailyGoalPct?: number;
+      milestones?: BoardMilestone[];
+      boardFixes?: string[];
+      stages?: BoardStage[];
+      marks?: Record<string, string[]>;
+    }
   ) => void;
 }
 
@@ -623,6 +630,7 @@ export const useChallengeStore = create<ChallengeStoreState>()(
               : {}),
             ...(updates.boardFixes ? { boardFixes: updates.boardFixes } : {}),
             ...(updates.stages ? { stages: updates.stages } : {}),
+            ...(updates.marks ? { marks: updates.marks } : {}),
           };
           replace(updated);
           syncBoardRewards(updated);
@@ -696,7 +704,13 @@ export function applyBoardFixes(): void {
     if (!pending.length) return;
     const sections = pending.reduce((acc, f) => f.apply(acc, c), c.sections || []);
     const stages = pending.reduce<BoardStage[] | undefined>((acc, f) => f.stages?.(c) ?? acc, undefined);
-    store.updateBoard(c.id, { sections, boardFixes: [...(c.boardFixes || []), ...pending.map((f) => f.id)], ...(stages ? { stages } : {}) });
+    const marks = pending.reduce<Record<string, string[]> | undefined>((acc, f) => f.marks?.(acc ? { ...c, marks: acc } : c) ?? acc, undefined);
+    store.updateBoard(c.id, {
+      sections,
+      boardFixes: [...(c.boardFixes || []), ...pending.map((f) => f.id)],
+      ...(stages ? { stages } : {}),
+      ...(marks ? { marks } : {}),
+    });
   });
 }
 

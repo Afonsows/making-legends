@@ -408,6 +408,96 @@ const F1_END = '2026-12-01';
 const RESTRUCTURE_DAY = '2026-12-02';
 const F2_START = '2026-12-03';
 
+// ── Tarefas do dia da Fase 2 (refeitas em 03/12/2026): uma caixinha por tarefa, cada uma no seu dia ──
+// As quantidades seguem a pauta da /produzir-shop: 4 produtos novos por dia (3 com 3 vídeos e o novo
+// promissor com 2) e, a partir do 2º dia, mais 2 vídeos de cada um dos 3 produtos de ontem (11 no
+// 1º dia, 17 depois). Veredito no 4º dia do produto e remixes 5 dias depois do original.
+const F2_END = '2026-12-28';
+export const F2_TT_VIDEOS = { dia1: 11, depois: 17 };
+export const F2_INSTA = { principais: 3, testes: 6 };
+export const F2_SHOPEE = 8;
+export const F2_STORIES = 5;
+
+const two = (n: number) => String(n).padStart(2, '0');
+const ddmm = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+/** Prefixo das linhas de um dia: '2026-12-03' → 'd1203'. */
+export const f2DayPrefix = (date: string) => `d${date.slice(5, 7)}${date.slice(8, 10)}`;
+const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+
+/** Vídeos novos do dia (todos vão para o TikTok). */
+export const f2TikTokCount = (date: string) => (date === F2_START ? F2_TT_VIDEOS.dia1 : F2_TT_VIDEOS.depois);
+
+/** Tarefas de uma seção da Fase 2 em um dia (ids ainda sem a data). */
+function f2DayTasks(sectionId: string, date: string): BoardRow[] {
+  const i = daysBetween(F2_START, date);
+  const videos = f2TikTokCount(date);
+  switch (sectionId) {
+    case 'f2-prod':
+      return [
+        ...(i >= 3 ? [{ id: 'ver', label: `Veredito dos produtos de ${ddmm(addDaysToDateString(date, -3))} (/remix-agenda)` }] : []),
+        ...(i >= 5 ? [{ id: 'rmx', label: `Remixes dos vencedores de ${ddmm(addDaysToDateString(date, -5))} (/remix-agenda)` }] : []),
+        { id: 'cur', label: '4 produtos novos na carteira (/produzir-shop)' },
+        { id: 'folha', label: `Conferir a folha de contato dos ${videos} vídeos` },
+      ];
+    case 'f2-ig':
+      return [
+        ...range(F2_INSTA.principais).map((n) => ({ id: `p${n}`, label: `Reels principal ${n}` })),
+        ...range(F2_INSTA.testes).map((n) => ({ id: `t${n}`, label: `Reels de teste ${n}` })),
+      ];
+    case 'f2-shp':
+      return range(F2_SHOPEE).map((n) => ({ id: `v${two(n)}`, label: `Vídeo ${two(n)}` }));
+    case 'f2-tt':
+      return [
+        ...range(videos).map((n) => ({ id: `v${two(n)}`, label: `Vídeo ${two(n)}` })),
+        ...range(F2_STORIES).map((n) => ({ id: `s${n}`, label: `Story ${n} (top views das últimas 48 h)` })),
+        { id: 'viral', label: 'Tentativa de viral (sua, fora da meta)', optional: true },
+      ];
+    case 'f2-met': {
+      const ontem = ddmm(addDaysToDateString(date, -1));
+      return [
+        ...(i >= 1
+          ? [
+              { id: 'ig', label: `Instagram: views e cliques dos Reels de ${ontem}` },
+              { id: 'shp', label: `Shopee: conversões de ${ontem} por produto` },
+              { id: 'tt', label: `TikTok: views dos vídeos de ${ontem} e seguidores` },
+            ]
+          : []),
+        { id: 'resp', label: 'Responder comentários e mensagens' },
+        { id: 'diario', label: 'Registrar no Diário de Resultados (Notion)' },
+        ...(parseDate(date).getDay() === 0 ? [{ id: 'semana', label: 'Revisão da semana: carteira, vencedores e ganchos' }] : []),
+      ];
+    }
+    default:
+      return [];
+  }
+}
+
+/** Linhas de uma seção da Fase 2, de 03/12 a 28/12, cada uma valendo só no seu dia. */
+function phase2DailyRows(sectionId: string): BoardRow[] {
+  const total = daysBetween(F2_START, F2_END) + 1;
+  return range(total)
+    .map((n) => addDaysToDateString(F2_START, n - 1))
+    .flatMap((date) => f2DayTasks(sectionId, date).map((r) => ({ ...r, id: `${f2DayPrefix(date)}-${r.id}`, activeFrom: date, activeUntil: date })));
+}
+
+/** Caixinha de pacote do quadro anterior → caixinhas do dia (para não perder o que já foi marcado). */
+function f2PackToDaily(key: string, date: string): string[] {
+  const [sectionId, rowId] = key.split('.');
+  const p = f2DayPrefix(date);
+  const seq = (prefix: string, from: number, to: number, pad = true) =>
+    range(to - from + 1).map((k) => `${prefix}${pad ? two(from + k - 1) : from + k - 1}`);
+  const map: Record<string, Record<string, string[]>> = {
+    'f2-prod': { curadoria: ['cur'], folha: ['folha'], veredito: ['ver'], remix: ['rmx'] },
+    'f2-ig': { principal: seq('p', 1, F2_INSTA.principais, false), teste: seq('t', 1, F2_INSTA.testes, false) },
+    'f2-shp': { v1: seq('v', 1, 3), v2: seq('v', 4, 6), v3: seq('v', 7, 8) },
+    'f2-tt': { n1: seq('v', 1, 5), n2: seq('v', 6, 10), n3: seq('v', 11, 15), n4: seq('v', 16, 19), viral: ['viral'] },
+    'f2-met': { ig: ['ig'], shp: ['shp'], tt: ['tt'], resp: ['resp'], diario: ['diario'], semana: ['semana'] },
+  };
+  // os Stories saíram do Instagram e foram para o TikTok (como no guia do dia)
+  if (sectionId === 'f2-ig' && rowId === 'stories') return seq(`f2-tt.${p}-s`, 1, F2_STORIES, false);
+  return (map[sectionId]?.[rowId] || []).map((id) => `${sectionId}.${p}-${id}`);
+}
+
 const PHASE2_SECTIONS: BoardSection[] = [
   {
     id: 'f2-reest',
@@ -427,79 +517,11 @@ const PHASE2_SECTIONS: BoardSection[] = [
       { id: 'skills', label: 'Criar as skills de produção e de remix e agenda' },
     ],
   },
-  {
-    id: 'f2-prod',
-    title: 'Produção com o Claude',
-    kind: 'list',
-    pillarId: 'ninjutsu',
-    color: '#8B7CF6',
-    activeFrom: F2_START,
-    rows: [
-      { id: 'curadoria', label: 'Produção: 4 produtos novos (mais vendido, carro-chefe, vendas > afiliados, novo promissor)' },
-      { id: 'folha', label: 'Conferir a folha de contato dos ~19 vídeos novos' },
-      { id: 'veredito', label: 'Veredito dos produtos no 4º dia: vencedor fica, o resto sai', activeFrom: '2026-12-06' },
-      { id: 'remix', label: 'Remix e agenda: vencedores, remixes e guia de postagem do dia', activeFrom: '2026-12-07' },
-    ],
-  },
-  {
-    id: 'f2-ig',
-    title: 'Instagram × Shopee (principal)',
-    kind: 'list',
-    pillarId: 'genjutsu',
-    color: '#C13584',
-    activeFrom: F2_START,
-    rows: [
-      { id: 'principal', label: '3 Reels principais com marcação Shopee' },
-      { id: 'teste', label: 'Reels de teste (até 6)', optional: true },
-      { id: 'stories', label: 'Stories com os melhores do dia' },
-    ],
-  },
-  {
-    id: 'f2-shp',
-    title: 'Shopee Vídeos',
-    kind: 'list',
-    pillarId: 'genjutsu',
-    color: '#EE4D2D',
-    activeFrom: F2_START,
-    rows: [
-      { id: 'v1', label: 'Vídeos 1–3 (1 por produto, nunca repetir)' },
-      { id: 'v2', label: 'Vídeos 4–6' },
-      { id: 'v3', label: 'Vídeos 7–8' },
-    ],
-  },
-  {
-    id: 'f2-tt',
-    title: 'TikTok · Achei pra Mim',
-    kind: 'list',
-    pillarId: 'genjutsu',
-    color: '#FE2C55',
-    activeFrom: F2_START,
-    rows: [
-      { id: 'n1', label: 'Vídeos do dia 1–5' },
-      { id: 'n2', label: 'Vídeos do dia 6–10' },
-      { id: 'n3', label: 'Vídeos do dia 11–15' },
-      { id: 'n4', label: 'Vídeos do dia 16–19' },
-      { id: 'r1', label: 'Remixes 1–3', activeFrom: '2026-12-07' },
-      { id: 'r2', label: 'Remixes 4–6', activeFrom: '2026-12-10' },
-      { id: 'r3', label: 'Remixes 7–11', activeFrom: '2026-12-13' },
-      { id: 'viral', label: 'Tentativa de viral (post seu, fora da meta)', optional: true },
-    ],
-  },
-  {
-    id: 'f2-met',
-    title: 'Métricas e decisões',
-    kind: 'list',
-    pillarId: 'ninjutsu',
-    activeFrom: F2_START,
-    rows: [
-      { id: 'ig', label: 'Instagram: views e cliques na marcação de cada Reels' },
-      { id: 'shp', label: 'Shopee: relatório de conversões por produto' },
-      { id: 'tt', label: 'TikTok: views por vídeo e seguidores' },
-      { id: 'resp', label: 'Responder comentários e mensagens' },
-      { id: 'diario', label: 'Registrar no Diário de Resultados (Notion)' },
-      { id: 'semana', label: 'Revisão da semana: carteira, vencedores e ganchos', weekdays: [0] },
-    ],
-  },
+  { id: 'f2-prod', title: 'Produção com o Claude', kind: 'list', pillarId: 'ninjutsu', color: '#8B7CF6', activeFrom: F2_START, rows: phase2DailyRows('f2-prod') },
+  { id: 'f2-ig', title: 'Instagram × Shopee (principal)', kind: 'list', pillarId: 'genjutsu', color: '#C13584', activeFrom: F2_START, rows: phase2DailyRows('f2-ig') },
+  { id: 'f2-shp', title: 'Shopee Vídeos', kind: 'list', pillarId: 'genjutsu', color: '#EE4D2D', activeFrom: F2_START, rows: phase2DailyRows('f2-shp') },
+  { id: 'f2-tt', title: 'TikTok · Achei pra Mim', kind: 'list', pillarId: 'genjutsu', color: '#FE2C55', activeFrom: F2_START, rows: phase2DailyRows('f2-tt') },
+  { id: 'f2-met', title: 'Métricas e decisões', kind: 'list', pillarId: 'ninjutsu', activeFrom: F2_START, rows: phase2DailyRows('f2-met') },
 ];
 
 const phase2Stages = (startDate: string): BoardStage[] => [
@@ -532,6 +554,8 @@ export const BOARD_FIXES: {
   apply: (sections: BoardSection[], challenge: UserChallenge) => BoardSection[];
   /** Fases que o ajuste define (opcional). */
   stages?: (challenge: UserChallenge) => BoardStage[] | undefined;
+  /** Marcações convertidas pelo ajuste (opcional; recebe o quadro como estava antes dos ajustes). */
+  marks?: (challenge: UserChallenge) => Record<string, string[]> | undefined;
 }[] = [
   {
     // 19/11/2026: o Achei pro Setup não posta no Pinterest
@@ -577,7 +601,43 @@ export const BOARD_FIXES: {
       return (c.stages || []).map((st) => (novas.has(st.id) && st.id !== 'f1' ? { ...st, label: novas.get(st.id)!.label, note: novas.get(st.id)!.note } : st));
     },
   },
+  {
+    // 03/12/2026: a Fase 2 volta ao jeito da Fase 1. Uma caixinha por tarefa (3 Reels = 3 caixinhas)
+    // e só o que é do dia, cada tarefa com a sua data. O que já foi marcado nos pacotes passa para
+    // as caixinhas novas do mesmo dia.
+    id: 'afiliado-fase-2-diario',
+    category: 'Operação Afiliado',
+    apply: (sections) => {
+      if (!hasPackRows(sections)) return sections;
+      const novas = new Map(PHASE2_SECTIONS.map((s) => [s.id, s]));
+      return sections.map((s) =>
+        s.id !== 'f2-reest' && novas.has(s.id) ? { ...s, rows: JSON.parse(JSON.stringify(novas.get(s.id)!.rows)) } : s
+      );
+    },
+    marks: (c) => {
+      if (!hasPackRows(c.sections || [])) return undefined;
+      const out: Record<string, string[]> = {};
+      Object.entries(c.marks || {}).forEach(([date, keys]) => {
+        if (date < F2_START) {
+          out[date] = keys;
+          return;
+        }
+        const existem = new Set(PHASE2_SECTIONS.flatMap((sec) => sectionCells(sec, date)).map((cell) => cell.key));
+        const next = keys.flatMap((k) =>
+          k.startsWith('f2-') && !k.startsWith('f2-reest.') ? f2PackToDaily(k, date).filter((nk) => existem.has(nk)) : [k]
+        );
+        out[date] = Array.from(new Set(next));
+      });
+      return out;
+    },
+  },
 ];
+
+/** O quadro ainda tem as caixinhas de pacote da Fase 2 (antes de 03/12/2026 à noite). */
+function hasPackRows(sections: BoardSection[]): boolean {
+  const tt = sections.find((s) => s.id === 'f2-tt');
+  return Boolean(tt && tt.rows.some((r) => !/^d\d{4}-/.test(r.id)));
+}
 
 /** O quadro começou antes da Fase 2 e ainda está de pé nela. */
 function spansPhase2(c: Pick<UserChallenge, 'startDate' | 'targetDays'>): boolean {

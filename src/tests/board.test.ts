@@ -329,13 +329,12 @@ describe('Fase 2 da Operação Afiliado (fases do quadro)', () => {
   it('remixes e veredito entram nos dias certos', () => {
     const c = phase2Board();
     const has = (date: string, key: string) => requiredKeys(c, date).includes(key);
-    expect(has('2026-12-03', 'f2-tt.n4')).toBe(true);
-    expect(has('2026-12-06', 'f2-tt.r1')).toBe(false);
-    expect(has('2026-12-07', 'f2-tt.r1')).toBe(true);
-    expect(has('2026-12-12', 'f2-tt.r3')).toBe(false);
-    expect(has('2026-12-13', 'f2-tt.r3')).toBe(true);
-    expect(has('2026-12-05', 'f2-prod.veredito')).toBe(false);
-    expect(has('2026-12-06', 'f2-prod.veredito')).toBe(true);
+    expect(has('2026-12-05', 'f2-prod.d1205-ver')).toBe(false);
+    expect(has('2026-12-06', 'f2-prod.d1206-ver')).toBe(true);
+    expect(has('2026-12-07', 'f2-prod.d1207-rmx')).toBe(false);
+    expect(has('2026-12-08', 'f2-prod.d1208-rmx')).toBe(true);
+    // a tarefa de um dia não aparece em outro
+    expect(has('2026-12-07', 'f2-prod.d1206-ver')).toBe(false);
   });
 
   it('fases: Fase 1 até 01/12, reestruturação em 02/12 e Fase 2 depois', () => {
@@ -357,7 +356,8 @@ describe('Fase 2 da Operação Afiliado (fases do quadro)', () => {
   it('linhas com período sobrevivem ao editor', () => {
     const c = phase2Board();
     const tt = sanitizeSections(c.sections!).find((s) => s.id === 'f2-tt')!;
-    expect(tt.rows.find((r) => r.id === 'r1')!.activeFrom).toBe('2026-12-07');
+    expect(tt.rows.find((r) => r.id === 'd1208-v05')!.activeFrom).toBe('2026-12-08');
+    expect(tt.rows.find((r) => r.id === 'd1208-v05')!.activeUntil).toBe('2026-12-08');
     expect(tt.activeFrom).toBe('2026-12-03');
   });
 
@@ -373,7 +373,7 @@ describe('Fase 2 da Operação Afiliado (fases do quadro)', () => {
     const sections = fix2.apply(velho.sections, velho);
     expect(sections.filter((s) => s.id.startsWith('f2-')).map((s) => s.id)).toEqual(['f2-reest', 'f2-prod', 'f2-ig', 'f2-shp', 'f2-tt', 'f2-met']);
     expect(sections.find((s) => s.id === 'f2-tt')!.title).toBe('TikTok · Achei pra Mim');
-    expect(sections.find((s) => s.id === 'f2-shp')!.rows).toHaveLength(3);
+    expect(sections.find((s) => s.id === 'f2-shp')!.rows.filter((r) => r.activeFrom === '2026-12-03')).toHaveLength(8);
     expect(sections.find((s) => s.id === 'apc')).toBeDefined();
     const stages = fix2.stages!(velho)!;
     expect(stages.find((st) => st.id === 'f2')!.label).toBe('Fase 2 · Instagram, Shopee e TikTok');
@@ -381,5 +381,77 @@ describe('Fase 2 da Operação Afiliado (fases do quadro)', () => {
     // quadro novo (já com as seções atuais): nada muda
     expect(fix2.apply(c.sections!, c)).toBe(c.sections);
     expect(fix2.stages!(c)).toBeUndefined();
+  });
+});
+
+describe('Fase 2: uma caixinha por tarefa, cada uma no seu dia', () => {
+  const fix = BOARD_FIXES.find((f) => f.id === 'afiliado-fase-2')!;
+  const diario = BOARD_FIXES.find((f) => f.id === 'afiliado-fase-2-diario')!;
+  const novo = () => {
+    const base = makeBoard('2026-11-19');
+    return { ...base, sections: fix.apply(base.sections!, base), stages: fix.stages!(base) };
+  };
+  const labels = (c: UserChallenge, sectionId: string, date: string) =>
+    c.sections!.find((s) => s.id === sectionId)!.rows.filter((r) => rowActiveOn(r, date)).map((r) => r.label);
+
+  it('03/12: 11 vídeos no TikTok, 3 + 6 Reels, 8 na Shopee e 5 Stories, um por caixinha', () => {
+    const c = novo();
+    const d = '2026-12-03';
+    expect(labels(c, 'f2-tt', d).filter((l) => l.startsWith('Vídeo'))).toHaveLength(11);
+    expect(labels(c, 'f2-tt', d).filter((l) => l.startsWith('Story'))).toHaveLength(5);
+    expect(labels(c, 'f2-ig', d)).toEqual([
+      'Reels principal 1', 'Reels principal 2', 'Reels principal 3',
+      'Reels de teste 1', 'Reels de teste 2', 'Reels de teste 3', 'Reels de teste 4', 'Reels de teste 5', 'Reels de teste 6',
+    ]);
+    expect(labels(c, 'f2-shp', d)).toHaveLength(8);
+    // no 1º dia ainda não há métrica para ler, veredito nem remix
+    expect(labels(c, 'f2-met', d)).toEqual(['Responder comentários e mensagens', 'Registrar no Diário de Resultados (Notion)']);
+    expect(labels(c, 'f2-prod', d)).toEqual(['4 produtos novos na carteira (/produzir-shop)', 'Conferir a folha de contato dos 11 vídeos']);
+    expect(boardDayProgress(c, d).total).toBe(2 + 9 + 8 + 16 + 2);
+  });
+
+  it('a partir de 04/12: 17 vídeos, métricas de ontem; veredito e remix com a data dos produtos', () => {
+    const c = novo();
+    expect(labels(c, 'f2-tt', '2026-12-04').filter((l) => l.startsWith('Vídeo'))).toHaveLength(17);
+    expect(labels(c, 'f2-met', '2026-12-04')[0]).toBe('Instagram: views e cliques dos Reels de 03/12');
+    expect(labels(c, 'f2-prod', '2026-12-06')[0]).toBe('Veredito dos produtos de 03/12 (/remix-agenda)');
+    expect(labels(c, 'f2-prod', '2026-12-08').slice(0, 2)).toEqual([
+      'Veredito dos produtos de 05/12 (/remix-agenda)',
+      'Remixes dos vencedores de 03/12 (/remix-agenda)',
+    ]);
+    expect(labels(c, 'f2-tt', '2026-12-28').length).toBeGreaterThan(0);
+    expect(labels(c, 'f2-tt', '2026-12-29')).toHaveLength(0);
+  });
+
+  it('quadro já salvo com pacotes: vira caixinhas e o que foi marcado hoje passa junto', () => {
+    const c = novo();
+    const pacote = (id: string, rows: string[]) => c.sections!.map((s) => (s.id === id ? { ...s, rows: rows.map((r) => ({ id: r, label: r })) } : s));
+    let sections = pacote('f2-tt', ['n1', 'n2', 'n3', 'n4', 'viral']);
+    sections = sections.map((s) => (s.id === 'f2-ig' ? { ...s, rows: ['principal', 'teste', 'stories'].map((r) => ({ id: r, label: r })) } : s));
+    sections = sections.map((s) => (s.id === 'f2-shp' ? { ...s, rows: ['v1', 'v2', 'v3'].map((r) => ({ id: r, label: r })) } : s));
+    const velho: UserChallenge = {
+      ...c,
+      sections,
+      marks: {
+        '2026-12-02': ['f2-reest.analise'],
+        '2026-12-03': ['f2-ig.principal', 'f2-ig.stories', 'f2-shp.v3', 'f2-tt.n3', 'f2-tt.viral', 'f2-reest.analise'],
+      },
+    };
+    const novas = diario.apply(velho.sections!, velho);
+    const marks = diario.marks!(velho)!;
+    const depois = { ...velho, sections: novas, marks };
+    expect(marks['2026-12-02']).toEqual(['f2-reest.analise']);
+    expect(marks['2026-12-03']).toEqual([
+      'f2-ig.d1203-p1', 'f2-ig.d1203-p2', 'f2-ig.d1203-p3',
+      'f2-tt.d1203-s1', 'f2-tt.d1203-s2', 'f2-tt.d1203-s3', 'f2-tt.d1203-s4', 'f2-tt.d1203-s5',
+      'f2-shp.d1203-v07', 'f2-shp.d1203-v08',
+      'f2-tt.d1203-v11',
+      'f2-tt.d1203-viral',
+      'f2-reest.analise',
+    ]);
+    expect(boardDayProgress(depois, '2026-12-03').done).toBe(3 + 5 + 2 + 1);
+    // rodar de novo não muda nada
+    expect(diario.apply(novas, depois)).toBe(novas);
+    expect(diario.marks!(depois)).toBeUndefined();
   });
 });

@@ -9,6 +9,13 @@ import { sectionColor } from './BoardChallengeView';
 import { ArrowDown, ArrowUp, CalendarDays, Columns3, List, Plus, Trash2, X } from 'lucide-react';
 import { SystemFrame } from '../../ui/SystemFrame';
 
+/** Linha presa a outros dias (tarefa do dia de uma fase): fica fora do editor e volta ao salvar. */
+const rowOfOtherDay = (row: BoardRow, today: string) =>
+  Boolean(row.activeFrom && row.activeUntil && row.activeFrom === row.activeUntil && row.activeFrom !== today);
+/** Seção com tarefas do dia (todas as linhas valem um dia só). */
+const isDailySection = (section: BoardSection) =>
+  section.rows.length > 0 && section.rows.every((r) => r.activeFrom && r.activeFrom === r.activeUntil);
+
 const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const WEEKDAY_NAMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -52,7 +59,14 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
   useEffect(() => {
     if (!isOpen) return;
     // Seções de fases já encerradas não aparecem para edição (ficam como estão, só no histórico)
-    setSections(JSON.parse(JSON.stringify((challenge.sections || []).filter((s) => !sectionEnded(s, getTodayString())))));
+    // Tarefas presas a outros dias também ficam de fora: o editor mostra só as de hoje
+    const today = getTodayString();
+    setSections(
+      JSON.parse(JSON.stringify((challenge.sections || []).filter((s) => !sectionEnded(s, today)))).map((s: BoardSection) => ({
+        ...s,
+        rows: s.rows.filter((r) => !rowOfOtherDay(r, today)),
+      }))
+    );
     setGoal(goalPctOf(challenge));
     setMilestones(JSON.parse(JSON.stringify(challenge.milestones || [])));
     setOpenWeekdays(null);
@@ -94,8 +108,11 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
   const requiredPerDay = sections.reduce((acc, s) => acc + sectionCells(s, getTodayString()).filter((c) => !c.optional).length, 0);
 
   const handleSave = () => {
-    const ended = (challenge.sections || []).filter((s) => sectionEnded(s, getTodayString()));
-    updateBoard(challenge.id, { sections: [...ended, ...sections], dailyGoalPct: goal, milestones });
+    const today = getTodayString();
+    const ended = (challenge.sections || []).filter((s) => sectionEnded(s, today));
+    const otherDays = new Map((challenge.sections || []).map((s) => [s.id, s.rows.filter((r) => rowOfOtherDay(r, today))]));
+    const merged = sections.map((s) => ({ ...s, rows: [...s.rows, ...(otherDays.get(s.id) || [])] }));
+    updateBoard(challenge.id, { sections: [...ended, ...merged], dailyGoalPct: goal, milestones });
     onClose();
   };
 
@@ -335,7 +352,12 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
                       patchSection(section.id, {
                         rows: [
                           ...section.rows,
-                          { id: newBoardId('r'), label: section.kind === 'matrix' ? `Linha ${section.rows.length + 1}` : 'Nova tarefa' },
+                          {
+                            id: newBoardId('r'),
+                            label: section.kind === 'matrix' ? `Linha ${section.rows.length + 1}` : 'Nova tarefa',
+                            // numa seção de tarefas do dia, a tarefa nova vale só para hoje
+                            ...(isDailySection(section) ? { activeFrom: getTodayString(), activeUntil: getTodayString() } : {}),
+                          },
                         ],
                       })
                     }
