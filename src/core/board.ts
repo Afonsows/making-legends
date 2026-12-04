@@ -410,21 +410,24 @@ const F2_START = '2026-12-03';
 
 // ── Tarefas do dia da Fase 2 (refeitas em 03/12/2026): uma caixinha por tarefa, cada uma no seu dia ──
 // As quantidades seguem a pauta da /produzir-shop. 03/12 (1º dia): 4 produtos, 11 vídeos no TikTok,
-// 3 + 6 Reels e 4 no Shopee Vídeos. A partir de 04/12 (formato do dono): 5 produtos novos por dia com
-// 2 vídeos cada = 10 vídeos no TikTok, 10 no Instagram (5 principais + 5 testes) e 5 no Shopee Vídeos
-// (1 de cada produto novo). Veredito no 4º dia do produto e remixes 5 dias depois do original.
+// 3 + 6 Reels e 4 no Shopee Vídeos. A partir de 04/12 (formato simplificado pelo dono): 4 produtos
+// novos por dia com 2 vídeos cada = 8 Reels no Instagram (sem separar principal e teste), os mesmos 8
+// no TikTok (só extensão do Instagram, sem Stories) e 4 no Shopee Vídeos (1 de cada produto novo).
+// Veredito no 4º dia do produto e remixes 5 dias depois do original.
 const F2_END = '2026-12-28';
 export const F2_FORMAT_DAY = '2026-12-04';
-export const F2_TT_VIDEOS = { dia1: 11, depois: 10 };
+export const F2_TT_VIDEOS = { dia1: 11, depois: 8 };
 export const F2_INSTA = { principais: 3, testes: 6 };
-export const F2_INSTA_NOVO = { principais: 5, testes: 5 };
-export const F2_SHOPEE = { dia1: 4, depois: 5 };
-export const F2_PRODUTOS = { dia1: 4, depois: 5 };
-export const F2_STORIES = 5;
+export const F2_INSTA_REELS = 8;
+export const F2_SHOPEE = { dia1: 4, depois: 4 };
+export const F2_PRODUTOS = { dia1: 4, depois: 4 };
+export const F2_STORIES = 5; // só em 03/12
 const F2_NOTE =
-  'TikTok Shop recusado em 02/12: Instagram × Shopee como rede principal, Shopee Vídeos e TikTok do Achei pra Mim sem link. A partir de 04/12: 5 produtos novos por dia com 2 vídeos cada, ou seja, 5 vídeos no Shopee Vídeos, 10 no Instagram e 10 no TikTok. Vencedores ganham remixes se sobrar vaga.';
+  'TikTok Shop recusado em 02/12. A partir de 04/12: 4 produtos novos por dia com 2 vídeos cada. Instagram é a rede principal (8 Reels por dia), o TikTok do Achei pra Mim recebe os mesmos 8 vídeos e o Shopee Vídeos recebe 1 vídeo de cada produto novo (4). Vencedores ganham remixes se sobrar vaga.';
 /** Seções da Fase 2 que mudaram com o formato de 04/12/2026. */
 const F2_FORMAT_SECTIONS = ['f2-prod', 'f2-ig', 'f2-shp', 'f2-tt'];
+/** Títulos das seções da Fase 2 desde 04/12/2026. */
+const F2_TITLES: Record<string, string> = { 'f2-ig': 'Instagram · Achei pra Mim (principal)', 'f2-tt': 'TikTok · Achei pra Mim (mesmos vídeos)' };
 
 const two = (n: number) => String(n).padStart(2, '0');
 const ddmm = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
@@ -434,7 +437,6 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 /** Vídeos novos do dia (todos vão para o TikTok). */
 export const f2TikTokCount = (date: string) => (date < F2_FORMAT_DAY ? F2_TT_VIDEOS.dia1 : F2_TT_VIDEOS.depois);
-const f2InstaCount = (date: string) => (date < F2_FORMAT_DAY ? F2_INSTA : F2_INSTA_NOVO);
 const f2ShopeeCount = (date: string) => (date < F2_FORMAT_DAY ? F2_SHOPEE.dia1 : F2_SHOPEE.depois);
 const f2ProductCount = (date: string) => (date < F2_FORMAT_DAY ? F2_PRODUTOS.dia1 : F2_PRODUTOS.depois);
 
@@ -451,13 +453,15 @@ function f2DayTasks(sectionId: string, date: string): BoardRow[] {
         { id: 'folha', label: `Conferir a folha de contato dos ${videos} vídeos` },
       ];
     case 'f2-ig':
+      if (date >= F2_FORMAT_DAY) return range(F2_INSTA_REELS).map((n) => ({ id: `r${two(n)}`, label: `Reels ${two(n)}` }));
       return [
-        ...range(f2InstaCount(date).principais).map((n) => ({ id: `p${n}`, label: `Reels principal ${n}` })),
-        ...range(f2InstaCount(date).testes).map((n) => ({ id: `t${n}`, label: `Reels de teste ${n}` })),
+        ...range(F2_INSTA.principais).map((n) => ({ id: `p${n}`, label: `Reels principal ${n}` })),
+        ...range(F2_INSTA.testes).map((n) => ({ id: `t${n}`, label: `Reels de teste ${n}` })),
       ];
     case 'f2-shp':
       return range(f2ShopeeCount(date)).map((n) => ({ id: `v${two(n)}`, label: `Vídeo ${two(n)}` }));
     case 'f2-tt':
+      if (date >= F2_FORMAT_DAY) return range(videos).map((n) => ({ id: `v${two(n)}`, label: `Vídeo ${two(n)}` }));
       return [
         ...range(videos).map((n) => ({ id: `v${two(n)}`, label: `Vídeo ${two(n)}` })),
         ...range(F2_STORIES).map((n) => ({ id: `s${n}`, label: `Story ${n} (top views das últimas 48 h)` })),
@@ -529,32 +533,23 @@ const PHASE2_SECTIONS: BoardSection[] = [
     ],
   },
   { id: 'f2-prod', title: 'Produção com o Claude', kind: 'list', pillarId: 'ninjutsu', color: '#8B7CF6', activeFrom: F2_START, rows: phase2DailyRows('f2-prod') },
-  { id: 'f2-ig', title: 'Instagram × Shopee (principal)', kind: 'list', pillarId: 'genjutsu', color: '#C13584', activeFrom: F2_START, rows: phase2DailyRows('f2-ig') },
+  { id: 'f2-ig', title: F2_TITLES['f2-ig'], kind: 'list', pillarId: 'genjutsu', color: '#C13584', activeFrom: F2_START, rows: phase2DailyRows('f2-ig') },
   { id: 'f2-shp', title: 'Shopee Vídeos', kind: 'list', pillarId: 'genjutsu', color: '#EE4D2D', activeFrom: F2_START, rows: phase2DailyRows('f2-shp') },
-  { id: 'f2-tt', title: 'TikTok · Achei pra Mim', kind: 'list', pillarId: 'genjutsu', color: '#FE2C55', activeFrom: F2_START, rows: phase2DailyRows('f2-tt') },
+  { id: 'f2-tt', title: F2_TITLES['f2-tt'], kind: 'list', pillarId: 'genjutsu', color: '#FE2C55', activeFrom: F2_START, rows: phase2DailyRows('f2-tt') },
   { id: 'f2-met', title: 'Métricas e decisões', kind: 'list', pillarId: 'ninjutsu', activeFrom: F2_START, rows: phase2DailyRows('f2-met') },
 ];
 
 // ── Perfil viral "Só 1% Acerta" no TikTok (03/12/2026) ──
-// Quiz feito 100% por script (/produzir-viral) e postado pela /postar-viral: 6 por dia, cada um no seu
-// horário e na sua caixinha. A produção do dia D é feita no dia anterior.
+// Quiz feito 100% por script (/produzir-viral) e postado pela /postar-viral. Desde 04/12/2026 (dono):
+// só as 6 postagens do dia, uma caixinha cada, sem horário fixo, sem comentário fixado e sem tarefas
+// de produção no quadro.
 export const VQ_START = '2026-12-04';
-export const VQ_HORARIOS = ['07:30', '10:30', '12:30', '15:30', '18:30', '21:00'];
+export const VQ_POR_DIA = 6;
 
-function vqDayTasks(sectionId: string, date: string): BoardRow[] {
-  const i = daysBetween(VQ_START, date);
+function vqDayTasks(sectionId: string): BoardRow[] {
   switch (sectionId) {
     case 'vq-post':
-      return [
-        ...VQ_HORARIOS.map((h, k) => ({ id: `q${k + 1}`, label: `Quiz ${k + 1} · ${h} (/postar-viral)` })),
-        { id: 'fixar', label: 'Fixar o comentário e responder a 1ª hora dos quizzes' },
-      ];
-    case 'vq-prod':
-      return [
-        ...(i >= 1 ? [{ id: 'met', label: `Views e seguidores dos quizzes de ${ddmm(addDaysToDateString(date, -1))}` }] : []),
-        ...(date < F2_END ? [{ id: 'prod', label: `6 quizzes de ${ddmm(addDaysToDateString(date, 1))} (/produzir-viral)` }] : []),
-        ...(date < F2_END ? [{ id: 'folha', label: 'Conferir a folha de contato e as páginas no Notion' }] : []),
-      ];
+      return range(VQ_POR_DIA).map((k) => ({ id: `q${k}`, label: `Quiz ${k} (/postar-viral)` }));
     default:
       return [];
   }
@@ -563,7 +558,7 @@ function vqDayTasks(sectionId: string, date: string): BoardRow[] {
 function vqDailyRows(sectionId: string): BoardRow[] {
   return range(daysBetween(VQ_START, F2_END) + 1)
     .map((n) => addDaysToDateString(VQ_START, n - 1))
-    .flatMap((date) => vqDayTasks(sectionId, date).map((r) => ({ ...r, id: `${f2DayPrefix(date)}-${r.id}`, activeFrom: date, activeUntil: date })));
+    .flatMap((date) => vqDayTasks(sectionId).map((r) => ({ ...r, id: `${f2DayPrefix(date)}-${r.id}`, activeFrom: date, activeUntil: date })));
 }
 
 const VIRAL_SECTIONS: BoardSection[] = [
@@ -583,7 +578,6 @@ const VIRAL_SECTIONS: BoardSection[] = [
     ],
   },
   { id: 'vq-post', title: 'TikTok · Só 1% Acerta', kind: 'list', pillarId: 'genjutsu', color: '#FFD400', activeFrom: VQ_START, rows: vqDailyRows('vq-post') },
-  { id: 'vq-prod', title: 'Só 1% Acerta · produção e métricas', kind: 'list', pillarId: 'ninjutsu', color: '#7B2FF7', activeFrom: VQ_START, rows: vqDailyRows('vq-prod') },
 ];
 
 const phase2Stages = (startDate: string): BoardStage[] => [
@@ -739,6 +733,62 @@ export const BOARD_FIXES: {
         const next = keys.filter((k) => !F2_FORMAT_SECTIONS.some((id) => k.startsWith(id + '.')) || existem.has(k));
         if (next.length !== keys.length) mudou = true;
         out[date] = next;
+      });
+      return mudou ? out : undefined;
+    },
+  },
+  {
+    // 04/12/2026: o dono simplificou tudo. Achei pra Mim: 4 produtos × 2 vídeos = 8 Reels no Instagram
+    // (sem principal/teste), os mesmos 8 no TikTok (sem Stories) e 4 no Shopee Vídeos. Só 1% Acerta: só as
+    // 6 postagens (sem horário, sem comentário fixado, sem a seção de produção). O que já foi marcado passa
+    // junto (Reels principal/teste de hoje viram Reels 01–08).
+    id: 'afiliado-simples-0412',
+    category: 'Operação Afiliado',
+    apply: (sections) => {
+      if (hasPackRows(sections)) return sections;
+      const novas = new Map([...PHASE2_SECTIONS, ...VIRAL_SECTIONS].map((s) => [s.id, s]));
+      const trocar = [...F2_FORMAT_SECTIONS, 'vq-post'];
+      let mudou = false;
+      const out = sections
+        .filter((s) => {
+          if (s.id !== 'vq-prod') return true;
+          mudou = true;
+          return false;
+        })
+        .map((s) => {
+          if (!trocar.includes(s.id) || !novas.has(s.id)) return s;
+          const nova = novas.get(s.id)!;
+          const rows: BoardRow[] = JSON.parse(JSON.stringify(nova.rows));
+          if (JSON.stringify(rows) === JSON.stringify(s.rows) && s.title === nova.title) return s;
+          mudou = true;
+          return { ...s, title: nova.title, rows };
+        });
+      return mudou ? out : sections;
+    },
+    stages: (c) => {
+      const f2 = (c.stages || []).find((st) => st.id === 'f2');
+      if (!f2 || f2.note === F2_NOTE) return undefined;
+      return (c.stages || []).map((st) => (st.id === 'f2' ? { ...st, note: F2_NOTE } : st));
+    },
+    marks: (c) => {
+      let mudou = false;
+      const out: Record<string, string[]> = {};
+      const trocar = [...F2_FORMAT_SECTIONS, 'vq-post', 'vq-prod'];
+      Object.entries(c.marks || {}).forEach(([date, keys]) => {
+        if (date < F2_START) {
+          out[date] = keys;
+          return;
+        }
+        const existem = new Set([...PHASE2_SECTIONS, ...VIRAL_SECTIONS].flatMap((sec) => sectionCells(sec, date)).map((cell) => cell.key));
+        const p = f2DayPrefix(date);
+        const next = keys.map((k) => {
+          // Reels principal N → Reels N; Reels de teste N → Reels (5 + N)
+          const m = k.match(new RegExp(`^f2-ig\\.${p}-([pt])(\\d+)$`));
+          if (!m || date < F2_FORMAT_DAY) return k;
+          return `f2-ig.${p}-r${two(Number(m[2]) + (m[1] === 't' ? 5 : 0))}`;
+        }).filter((k) => !trocar.some((id) => k.startsWith(id + '.')) || existem.has(k));
+        if (JSON.stringify(next) !== JSON.stringify(keys)) mudou = true;
+        out[date] = Array.from(new Set(next));
       });
       return mudou ? out : undefined;
     },
