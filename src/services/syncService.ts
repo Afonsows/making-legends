@@ -1,3 +1,4 @@
+import { saveCloudBackupOnce } from '../utils/backup';
 import { supabase } from './supabase';
 import { UserProfile, Mission, ProtocolChallengeCycle, UserChallenge, DayRecord, RewardGrant } from '../core/types';
 import { getTodayString } from '../core/dateUtils';
@@ -213,6 +214,8 @@ class SyncService {
     ]);
     if (profileErr) throw profileErr;
     if (missionsErr) throw missionsErr;
+    // Cópia do que estava na nuvem antes da primeira sincronização desta versão
+    if (profileRow) saveCloudBackupOnce(userId, profileRow, missionRows || []);
 
     const local = this.localSnapshot();
     let merged: SyncSnapshot = local;

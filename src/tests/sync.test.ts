@@ -475,6 +475,19 @@ describe('sincronização de ponta a ponta', () => {
     expect(await sync()).toBe(0);
   });
 
+  it('guarda uma cópia da nuvem antes da primeira sincronização da versão (uma vez só)', async () => {
+    await sync(); // cria a linha na nuvem
+    cloud.storage.removeItem('ml_cloud_backup_ranks2_' + USER);
+    await sync();
+    const first = cloud.storage.getItem('ml_cloud_backup_ranks2_' + USER);
+    expect(first).toBeTruthy();
+    expect(JSON.parse(first!).profile.id).toBe(USER);
+    tick(0);
+    await sync();
+    await sync();
+    expect(cloud.storage.getItem('ml_cloud_backup_ranks2_' + USER)).toBe(first);
+  });
+
   it('reset completo em um aparelho zera o outro', async () => {
     tick(3, 1);
     await sync();
