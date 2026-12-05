@@ -9,6 +9,7 @@ Projeto em produção: `fqpgfnowhpgninqlnsgv` (organização "Mastigando Livros"
 | `20261205000200_server_owned_fields.sql` | Tabela `subscriptions` (só o servidor escreve) e gatilho que ignora o `subscription_status` enviado pelo app | Aplicada em 05/12/2026 |
 | `20261205000300_avatars_storage.sql` | Bucket `avatars` com uma pasta por pessoa | **Não aplicada**: o app ainda guarda a foto em `avatar_config`; aplicar quando a foto passar para o Storage |
 | `20261205000400_waitlist_push.sql` | Lista de espera (só inserir) e inscrições de Web Push | Aplicada em 05/12/2026 |
+| `20261206000000_billing.sql` | Cobrança (Portão C): `app_config`, `plans`, `campaigns`, `checkouts`, `payments` e as funções `quote_plan`, `register_payment`, `recompute_subscription` e `my_entitlement` | Aplicada em 05/12/2026, com a cobrança **desligada** |
 
 Aplicadas pelo editor SQL do painel, numa transação só, com o histórico gravado em
 `supabase_migrations.schema_migrations` (o `db push` do CLI pula as que já estão lá).
@@ -42,6 +43,46 @@ Antes do `db push` em produção, aplicar primeiro no **projeto de teste** (ver 
 - **Login com Google**: Authentication → Providers → Google, com o Client ID e o segredo do Google Cloud. Depois, na Vercel, `VITE_GOOGLE_LOGIN=1` para o botão aparecer.
 - **Sentry**: criar o projeto e pôr o DSN em `VITE_SENTRY_DSN` na Vercel.
 - **Web Push**: gerar as chaves VAPID (`npx web-push generate-vapid-keys`), pôr a pública em `VITE_VAPID_PUBLIC_KEY` na Vercel e a privada numa Edge Function agendada que envia os lembretes. O app já está pronto: com a chave pública, cada aparelho que liga os lembretes se inscreve sozinho e grava a inscrição em `push_subscriptions` (com os horários e o fuso); o service worker já mostra a notificação e abre o app no toque (`public/push-sw.js`).
+
+## Cobrança (Portão C)
+
+Planos: mensal R$ 14,90 (30 dias), anual R$ 89,90 (365 dias, até 6x) e vitalício R$ 199 (só em campanha).
+Pagamento único pelo Checkout Pro do Mercado Pago (Pix e cartão; boleto fora), sem renovação automática.
+Teste grátis de 7 dias sem cartão, contado do cadastro ou do dia em que a cobrança foi ligada (o que vier depois).
+Plano grátis para sempre: 5 missões e 1 desafio, sequência, ranks, Diário do Corpo e Pomodoro.
+
+- **Chave geral**: `app_config.billing_enabled`. Desligada, todo mundo tem acesso completo e o app não mostra tela de planos.
+- **Quem decide o acesso é o servidor**: `my_entitlement()`. O app só repete a conta para funcionar offline.
+- **Preço**: `quote_plan(plano, cupom)` aplica a melhor campanha automática ou o cupom (não somam). O vitalício só existe dentro de campanha com `enables_lifetime`.
+- **Pagamentos**: o webhook busca o pagamento na API do Mercado Pago (nunca confia no corpo da notificação) e chama `register_payment`; `recompute_subscription` refaz a assinatura a partir dos pagamentos aprovados. Estorno ou chargeback tira o plano. Valor menor que o do checkout fica como `valor_divergente`.
+- **Cortesia**: a conta do dono tem `subscriptions.provider = 'cortesia'` (vitalício), que o recálculo não mexe.
+
+### Edge Functions
+
+| Função | O que faz | JWT |
+| :-- | :-- | :-- |
+| `checkout` | Recebe `{ plan, coupon }` da pessoa logada, calcula o preço, grava o checkout e devolve o link do Mercado Pago | Sim |
+| `mp-webhook` | Recebe a notificação do Mercado Pago, confere a assinatura (se `MP_WEBHOOK_SECRET` existir) e registra o pagamento | **Não** (`--no-verify-jwt`) |
+
+```powershell
+npx supabase functions deploy checkout --project-ref fqpgfnowhpgninqlnsgv
+npx supabase functions deploy mp-webhook --project-ref fqpgfnowhpgninqlnsgv --no-verify-jwt
+```
+
+Segredos (Edge Functions → Secrets): `MP_ACCESS_TOKEN` (obrigatório), `MP_WEBHOOK_SECRET` (recomendado) e
+`APP_URL` (opcional; o padrão é `https://making-legends.vercel.app`). Um token `TEST-` usa o checkout de teste do Mercado Pago.
+
+### Para ligar a cobrança
+
+1. Mercado Pago → Suas integrações → criar a aplicação (Checkout Pro). Pôr o **Access Token de teste** em `MP_ACCESS_TOKEN`.
+2. Em Webhooks da aplicação: URL `https://fqpgfnowhpgninqlnsgv.supabase.co/functions/v1/mp-webhook`, evento **Pagamentos**. Copiar a assinatura secreta para `MP_WEBHOOK_SECRET`.
+3. Testar com um usuário de teste do Mercado Pago (Pix e cartão de teste) e conferir a linha em `payments` e a assinatura em `subscriptions`.
+4. Trocar para o **Access Token de produção**.
+5. Em `src/components/legal/legalTexts.ts`: tirar a frase "As vendas ainda não abriram", pôr o e-mail de suporte e subir `LEGAL_VERSION`.
+6. Ligar: `update public.app_config set billing_enabled = true, billing_started_at = now() where id = 1;`
+
+Campanha (exemplo): `insert into public.campaigns (title, percent_off, plan_ids, enables_lifetime, starts_at, ends_at) values ('Black Friday', 30, '{mensal,anual,vitalicio}', true, now(), now() + interval '5 days');`
+Com `code` preenchido ela vira cupom; sem `code`, vale para todo mundo e aparece na tela de planos e em `/planos`.
 
 ## Próximo passo: XP validado no servidor
 
