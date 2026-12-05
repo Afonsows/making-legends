@@ -193,6 +193,12 @@ export function monthlyEquivalent(priceCents: number, periodDays: number | null)
   return Math.round(priceCents / Math.round(periodDays / 30.4375));
 }
 
+/** Custo por dia (página de vendas), arredondado para cima no centavo: nunca promete menos do que custa */
+export function perDayCents(priceCents: number, periodDays: number | null): number | null {
+  if (!periodDays || periodDays <= 0) return null;
+  return Math.ceil(priceCents / periodDays);
+}
+
 /** Preço com a campanha aplicada (mesma conta do servidor) */
 export function campaignPrice(plan: Plan, campaign: Campaign | null): { cents: number; percentOff: number } {
   if (!campaign || !campaign.planIds.includes(plan.id)) return { cents: plan.priceCents, percentOff: 0 };
