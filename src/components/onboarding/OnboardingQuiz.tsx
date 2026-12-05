@@ -6,6 +6,7 @@ import { buildStarterMissions } from '../../core/missionGenerator';
 import { soundFx } from '../../utils/audio';
 import { supabase } from '../../services/supabase';
 import { syncService } from '../../services/syncService';
+import { friendlyAuthError, needsEmailConfirmation, requestPasswordReset, resendConfirmation } from '../../services/authFlows';
 import {
   Sparkles,
   ChevronRight,
@@ -47,6 +48,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
   // Estados de Login Direto
   const [loginEmail, setLoginEmail] = useState('');
@@ -138,17 +140,22 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
       });
 
       if (error) {
-        if (error.message.includes('already registered')) {
-          setErrorMessage('Este e-mail já está cadastrado. Clique em "Já possuo uma conta" abaixo para entrar.');
-        } else {
-          setErrorMessage(error.message);
-        }
+        setErrorMessage(friendlyAuthError(error));
         setIsLoading(false);
         return;
       }
 
       const user = data.user;
-      if (user) {
+      if (needsEmailConfirmation(data)) {
+        // O projeto exige confirmar o e-mail: começa neste aparelho e sobe para a nuvem ao entrar
+        applyQuizMissions();
+        completeOnboarding(userName.trim(), userGender, userEmail.trim(), userWhatsapp.trim());
+        useUserStore.getState().pushToast({
+          kind: 'info',
+          title: 'Confirme o seu e-mail',
+          message: `Enviamos um link para ${userEmail.trim()}. Depois, entre em Ajustes > Conta: o progresso deste aparelho sobe para a nuvem.`,
+        });
+      } else if (user) {
         // 2. Gera as missões do quiz e atualiza o estado local
         const generated = applyQuizMissions();
         completeOnboarding(userName.trim(), userGender, userEmail.trim(), userWhatsapp.trim());
@@ -186,7 +193,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
       });
 
       if (error) {
-        setErrorMessage('Credenciais incorretas ou conta não encontrada.');
+        setErrorMessage(friendlyAuthError(error));
         setIsLoading(false);
         return;
       }
@@ -257,6 +264,9 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                 <span>{errorMessage}</span>
               </div>
             )}
+            {infoMessage && (
+              <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/50 text-emerald-300 text-xs">{infoMessage}</div>
+            )}
 
             <form onSubmit={handleDirectLogin} className="space-y-4">
               <div className="space-y-1.5">
@@ -285,6 +295,36 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                   onChange={(e) => setLoginPassword(e.target.value)}
                   className="w-full bg-shinobi-bg border border-shinobi-border rounded-xl px-3.5 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-shinobi-gold"
                 />
+                <div className="flex justify-between gap-3 pt-1 text-[11px]">
+                  <button
+                    type="button"
+                    disabled={isLoading}
+                    onClick={async () => {
+                      setErrorMessage(null);
+                      const res = await requestPasswordReset(loginEmail);
+                      if (res.ok) setInfoMessage(res.message);
+                      else setErrorMessage(res.message);
+                    }}
+                    className="text-slate-400 hover:text-slate-100 hover:underline"
+                  >
+                    Esqueci a senha
+                  </button>
+                  {errorMessage && /confirme o seu e-mail/i.test(errorMessage) && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await resendConfirmation(loginEmail);
+                        if (res.ok) {
+                          setErrorMessage(null);
+                          setInfoMessage(res.message);
+                        } else setErrorMessage(res.message);
+                      }}
+                      className="text-shinobi-gold hover:underline"
+                    >
+                      Reenviar confirmação
+                    </button>
+                  )}
+                </div>
               </div>
 
               <button

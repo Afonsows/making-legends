@@ -3,7 +3,9 @@ import { supabase } from '../../services/supabase';
 import { syncService } from '../../services/syncService';
 import { useUserStore } from '../../state/useUserStore';
 import { useHabitStore } from '../../state/useHabitStore';
-import { X, Mail, Lock, Sparkles, User, LogOut, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, Mail, Lock, Sparkles, LogOut, CheckCircle2, AlertCircle, Trash2 } from 'lucide-react';
+import { friendlyAuthError, needsEmailConfirmation, requestPasswordReset, resendConfirmation } from '../../services/authFlows';
+import { DeleteAccountPanel } from './DeleteAccountPanel';
 import { soundFx } from '../../utils/audio';
 import { SystemFrame } from '../ui/SystemFrame';
 
@@ -21,9 +23,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onLogout,
 }) => {
   const { profile } = useUserStore();
-  const { missions } = useHabitStore();
+  useHabitStore();
 
-  const [mode, setMode] = useState<'login' | 'signup'>('signup');
+  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('signup');
+  const [canResend, setCanResend] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -33,10 +37,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (mode === 'reset') {
+      setLoading(true);
+      setMessage(null);
+      const res = await requestPasswordReset(email);
+      setMessage({ text: res.message, type: res.ok ? 'success' : 'error' });
+      setLoading(false);
+      return;
+    }
     if (!email || !password) return;
 
     setLoading(true);
     setMessage(null);
+    setCanResend(false);
 
     try {
       if (mode === 'signup') {
@@ -52,7 +65,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         if (error) throw error;
 
-        if (data.user) {
+        if (needsEmailConfirmation(data)) {
+          // O projeto exige confirmar o e-mail: o progresso fica neste aparelho até entrar
+          setCanResend(true);
+          setMessage({
+            text: `Enviamos um link de confirmação para ${email}. Confirme e depois entre com a sua senha: o progresso deste aparelho sobe para a nuvem.`,
+            type: 'success',
+          });
+          setMode('login');
+        } else if (data.user) {
           // Faz o primeiro sync do progresso local para a nuvem
           syncService.setUser(data.user.id);
           await syncService.sync();
@@ -87,11 +108,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         }
       }
     } catch (err: unknown) {
-      const errorObj = err as { message?: string };
-      setMessage({
-        text: errorObj.message || 'Erro ao processar autenticação.',
-        type: 'error',
-      });
+      const text = friendlyAuthError(err);
+      if (/confirme o seu e-mail/i.test(text)) setCanResend(true);
+      setMessage({ text, type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -133,6 +152,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 Seu progresso do protocolo dos 66 dias, duelos e hábitos estão salvos com segurança no Supabase.
               </p>
             </div>
+
+            {showDelete ? (
+              <DeleteAccountPanel userId={currentUser.id || ''} onCancel={() => setShowDelete(false)} />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowDelete(true)}
+                className="w-full py-2 text-[11px] text-slate-500 hover:text-rose-400 flex items-center justify-center gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Excluir minha conta e meus dados
+              </button>
+            )}
 
             <button
               onClick={onLogout}
@@ -204,6 +235,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
               </div>
 
+              {mode !== 'reset' && (
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
                   Senha
@@ -221,6 +253,35 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   />
                 </div>
               </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-3 text-[11px]">
+              {mode === 'login' && (
+                <button type="button" onClick={() => { setMode('reset'); setMessage(null); }} className="text-slate-400 hover:text-slate-100 underline-offset-2 hover:underline">
+                  Esqueci a senha
+                </button>
+              )}
+              {mode === 'reset' && (
+                <button type="button" onClick={() => { setMode('login'); setMessage(null); }} className="text-slate-400 hover:text-slate-100">
+                  ← Voltar para entrar
+                </button>
+              )}
+              {canResend && mode !== 'reset' && (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={async () => {
+                    setLoading(true);
+                    const res = await resendConfirmation(email);
+                    setMessage({ text: res.message, type: res.ok ? 'success' : 'error' });
+                    setLoading(false);
+                  }}
+                  className="ml-auto text-shinobi-gold hover:underline"
+                >
+                  Reenviar confirmação
+                </button>
+              )}
             </div>
 
             <button
@@ -229,11 +290,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               className="w-full py-3 bg-shinobi-crimson text-onaccent font-bold text-xs rounded-xl hover:opacity-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? (
-                <span>Sincronizando com o Supabase...</span>
+                <span>{mode === 'reset' ? 'Enviando...' : 'Sincronizando com a nuvem...'}</span>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  <span>{mode === 'signup' ? 'Cadastrar & Sincronizar' : 'Entrar na Conta'}</span>
+                  <span>{mode === 'signup' ? 'Cadastrar & Sincronizar' : mode === 'reset' ? 'Enviar link para nova senha' : 'Entrar na Conta'}</span>
                 </>
               )}
             </button>

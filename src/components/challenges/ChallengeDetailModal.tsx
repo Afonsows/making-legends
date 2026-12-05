@@ -12,10 +12,11 @@ import { ChallengeHabitCard } from './ChallengeHabitCard';
 import { AddMissionModal } from '../missions/AddMissionModal';
 import { BoardChallengeView } from './board/BoardChallengeView';
 import { BoardEditorModal } from './board/BoardEditorModal';
+import { BoardExportSheet } from './board/BoardTransfer';
 import { useChallengeActions } from './ChallengesView';
 import { challengeEndNote, challengeStateLabel } from './challengeText';
 import { Bar, CheckButton, Menu, SectionHeader, Sheet, Stat } from '../ui/kit';
-import { Ban, CheckCircle2, Copy, LayoutGrid, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { Ban, CheckCircle2, Copy, Download, LayoutGrid, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { SystemFrame } from '../ui/SystemFrame';
 
 const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -106,6 +107,7 @@ export const ChallengeDetailModal: React.FC = () => {
 
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isBoardEditorOpen, setIsBoardEditorOpen] = useState(false);
+  const [isBoardExportOpen, setIsBoardExportOpen] = useState(false);
   const [dayOpen, setDayOpen] = useState<string | null>(null);
   const [editingHabit, setEditingHabit] = useState<Mission | null>(null);
   const [addingHabit, setAddingHabit] = useState(false);
@@ -160,6 +162,7 @@ export const ChallengeDetailModal: React.FC = () => {
                   label="Opções do desafio"
                   items={[
                     { label: 'Editar quadro', icon: LayoutGrid, onSelect: () => setIsBoardEditorOpen(true), hidden: !board },
+                    { label: 'Exportar quadro', icon: Download, onSelect: () => setIsBoardExportOpen(true), hidden: !board },
                     { label: 'Editar desafio', icon: Pencil, onSelect: () => setIsEditOpen(true) },
                     { label: 'Começar outro com estes hábitos', icon: Copy, onSelect: startAgain, hidden: board || habits.length === 0 },
                     { label: 'Concluir agora', icon: CheckCircle2, onSelect: () => actions.finish(challenge), hidden: stats.state !== 'active' },
@@ -312,6 +315,7 @@ export const ChallengeDetailModal: React.FC = () => {
 
       <DaySheet challengeId={challenge.id} date={dayOpen} onClose={() => setDayOpen(null)} />
       {board && <BoardEditorModal isOpen={isBoardEditorOpen} onClose={() => setIsBoardEditorOpen(false)} challenge={challenge} />}
+      {board && <BoardExportSheet isOpen={isBoardExportOpen} onClose={() => setIsBoardExportOpen(false)} challenge={challenge} />}
       {isEditOpen && <EditChallengeModal isOpen onClose={() => setIsEditOpen(false)} challenge={challenge} />}
       <AddMissionModal
         key={editingHabit ? `edit_${editingHabit.id}` : 'new_in_challenge'}

@@ -36,6 +36,7 @@ import { activeMissionsOn } from './core/challenges';
 import { soundFx } from './utils/audio';
 import { initReminderScheduler } from './utils/reminders';
 import { initDailyResetEngine } from './core/dailyResetEngine';
+import { NewPasswordModal } from './components/auth/NewPasswordModal';
 
 export const AppContent: React.FC = () => {
   const {
@@ -50,6 +51,8 @@ export const AppContent: React.FC = () => {
   const [isIosModalOpen, setIsIosModalOpen] = useState(false);
   const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  // Aberto pelo link de "esqueci a senha" do e-mail
+  const [isNewPasswordOpen, setIsNewPasswordOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<{ email?: string; id?: string } | null>(null);
 
   // Inicialização: conta, primeira sincronização e motor de renovação diária.
@@ -87,7 +90,8 @@ export const AppContent: React.FC = () => {
       if (session?.user) {
         setCurrentUser({ email: session.user.email, id: session.user.id });
         syncService.setUser(session.user.id);
-        if (event === 'SIGNED_IN') void syncService.sync();
+        if (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY') void syncService.sync();
+        if (event === 'PASSWORD_RECOVERY') setIsNewPasswordOpen(true);
       } else {
         setCurrentUser(null);
         syncService.setUser(null);
@@ -134,8 +138,15 @@ export const AppContent: React.FC = () => {
   };
 
   // Se o usuário ainda não passou pelo quiz inicial de aptidão
+  const newPasswordModal = isNewPasswordOpen ? <NewPasswordModal onClose={() => setIsNewPasswordOpen(false)} /> : null;
+
   if (!profile.hasCompletedOnboarding) {
-    return <OnboardingQuiz onFinishOnboarding={() => setActiveTab('missions')} />;
+    return (
+      <>
+        <OnboardingQuiz onFinishOnboarding={() => setActiveTab('missions')} />
+        {newPasswordModal}
+      </>
+    );
   }
 
   const pendingMissionsCount = activeMissionsOn(missions, challengeCtx.links, challengeCtx.index, challengeToday).filter(
@@ -204,6 +215,7 @@ export const AppContent: React.FC = () => {
         onClose={() => setIsNotifModalOpen(false)}
         onOpenIosGuide={() => setIsIosModalOpen(true)}
       />
+      {newPasswordModal}
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
