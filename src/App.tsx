@@ -37,6 +37,7 @@ import { soundFx } from './utils/audio';
 import { initReminderScheduler } from './utils/reminders';
 import { initDailyResetEngine } from './core/dailyResetEngine';
 import { NewPasswordModal } from './components/auth/NewPasswordModal';
+import { ConsentUpdateModal } from './components/legal/ConsentChecks';
 
 export const AppContent: React.FC = () => {
   const {
@@ -216,6 +217,8 @@ export const AppContent: React.FC = () => {
         onOpenIosGuide={() => setIsIosModalOpen(true)}
       />
       {newPasswordModal}
+      {/* Conta na nuvem sem o aceite da versão atual dos termos e dos dados de saúde */}
+      <ConsentUpdateModal visible={Boolean(currentUser?.id) && !isNewPasswordOpen} />
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}

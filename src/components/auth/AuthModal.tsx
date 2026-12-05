@@ -6,6 +6,8 @@ import { useHabitStore } from '../../state/useHabitStore';
 import { X, Mail, Lock, Sparkles, LogOut, CheckCircle2, AlertCircle, Trash2 } from 'lucide-react';
 import { friendlyAuthError, needsEmailConfirmation, requestPasswordReset, resendConfirmation } from '../../services/authFlows';
 import { DeleteAccountPanel } from './DeleteAccountPanel';
+import { ConsentChecks, ConsentState, consentMissing } from '../legal/ConsentChecks';
+import { LEGAL_VERSION } from '../legal/legalTexts';
 import { soundFx } from '../../utils/audio';
 import { SystemFrame } from '../ui/SystemFrame';
 
@@ -28,6 +30,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('signup');
   const [canResend, setCanResend] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
+  const [consent, setConsent] = useState<ConsentState>({ terms: false, health: false });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -53,6 +56,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     try {
       if (mode === 'signup') {
+        const missing = consentMissing(consent);
+        if (missing) throw new Error(missing);
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -64,6 +69,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         });
 
         if (error) throw error;
+        if (data.user) useUserStore.getState().recordConsents({ terms: true, health: true }, LEGAL_VERSION);
 
         if (needsEmailConfirmation(data)) {
           // O projeto exige confirmar o e-mail: o progresso fica neste aparelho até entrar
@@ -255,6 +261,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
               )}
             </div>
+
+            {mode === 'signup' && <ConsentChecks value={consent} onChange={setConsent} compact />}
 
             <div className="flex items-center justify-between gap-3 text-[11px]">
               {mode === 'login' && (

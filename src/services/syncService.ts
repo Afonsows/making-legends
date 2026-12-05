@@ -49,6 +49,7 @@ interface CloudExtras {
   /** Ranks 2.0: avaliação de despertar e missões do catálogo. */
   _assessment?: UserProfile['assessment'];
   _questSpecs?: UserProfile['questSpecs'];
+  _consents?: UserProfile['consents'];
   _updatedAt?: string;
 }
 
@@ -350,6 +351,7 @@ class SyncService {
       resetEpoch: extras._resetEpoch,
       assessment: extras._assessment,
       questSpecs: extras._questSpecs || {},
+      consents: extras._consents,
     };
 
     if (Number(extras._v || 0) >= 3) {
@@ -406,6 +408,7 @@ class SyncService {
       _resetEpoch: profile.resetEpoch,
       _assessment: profile.assessment,
       _questSpecs: profile.questSpecs,
+      _consents: profile.consents,
       _updatedAt: profile.updatedAt || new Date().toISOString(),
     };
 

@@ -233,6 +233,8 @@ export interface UserProfile {
   // ── Ranks 2.0 ──
   /** Avaliação de despertar (vale a mais recente entre aparelhos). */
   assessment?: StoredAssessment;
+  /** Aceites de termos/privacidade e do uso de dados de saúde (LGPD), com a versão do texto. */
+  consents?: Consents;
   /** Missões do catálogo: atividade e quantidade de cada missão (id → especificação). */
   questSpecs?: Record<string, QuestSpec>;
   /** Rank de cada atributo — DERIVADO da avaliação e do livro-razão, nunca mesclado. */
@@ -458,4 +460,17 @@ export interface UserChallenge {
   stages?: BoardStage[];
   /** Ajustes automáticos já aplicados a este quadro (ids de `BOARD_FIXES`). */
   boardFixes?: string[];
+}
+
+/** Um aceite: qual versão do texto e quando. */
+export interface ConsentRecord {
+  version: string;
+  at: string;
+}
+
+export interface Consents {
+  /** Termos de uso e Política de Privacidade. */
+  terms?: ConsentRecord;
+  /** Dados de saúde e bem-estar (art. 11, I, LGPD). */
+  health?: ConsentRecord;
 }

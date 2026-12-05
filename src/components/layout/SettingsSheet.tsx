@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, ChevronRight, Cloud, CloudOff, Download } from 'lucide-react';
+import { Bell, ChevronRight, Cloud, CloudOff, Download, FileText, ShieldCheck } from 'lucide-react';
 import { useUserStore } from '../../state/useUserStore';
 import { ThemeMode, useUIStore } from '../../state/useUIStore';
 import { Segmented, Sheet, Switch } from '../ui/kit';
@@ -100,6 +100,8 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             detail="Arquivo com seus dados deste aparelho e a cópia da nuvem"
             onClick={downloadBackupFile}
           />
+          <Row icon={ShieldCheck} title="Política de Privacidade" detail="O que o app guarda e os seus direitos (LGPD)" onClick={() => window.open('/privacidade', '_blank')} />
+          <Row icon={FileText} title="Termos de uso" detail="Regras do app; não substitui orientação de saúde" onClick={() => window.open('/termos', '_blank')} />
         </section>
 
         {/* Mesma versão nos dois aparelhos = mesmos recursos e mesmos dados */}
