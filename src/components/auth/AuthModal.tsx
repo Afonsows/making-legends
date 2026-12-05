@@ -5,6 +5,7 @@ import { useUserStore } from '../../state/useUserStore';
 import { useHabitStore } from '../../state/useHabitStore';
 import { X, Mail, Lock, Sparkles, LogOut, CheckCircle2, AlertCircle, Trash2 } from 'lucide-react';
 import { friendlyAuthError, needsEmailConfirmation, requestPasswordReset, resendConfirmation } from '../../services/authFlows';
+import { GoogleLoginButton } from './GoogleLoginButton';
 import { DeleteAccountPanel } from './DeleteAccountPanel';
 import { ConsentChecks, ConsentState, consentMissing } from '../legal/ConsentChecks';
 import { LEGAL_VERSION } from '../legal/legalTexts';
@@ -180,6 +181,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         ) : (
           /* FORMULÁRIO DE LOGIN / CADASTRO */
+          <>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="flex items-center gap-1 bg-shinobi-bg p-1 rounded-xl border border-shinobi-border">
               <button
@@ -307,6 +309,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               )}
             </button>
           </form>
+          {mode !== 'reset' && (
+            <div className="mt-4">
+              <GoogleLoginButton />
+            </div>
+          )}
+          </>
         )}
       </div>
     </div>

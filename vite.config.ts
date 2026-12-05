@@ -48,7 +48,9 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff2}']
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff2}'],
+        // Web Push (eventos push e clique na notificação)
+        importScripts: ['push-sw.js']
       }
     })
   ],

@@ -50,6 +50,7 @@ interface CloudExtras {
   _assessment?: UserProfile['assessment'];
   _questSpecs?: UserProfile['questSpecs'];
   _consents?: UserProfile['consents'];
+  _journal?: UserProfile['journal'];
   _updatedAt?: string;
 }
 
@@ -352,6 +353,7 @@ class SyncService {
       assessment: extras._assessment,
       questSpecs: extras._questSpecs || {},
       consents: extras._consents,
+      journal: extras._journal || {},
     };
 
     if (Number(extras._v || 0) >= 3) {
@@ -409,6 +411,7 @@ class SyncService {
       _assessment: profile.assessment,
       _questSpecs: profile.questSpecs,
       _consents: profile.consents,
+      _journal: profile.journal,
       _updatedAt: profile.updatedAt || new Date().toISOString(),
     };
 

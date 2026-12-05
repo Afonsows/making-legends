@@ -39,3 +39,6 @@ dist-ssr
 
 # Cópias de segurança de dados reais (nunca versionar)
 backups/
+
+# Supabase CLI (arquivos locais)
+supabase/.temp/

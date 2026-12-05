@@ -10,6 +10,7 @@ import { AttributeRanksPanel } from '../ranks/AttributeRanksPanel';
 import { rankLevel } from '../../state/useUserStore';
 import { BeforeAfterSection } from './BeforeAfter';
 import { WeekSummaryCard } from './WeekSummary';
+import { ShareCardButton } from './ShareCardButton';
 
 interface ProfileOverviewProps {
   onEditProfile: () => void;
@@ -186,6 +187,7 @@ export const ProfileOverview: React.FC<ProfileOverviewProps> = ({ onEditProfile,
       <button type="button" onClick={onOpenShop} className="btn btn-ghost w-full -mt-2">
         Aparência: aura e moldura · Loja
       </button>
+      <ShareCardButton className="btn w-full -mt-3" />
 
       {/* Indicadores */}
       <div className="card grid grid-cols-2 divide-x divide-line">

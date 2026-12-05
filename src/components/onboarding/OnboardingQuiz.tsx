@@ -7,6 +7,7 @@ import { soundFx } from '../../utils/audio';
 import { supabase } from '../../services/supabase';
 import { syncService } from '../../services/syncService';
 import { friendlyAuthError, needsEmailConfirmation, requestPasswordReset, resendConfirmation } from '../../services/authFlows';
+import { GoogleLoginButton } from '../auth/GoogleLoginButton';
 import { ConsentChecks, ConsentState, consentMissing } from '../legal/ConsentChecks';
 import { LEGAL_VERSION } from '../legal/legalTexts';
 import {
@@ -355,6 +356,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                 )}
               </button>
             </form>
+            <GoogleLoginButton />
           </div>
         ) : (
           /* FLUXO DO QUIZ (Passos 1 a 6) */

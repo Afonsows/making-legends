@@ -88,6 +88,7 @@ import { deriveTotals } from '../core/ledger';
 import { challengeStats, makeChallengeContext } from '../core/challenges';
 import { getTodayString } from '../core/dateUtils';
 import { Mission, UserProfile, Adversary, UserChallenge } from '../core/types';
+import { DATA_FORMAT_TAG } from '../utils/backup';
 
 const USER = 'user-1';
 const META = 'ml_sync_meta_v3';
@@ -477,15 +478,15 @@ describe('sincronização de ponta a ponta', () => {
 
   it('guarda uma cópia da nuvem antes da primeira sincronização da versão (uma vez só)', async () => {
     await sync(); // cria a linha na nuvem
-    cloud.storage.removeItem('ml_cloud_backup_ranks2_' + USER);
+    cloud.storage.removeItem('ml_cloud_backup_' + DATA_FORMAT_TAG + '_' + USER);
     await sync();
-    const first = cloud.storage.getItem('ml_cloud_backup_ranks2_' + USER);
+    const first = cloud.storage.getItem('ml_cloud_backup_' + DATA_FORMAT_TAG + '_' + USER);
     expect(first).toBeTruthy();
     expect(JSON.parse(first!).profile.id).toBe(USER);
     tick(0);
     await sync();
     await sync();
-    expect(cloud.storage.getItem('ml_cloud_backup_ranks2_' + USER)).toBe(first);
+    expect(cloud.storage.getItem('ml_cloud_backup_' + DATA_FORMAT_TAG + '_' + USER)).toBe(first);
   });
 
   it('reset completo em um aparelho zera o outro', async () => {

@@ -18,6 +18,17 @@ const appUrl = () => (typeof window !== 'undefined' ? `${window.location.origin}
 const isEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
 /** Mensagens do Supabase Auth em português. */
+/** Botão "Entrar com Google": só aparece com VITE_GOOGLE_LOGIN=1 (provedor ligado no Supabase). */
+export const googleLoginEnabled = (): boolean => import.meta.env.VITE_GOOGLE_LOGIN === '1';
+
+export async function signInWithGoogle(): Promise<{ ok: boolean; message: string }> {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.origin },
+  });
+  return error ? { ok: false, message: friendlyAuthError(error) } : { ok: true, message: '' };
+}
+
 export function friendlyAuthError(err: unknown): string {
   const raw = (err as { message?: string })?.message || String(err || '');
   const msg = raw.toLowerCase();

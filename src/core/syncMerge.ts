@@ -1,4 +1,5 @@
 import { UserProfile, Mission, UserChallenge, DayRecord, Consents } from './types';
+import { mergeJournal } from './journal';
 import { mergeLedgers, deriveTotals, LedgerState } from './ledger';
 import { mergeDayLogs } from './dayLog';
 import { getTodayString, isValidDateString, localDateFromIso } from './dateUtils';
@@ -257,6 +258,7 @@ export function mergeSnapshots(local: SyncSnapshot, cloud: SyncSnapshot, options
     assessment,
     questSpecs,
     consents: mergeConsents(lp.consents, cp.consents),
+    journal: mergeJournal(lp.journal, cp.journal),
     attributeRanks,
     currentRankId: hunterRankId(attributeRanks),
 
