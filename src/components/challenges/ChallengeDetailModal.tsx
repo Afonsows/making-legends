@@ -18,6 +18,7 @@ import { challengeEndNote, challengeStateLabel } from './challengeText';
 import { Bar, CheckButton, Menu, SectionHeader, Sheet, Stat } from '../ui/kit';
 import { Ban, CheckCircle2, Copy, Download, LayoutGrid, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { SystemFrame } from '../ui/SystemFrame';
+import { usePremiumGate } from '../../state/billingSelectors';
 
 const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
@@ -111,6 +112,7 @@ export const ChallengeDetailModal: React.FC = () => {
   const [dayOpen, setDayOpen] = useState<string | null>(null);
   const [editingHabit, setEditingHabit] = useState<Mission | null>(null);
   const [addingHabit, setAddingHabit] = useState(false);
+  const gate = usePremiumGate();
 
   if (!view) return null;
   const { challenge, stats, habits } = view;
@@ -273,7 +275,7 @@ export const ChallengeDetailModal: React.FC = () => {
                   {open && (
                     <button
                       type="button"
-                      onClick={() => setAddingHabit(true)}
+                      onClick={() => gate.guard('missions', () => setAddingHabit(true))}
                       className="icon-btn !bg-ink !text-bg"
                       aria-label="Adicionar hábito"
                     >

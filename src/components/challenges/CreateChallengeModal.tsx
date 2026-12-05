@@ -13,7 +13,9 @@ import { MissionRank, PillarId } from '../../theme/types';
 import { Segmented, Sheet, Switch, pillarColor } from '../ui/kit';
 import { rankIdx } from '../../core/ranks';
 import { TemplatePicker } from '../missions/TemplatePicker';
-import { Plus, X } from 'lucide-react';
+import { Lock, Plus, X } from 'lucide-react';
+import { usePremiumGate } from '../../state/billingSelectors';
+import { useBillingStore } from '../../state/useBillingStore';
 
 const DURATIONS = [21, 30, 40, 66, 90];
 const PILLARS: PillarId[] = ['taijutsu', 'ninjutsu', 'chakra', 'espirito', 'genjutsu'];
@@ -46,6 +48,8 @@ export const CreateChallengeModal: React.FC = () => {
   const { all } = useChallengeViews();
   const loose = useLooseMissions();
   const { getPillar } = useTheme();
+  const gate = usePremiumGate();
+  const openPaywall = useBillingStore((s) => s.openPaywall);
 
   const today = getTodayString();
   const [kind, setKind] = useState<'habits' | 'board'>('habits');
@@ -109,6 +113,15 @@ export const CreateChallengeModal: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
+  // Plano grátis sem vaga de desafio: a tela de planos abre no lugar
+  useEffect(() => {
+    if (isOpen && gate.locked('challenges')) {
+      closeStartChallengeModal();
+      openPaywall('challenges');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const target = Math.round(Number(days));
@@ -125,6 +138,12 @@ export const CreateChallengeModal: React.FC = () => {
   const submit = () => {
     if (!Number.isFinite(target) || target < MIN_CHALLENGE_DAYS || target > MAX_CHALLENGE_DAYS)
       return setError(`A duração vai de ${MIN_CHALLENGE_DAYS} a ${MAX_CHALLENGE_DAYS} dias.`);
+    // Plano grátis: os hábitos novos não podem passar do limite de missões ativas
+    if (gate.state.access === 'free' && gate.usage.missions + drafts.length > gate.state.limits.missions) {
+      closeStartChallengeModal();
+      openPaywall('missions');
+      return;
+    }
     const res = createChallenge({
       title: title.trim() || `Desafio ${target} dias`,
       targetDays: target,
@@ -162,7 +181,17 @@ export const CreateChallengeModal: React.FC = () => {
           onChange={setKind}
         />
 
-        {kind === 'board' ? (
+        {kind === 'board' && gate.locked('board') ? (
+          <div className="card p-4 space-y-2">
+            <p className="text-[15px] font-semibold text-ink flex items-center gap-2">
+              <Lock className="w-4 h-4 text-gold" /> Quadros de operação
+            </p>
+            <p className="text-[13px] text-ink2 leading-snug">Seções em lista ou tabela para projetos de 7 a 365 dias. Fazem parte do plano completo.</p>
+            <button type="button" onClick={() => { closeStartChallengeModal(); openPaywall('board'); }} className="btn btn-primary btn-sm">
+              Ver planos
+            </button>
+          </div>
+        ) : kind === 'board' ? (
           <div className="space-y-2.5">
             <p className="text-[13px] text-ink2 leading-snug">
               Para rotinas com muitas tarefas por dia: seções em lista ou tabela que se fecham sozinhas. Começa hoje e é todo editável.

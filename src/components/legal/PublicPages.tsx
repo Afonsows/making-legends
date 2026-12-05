@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { ArrowLeft, CheckCircle2, AlertCircle, Swords, Flame, Crown, Sparkles } from 'lucide-react';
 import { supabase } from '../../services/supabase';
 import { LEGAL_UPDATED_LABEL, LegalSection, PRIVACY_SECTIONS, TERMS_SECTIONS } from './legalTexts';
+import { SalesPage } from '../billing/SalesPage';
 
-/** Páginas públicas (sem login): /privacidade, /termos e /lista-de-espera. */
-export const PUBLIC_PATHS = ['/privacidade', '/termos', '/lista-de-espera'] as const;
+/** Páginas públicas (sem login): /privacidade, /termos, /lista-de-espera e /planos. */
+export const PUBLIC_PATHS = ['/privacidade', '/termos', '/lista-de-espera', '/planos'] as const;
 export type PublicPath = (typeof PUBLIC_PATHS)[number];
 
 export const publicPathOf = (pathname: string): PublicPath | null => {
@@ -27,6 +28,7 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <footer className="max-w-2xl mx-auto px-5 pb-10 text-[12px] text-ink3 flex gap-4 flex-wrap">
       <a href="/privacidade" className="hover:text-ink">Privacidade</a>
       <a href="/termos" className="hover:text-ink">Termos de uso</a>
+      <a href="/planos" className="hover:text-ink">Planos</a>
       <a href="/lista-de-espera" className="hover:text-ink">Lista de espera</a>
     </footer>
   </div>
@@ -158,7 +160,13 @@ const WaitlistPage: React.FC = () => {
 export const PublicPage: React.FC<{ path: PublicPath }> = ({ path }) => {
   React.useEffect(() => {
     document.title =
-      path === '/privacidade' ? 'Privacidade · Making Legends' : path === '/termos' ? 'Termos de uso · Making Legends' : 'Lista de espera · Making Legends';
+      path === '/privacidade'
+        ? 'Privacidade · Making Legends'
+        : path === '/termos'
+          ? 'Termos de uso · Making Legends'
+          : path === '/planos'
+            ? 'Planos · Making Legends'
+            : 'Lista de espera · Making Legends';
   }, [path]);
   return (
     <Shell>
@@ -177,6 +185,7 @@ export const PublicPage: React.FC<{ path: PublicPath }> = ({ path }) => {
         />
       )}
       {path === '/lista-de-espera' && <WaitlistPage />}
+      {path === '/planos' && <SalesPage />}
     </Shell>
   );
 };

@@ -20,6 +20,8 @@ import {
   miniTitle,
 } from '../../core/stuck';
 import { TIME_LABEL } from './MissionCard';
+import { usePremiumGate } from '../../state/billingSelectors';
+import { useBillingStore } from '../../state/useBillingStore';
 
 const TIMES: TimeOfDay[] = ['morning', 'afternoon', 'evening', 'anytime'];
 
@@ -38,6 +40,7 @@ export const StuckHabitSheet: React.FC<{ mission: Mission; isOpen: boolean; onCl
   const reminders = useUserStore((s) => s.profile.notificationSettings);
   const allMissions = useHabitStore((s) => s.missions);
   const others = useMemo(() => allMissions.filter((m) => m.id !== mission.id), [allMissions, mission.id]);
+  const gate = usePremiumGate();
 
   const info = STUCK_REASONS.find((r) => r.id === reason);
   const actions = useMemo(() => (reason ? actionsFor(reason, mission, spec) : []), [reason, mission, spec]);
@@ -59,6 +62,12 @@ export const StuckHabitSheet: React.FC<{ mission: Mission; isOpen: boolean; onCl
   const user = useUserStore.getState();
 
   const run = async (action: StuckActionId) => {
+    // Versão mini e dividir criam missão nova: no plano grátis, só com vaga
+    if ((action === 'mini' || action === 'dividir') && gate.locked('missions')) {
+      close();
+      useBillingStore.getState().openPaywall('missions');
+      return;
+    }
     if (action === 'horario' || action === 'juntar') {
       setPicking(action);
       return;

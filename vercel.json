@@ -1,7 +1,20 @@
 {
   "rewrites": [
-    { "source": "/privacidade", "destination": "/index.html" },
-    { "source": "/termos", "destination": "/index.html" },
-    { "source": "/lista-de-espera", "destination": "/index.html" }
+    {
+      "source": "/privacidade",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/termos",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/lista-de-espera",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/planos",
+      "destination": "/index.html"
+    }
   ]
 }

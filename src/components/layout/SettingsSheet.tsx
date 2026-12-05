@@ -1,5 +1,8 @@
 import React from 'react';
-import { Bell, ChevronRight, Cloud, CloudOff, Download, FileText, ShieldCheck } from 'lucide-react';
+import { Bell, ChevronRight, Cloud, CloudOff, Crown, Download, FileText, ShieldCheck } from 'lucide-react';
+import { useAccessState } from '../../state/billingSelectors';
+import { useBillingStore } from '../../state/useBillingStore';
+import { accessLabel } from '../../core/billing';
 import { useUserStore } from '../../state/useUserStore';
 import { ThemeMode, useUIStore } from '../../state/useUIStore';
 import { Segmented, Sheet, Switch } from '../ui/kit';
@@ -54,6 +57,8 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   const soundEnabled = useUserStore((s) => s.profile.notificationSettings.soundEnabled !== false);
   const remindersOn = useUserStore((s) => s.profile.notificationSettings.enabled);
   const updateNotifications = useUserStore((s) => s.updateNotifications);
+  const access = useAccessState();
+  const openPaywall = useBillingStore((s) => s.openPaywall);
 
   return (
     <Sheet isOpen={isOpen} onClose={onClose} title="Ajustes">
@@ -81,6 +86,18 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               onOpenNotifications();
             }}
           />
+          {access.billingEnabled && (
+            <Row
+              icon={Crown}
+              title="Plano"
+              detail={accessLabel(access)}
+              onClick={() => {
+                if (access.lifetime) return;
+                onClose();
+                openPaywall(null);
+              }}
+            />
+          )}
           <Row
             icon={isCloudSynced ? Cloud : CloudOff}
             title="Conta e sincronização"
