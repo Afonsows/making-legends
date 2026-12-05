@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useUserStore } from '../../state/useUserStore';
 import { X, Bell, Clock, Volume2, Check, Smartphone } from 'lucide-react';
 import { requestNotificationPermission, notificationsSupported, showSystemNotification } from '../../utils/reminders';
-import { subscribeToPush, unsubscribeFromPush } from '../../services/pushService';
+import { pushConfigured, sendTestPush, subscribeToPush, unsubscribeFromPush } from '../../services/pushService';
 import { soundFx } from '../../utils/audio';
 import { SystemFrame } from '../ui/SystemFrame';
 
@@ -41,9 +41,15 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
         updateNotifications({ morningTime, eveningTime, enabled: false, soundEnabled });
         return;
       }
-      showSystemNotification('Lembretes ativados 🍃', `Vou te chamar às ${morningTime} e às ${eveningTime}.`);
-      // Com push configurado, o aviso chega mesmo com o app fechado
-      void subscribeToPush({ morning: morningTime, evening: eveningTime });
+      const times = { morning: morningTime, evening: eveningTime };
+      const localConfirm = () => showSystemNotification('Lembretes ativados', `Vou te chamar às ${morningTime} e às ${eveningTime}.`);
+      // Com o push, os lembretes chegam mesmo com o app fechado. A confirmação vem do
+      // próprio servidor: se ela chegar, o caminho inteiro funciona neste aparelho.
+      const push = pushConfigured() ? await subscribeToPush(times) : null;
+      if (push?.ok) void sendTestPush(push.endpoint, times).then((sent) => {
+          if (!sent) void localConfirm();
+        });
+      else localConfirm();
     } else {
       void unsubscribeFromPush();
     }
@@ -141,7 +147,9 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
           </div>
 
           <p className="text-[10px] text-slate-500 leading-relaxed">
-            Os lembretes funcionam enquanto o app estiver aberto ou em segundo plano no aparelho.
+            {pushConfigured()
+              ? 'Os lembretes chegam mesmo com o app fechado. Os horários valem para todos os seus aparelhos.'
+              : 'Neste navegador, os lembretes só chegam com o app aberto. No iPhone, instale o app na tela de início para receber com ele fechado.'}
             {!notificationsSupported() && ' Seu navegador atual não oferece notificações.'}
           </p>
           {permissionNote && (

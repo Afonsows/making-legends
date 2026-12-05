@@ -35,6 +35,7 @@ import { useChallengeContext } from './state/challengeSelectors';
 import { activeMissionsOn } from './core/challenges';
 import { soundFx } from './utils/audio';
 import { initReminderScheduler } from './utils/reminders';
+import { ensurePushSubscription, unsubscribeFromPush } from './services/pushService';
 import { initDailyResetEngine } from './core/dailyResetEngine';
 import { NewPasswordModal } from './components/auth/NewPasswordModal';
 import { ConsentUpdateModal } from './components/legal/ConsentChecks';
@@ -96,6 +97,8 @@ export const AppContent: React.FC = () => {
           useBillingStore.getState().setUser(session.user.id);
           useAdminStore.getState().setUser(session.user.id);
           await syncService.sync();
+          // Lembretes com o app fechado: confere a inscrição deste aparelho (uma vez por dia)
+          void ensurePushSubscription(useUserStore.getState().profile.notificationSettings);
         }
       })
       .catch(() => undefined)
@@ -155,6 +158,8 @@ export const AppContent: React.FC = () => {
   }, [profile, missions, challenges, currentUser]);
 
   const handleLogout = async () => {
+    // Este aparelho para de receber os lembretes da conta que saiu
+    await unsubscribeFromPush();
     await supabase.auth.signOut();
     syncService.setUser(null);
     useBillingStore.getState().setUser(null);
