@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { ArrowLeft, CheckCircle2, AlertCircle, Swords, Flame, Crown, Sparkles } from 'lucide-react';
-import { supabase } from '../../services/supabase';
+import { joinWaitlist, WAITLIST_ERRORS } from '../../services/waitlist';
 import { LEGAL_UPDATED_LABEL, LegalSection, PRIVACY_SECTIONS, TERMS_SECTIONS } from './legalTexts';
-import { SalesPage } from '../billing/SalesPage';
+
+// A página de vendas é pesada (efeitos e sons): só baixa quando alguém abre /planos
+const SalesPage = lazy(() => import('../sales/SalesPage'));
 
 /** Páginas públicas (sem login): /privacidade, /termos, /lista-de-espera e /planos. */
 export const PUBLIC_PATHS = ['/privacidade', '/termos', '/lista-de-espera', '/planos'] as const;
@@ -63,28 +65,14 @@ const WaitlistPage: React.FC = () => {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setState('error');
-      setError('Digite um e-mail válido.');
-      return;
-    }
-    if (!consent) {
-      setState('error');
-      setError('Marque a autorização para entrar na lista.');
-      return;
-    }
     setState('sending');
-    const source = new URLSearchParams(window.location.search).get('origem') || document.referrer || 'direto';
-    const { error: err } = await supabase
-      .from('waitlist')
-      .insert({ email: email.trim().toLowerCase(), name: name.trim() || null, consent: true, source: source.slice(0, 120) });
-    // E-mail repetido também conta como "já está na lista"
-    if (!err || err.code === '23505') {
+    const res = await joinWaitlist({ name, email, consent });
+    if (res === 'ok') {
       setState('done');
       return;
     }
     setState('error');
-    setError('Não deu para salvar agora. Tente de novo em alguns minutos.');
+    setError(WAITLIST_ERRORS[res]);
   };
 
   const perks = [
@@ -165,9 +153,16 @@ export const PublicPage: React.FC<{ path: PublicPath }> = ({ path }) => {
         : path === '/termos'
           ? 'Termos de uso · Making Legends'
           : path === '/planos'
-            ? 'Planos · Making Legends'
+            ? 'Making Legends · Seus hábitos viram um jogo de caçador'
             : 'Lista de espera · Making Legends';
   }, [path]);
+  // A página de vendas tem o próprio topo e rodapé, em tela cheia
+  if (path === '/planos')
+    return (
+      <Suspense fallback={<div style={{ minHeight: '100vh', background: '#04070F' }} />}>
+        <SalesPage />
+      </Suspense>
+    );
   return (
     <Shell>
       {path === '/privacidade' && (
@@ -185,7 +180,6 @@ export const PublicPage: React.FC<{ path: PublicPath }> = ({ path }) => {
         />
       )}
       {path === '/lista-de-espera' && <WaitlistPage />}
-      {path === '/planos' && <SalesPage />}
     </Shell>
   );
 };
