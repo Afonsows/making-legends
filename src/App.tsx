@@ -38,6 +38,9 @@ import { initReminderScheduler } from './utils/reminders';
 import { initDailyResetEngine } from './core/dailyResetEngine';
 import { NewPasswordModal } from './components/auth/NewPasswordModal';
 import { ConsentUpdateModal } from './components/legal/ConsentChecks';
+import { useBillingStore } from './state/useBillingStore';
+import { PaywallSheet } from './components/billing/PaywallSheet';
+import { PaymentReturn } from './components/billing/PaymentReturn';
 
 export const AppContent: React.FC = () => {
   const {
@@ -68,6 +71,12 @@ export const AppContent: React.FC = () => {
     soundFx.setSoundEnabled(user.profile.notificationSettings.soundEnabled !== false);
     user.syncInventory();
     user.setCloudGate('pending');
+    void useBillingStore.getState().refresh();
+    // Link da página de vendas (/planos → ?planos=1): abre a tela de planos
+    if (new URLSearchParams(window.location.search).get('planos') === '1') {
+      window.history.replaceState(null, '', window.location.pathname);
+      useBillingStore.getState().openPaywall(null);
+    }
 
     const failSafe = setTimeout(() => useUserStore.getState().setCloudGate('open'), 6000);
     const openGate = () => {
@@ -81,6 +90,7 @@ export const AppContent: React.FC = () => {
         if (session?.user) {
           setCurrentUser({ email: session.user.email, id: session.user.id });
           syncService.setUser(session.user.id);
+          useBillingStore.getState().setUser(session.user.id);
           await syncService.sync();
         }
       })
@@ -91,11 +101,13 @@ export const AppContent: React.FC = () => {
       if (session?.user) {
         setCurrentUser({ email: session.user.email, id: session.user.id });
         syncService.setUser(session.user.id);
+        useBillingStore.getState().setUser(session.user.id);
         if (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY') void syncService.sync();
         if (event === 'PASSWORD_RECOVERY') setIsNewPasswordOpen(true);
       } else {
         setCurrentUser(null);
         syncService.setUser(null);
+        useBillingStore.getState().setUser(null);
       }
     });
 
@@ -104,7 +116,12 @@ export const AppContent: React.FC = () => {
 
     // Ao voltar para o app: busca novidades de outros aparelhos. Ao sair: envia o que estiver pendente.
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') syncService.syncOnFocus();
+      if (document.visibilityState === 'visible') {
+        syncService.syncOnFocus();
+        // Planos e acesso: no máximo a cada 10 minutos
+        const loaded = Date.parse(useBillingStore.getState().loadedAt || '') || 0;
+        if (Date.now() - loaded > 10 * 60 * 1000) void useBillingStore.getState().refresh();
+      }
       else syncService.flush();
     };
     const handleFocus = () => syncService.syncOnFocus();
@@ -134,6 +151,7 @@ export const AppContent: React.FC = () => {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     syncService.setUser(null);
+    useBillingStore.getState().setUser(null);
     setCurrentUser(null);
     setIsAuthModalOpen(false);
   };
@@ -207,6 +225,9 @@ export const AppContent: React.FC = () => {
       {/* Desafios: novo desafio e detalhe abrem de qualquer aba */}
       <ChallengeDetailModal />
       <CreateChallengeModal />
+      {/* Planos e volta do pagamento */}
+      <PaywallSheet isLoggedIn={Boolean(currentUser?.id)} onOpenAuth={() => setIsAuthModalOpen(true)} />
+      <PaymentReturn />
       <IosInstallModal
         isOpen={isIosModalOpen}
         onClose={() => setIsIosModalOpen(false)}

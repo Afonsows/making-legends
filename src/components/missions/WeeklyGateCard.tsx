@@ -6,12 +6,15 @@ import { computeWeeklyGate, gateGrantKey, GATE_DAYS } from '../../core/weeklyGat
 import { originalAdversaries } from '../../core/adversariesData';
 import { soundFx } from '../../utils/audio';
 import { RankBadge, SystemWindow } from '../ui/kit';
+import { Lock } from 'lucide-react';
+import { usePremiumGate } from '../../state/billingSelectors';
+import { useBillingStore } from '../../state/useBillingStore';
 
 /**
  * Portão da semana: um chefe do rank do caçador cuja vida é a meta da semana.
  * Cada XP de missão é um golpe; limpar o portão paga Ouro (estornado se o XP cair).
  */
-export const WeeklyGateCard: React.FC = () => {
+const WeeklyGateCardInner: React.FC = () => {
   const profile = useUserStore((s) => s.profile);
   const cloudGate = useUserStore((s) => s.cloudGate);
   const today = getTodayString();
@@ -98,6 +101,23 @@ export const WeeklyGateCard: React.FC = () => {
           ? 'Masmorra limpa nesta semana. Na segunda abre um portão novo.'
           : `Cada XP de missão desta semana é um golpe. A vida dele equivale a ${GATE_DAYS} dias de meta cumprida. Faltam ${gate.remainingHp} XP · recompensa: ${gate.reward} Ouro.`}
       </p>
+    </SystemWindow>
+  );
+};
+
+/** No plano grátis o portão aparece fechado (sem chefe e sem recompensa de Ouro). */
+export const WeeklyGateCard: React.FC = () => {
+  const { locked } = usePremiumGate();
+  const openPaywall = useBillingStore((s) => s.openPaywall);
+  if (!locked('dungeons')) return <WeeklyGateCardInner />;
+  return (
+    <SystemWindow tone="purple" title="Portão da semana" bodyClassName="px-4 pb-4 pt-2">
+      <p className="text-[13.5px] text-ink2 leading-snug">
+        Um chefe do seu rank com a vida igual à meta da semana. Cada missão é um golpe, e limpar o portão paga Ouro.
+      </p>
+      <button type="button" onClick={() => openPaywall('dungeons')} className="btn btn-ghost btn-sm mt-3">
+        <Lock className="w-4 h-4" /> Abrir com o plano completo
+      </button>
     </SystemWindow>
   );
 };

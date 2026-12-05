@@ -114,6 +114,214 @@ export const bookSummariesList: BookSummary[] = [
         actionableStep: 'Assuma 100% de responsabilidade pelo cumprimento das suas missões de hoje.'
       }
     ]
+  },
+  {
+    id: 'book_power_of_habit',
+    title: 'O Poder do Hábito',
+    author: 'Charles Duhigg',
+    pillarCategory: 'ninjutsu',
+    readTime: '4 min de leitura',
+    coverEmoji: '🔁',
+    coreThesis: 'Todo hábito é um laço de deixa, rotina e recompensa. Para mudar um hábito, mantenha a deixa e a recompensa e troque só a rotina do meio.',
+    keyJutsus: [
+      {
+        rule: '1. Mapeie o Laço',
+        explanation: 'Antes de mudar um hábito, descubra o que dispara ele: lugar, hora, emoção, pessoas por perto ou a ação que veio antes.',
+        actionableStep: 'Por 3 dias, anote no Diário o que acontecia logo antes do hábito que você quer mudar.'
+      },
+      {
+        rule: '2. Troque Só a Rotina',
+        explanation: 'A vontade continua chegando na mesma deixa. Se a nova rotina entregar uma recompensa parecida, ela toma o lugar da antiga.',
+        actionableStep: 'Quando bater a vontade de rolar o feed à tarde, troque por 5 minutos de caminhada e veja se a vontade passa.'
+      },
+      {
+        rule: '3. Hábito-Âncora',
+        explanation: 'Alguns hábitos puxam outros: quem passa a treinar costuma dormir e comer melhor sem esforço extra.',
+        actionableStep: 'Escolha uma missão-âncora (o treino da manhã, por exemplo) e proteja-a antes de qualquer outra.'
+      }
+    ]
+  },
+  {
+    id: 'book_essentialism',
+    title: 'Essencialismo',
+    author: 'Greg McKeown',
+    pillarCategory: 'genjutsu',
+    readTime: '4 min de leitura',
+    coverEmoji: '✂️',
+    coreThesis: 'Fazer menos, porém melhor. Quem tenta abraçar tudo avança um milímetro em mil direções; quem escolhe o essencial avança de verdade em uma.',
+    keyJutsus: [
+      {
+        rule: '1. Sim Claro ou Não',
+        explanation: 'Se um convite ou tarefa não é um sim evidente, trate como não. Recusar com educação abre espaço para o que importa.',
+        actionableStep: 'Antes de aceitar um compromisso novo, dê uma nota de 0 a 10. Abaixo de 9, recuse.'
+      },
+      {
+        rule: '2. Margem de Segurança',
+        explanation: 'Tudo demora mais do que o previsto. Sem folga, um atraso derruba o dia inteiro.',
+        actionableStep: 'Some 50% ao tempo estimado de cada tarefa importante de amanhã.'
+      },
+      {
+        rule: '3. Decida Uma Vez',
+        explanation: 'Rotinas tiram decisões repetidas do caminho e guardam energia para o que é difícil.',
+        actionableStep: 'Na noite anterior, escolha as 3 prioridades do dia seguinte e deixe-as à vista.'
+      }
+    ]
+  },
+  {
+    id: 'book_grit',
+    title: 'Garra',
+    author: 'Angela Duckworth',
+    pillarCategory: 'espirito',
+    readTime: '5 min de leitura',
+    coverEmoji: '🔥',
+    coreThesis: 'Paixão e perseverança por objetivos de longo prazo pesam mais que talento. O esforço conta duas vezes: vira habilidade e depois vira resultado.',
+    keyJutsus: [
+      {
+        rule: '1. O Esforço Conta Duas Vezes',
+        explanation: 'Talento com esforço vira habilidade; habilidade com esforço vira conquista. Quem para no meio perde as duas multiplicações.',
+        actionableStep: 'Escolha um desafio de pelo menos 40 dias e não troque de meta antes do fim.'
+      },
+      {
+        rule: '2. Prática Deliberada',
+        explanation: 'Melhorar exige meta específica, foco total, retorno imediato e repetição com reflexão, não só horas acumuladas.',
+        actionableStep: 'No próximo treino, escolha 1 ponto fraco e trabalhe só nele por 15 minutos.'
+      },
+      {
+        rule: '3. Propósito',
+        explanation: 'A persistência dura mais quando o objetivo serve a algo maior que você.',
+        actionableStep: 'Escreva no Diário por que este desafio importa para alguém além de você.'
+      }
+    ]
+  },
+  {
+    id: 'book_why_we_sleep',
+    title: 'Por Que Nós Dormimos',
+    author: 'Matthew Walker',
+    pillarCategory: 'espirito',
+    readTime: '4 min de leitura',
+    coverEmoji: '🌙',
+    coreThesis: 'O sono é a base da memória, do humor e da recuperação física. Dormir menos de 7 horas por noite cobra juros em tudo o que você faz acordado.',
+    keyJutsus: [
+      {
+        rule: '1. Horário Fixo',
+        explanation: 'O corpo funciona por relógio. Dormir e acordar no mesmo horário, inclusive no fim de semana, vale mais que dormir muito de vez em quando.',
+        actionableStep: 'Ponha um alarme para a hora de deitar, não só para a hora de acordar.'
+      },
+      {
+        rule: '2. Quarto Escuro e Fresco',
+        explanation: 'O corpo precisa esfriar para adormecer, e a luz das telas atrasa o sono.',
+        actionableStep: 'Uma hora antes de dormir, diminua as luzes e deixe o celular fora do quarto.'
+      },
+      {
+        rule: '3. Cafeína e Álcool',
+        explanation: 'A cafeína fica horas no corpo, e o álcool picota o sono profundo, mesmo quando ajuda a apagar.',
+        actionableStep: 'Último café até as 14h, e registre o sono no Diário do Corpo para ver a diferença.'
+      }
+    ]
+  },
+  {
+    id: 'book_indistractable',
+    title: 'Indistraível',
+    author: 'Nir Eyal',
+    pillarCategory: 'genjutsu',
+    readTime: '4 min de leitura',
+    coverEmoji: '🧭',
+    coreThesis: 'A distração começa por dentro: fugimos de um desconforto. Quem aprende a lidar com isso, planeja o próprio tempo e corta os gatilhos de fora retoma o controle da atenção.',
+    keyJutsus: [
+      {
+        rule: '1. Gatilho Interno',
+        explanation: 'Antes de cada distração existe uma sensação: tédio, ansiedade, cansaço. Perceber a sensação já tira metade da força dela.',
+        actionableStep: 'Quando pegar o celular sem motivo, anote a emoção daquele momento.'
+      },
+      {
+        rule: '2. Agenda por Valores',
+        explanation: 'Distração é tudo o que tira você do que planejou. Sem plano, não existe distração, só deriva.',
+        actionableStep: 'Monte o dia de amanhã em blocos: você (treino, sono), relações e trabalho.'
+      },
+      {
+        rule: '3. Pacto Prévio',
+        explanation: 'Decidir antes, com a cabeça fria, protege da decisão ruim na hora da vontade.',
+        actionableStep: 'Ative o Selo de Bloqueio antes de começar uma tarefa importante.'
+      }
+    ]
+  },
+  {
+    id: 'book_one_thing',
+    title: 'A Única Coisa',
+    author: 'Gary Keller e Jay Papasan',
+    pillarCategory: 'ninjutsu',
+    readTime: '4 min de leitura',
+    coverEmoji: '1️⃣',
+    coreThesis: 'Resultados fora do comum vêm de focar na tarefa que torna as outras mais fáceis ou desnecessárias, como a primeira peça de uma fila de dominós.',
+    keyJutsus: [
+      {
+        rule: '1. A Pergunta Focal',
+        explanation: 'Qual é a única coisa que, feita agora, deixa todo o resto mais fácil ou desnecessário? A resposta muda o dia.',
+        actionableStep: 'Faça essa pergunta toda manhã, antes de abrir as mensagens.'
+      },
+      {
+        rule: '2. Bloco Inegociável',
+        explanation: 'O que é importante precisa de tempo reservado, ou será engolido pelo urgente.',
+        actionableStep: 'Reserve o primeiro bloco do dia para a sua única coisa e trate como compromisso marcado.'
+      },
+      {
+        rule: '3. Dominó',
+        explanation: 'Uma vitória pequena derruba a próxima, maior. O progresso é sequencial, não simultâneo.',
+        actionableStep: 'Escolha um desafio por vez como principal e deixe os outros como apoio.'
+      }
+    ]
+  },
+  {
+    id: 'book_tiny_habits',
+    title: 'Micro-hábitos',
+    author: 'BJ Fogg',
+    pillarCategory: 'chakra',
+    readTime: '4 min de leitura',
+    coverEmoji: '🌱',
+    coreThesis: 'Um comportamento acontece quando motivação, capacidade e um aviso se encontram. Como a motivação oscila, comece minúsculo, prenda o hábito a algo que você já faz e comemore na hora.',
+    keyJutsus: [
+      {
+        rule: '1. Facilite Antes de Motivar',
+        explanation: 'Quando um hábito não sai, quase sempre está difícil demais para o dia comum. Encolher funciona melhor que se cobrar.',
+        actionableStep: 'Se uma missão travou, use "Travei neste hábito" e diminua a meta.'
+      },
+      {
+        rule: '2. Âncora',
+        explanation: 'Prenda o hábito novo a uma rotina que já existe: "Depois de [hábito atual], eu vou [hábito novo minúsculo]".',
+        actionableStep: 'Depois de escovar os dentes de manhã, faça 1 flexão.'
+      },
+      {
+        rule: '3. Comemore na Hora',
+        explanation: 'É a emoção boa logo depois da ação que grava o hábito, não a repetição sozinha.',
+        actionableStep: 'Ao marcar a missão, comemore de verdade: um "isso!" já conta.'
+      }
+    ]
+  },
+  {
+    id: 'book_7_habits',
+    title: 'Os 7 Hábitos das Pessoas Altamente Eficazes',
+    author: 'Stephen R. Covey',
+    pillarCategory: 'ninjutsu',
+    readTime: '5 min de leitura',
+    coverEmoji: '🧱',
+    coreThesis: 'Eficácia começa por dentro: assumir a responsabilidade pelas próprias escolhas, saber aonde quer chegar e pôr o importante antes do urgente.',
+    keyJutsus: [
+      {
+        rule: '1. Seja Proativo',
+        explanation: 'Entre o que acontece e a sua resposta existe um espaço de escolha. Gaste energia no que você controla.',
+        actionableStep: 'Liste o que te preocupa hoje e risque o que não depende de você.'
+      },
+      {
+        rule: '2. Comece com o Fim em Mente',
+        explanation: 'Saber como você quer ser lembrado orienta as decisões pequenas do dia.',
+        actionableStep: 'Escreva em uma frase quem você quer ser e ligue um desafio a ela.'
+      },
+      {
+        rule: '3. Primeiro o Mais Importante',
+        explanation: 'O que é importante e não urgente (saúde, estudo, relações) é o que mais muda a vida e o primeiro a ser adiado.',
+        actionableStep: 'No domingo, agende 3 tarefas importantes e não urgentes da semana.'
+      }
+    ]
   }
 ];
 

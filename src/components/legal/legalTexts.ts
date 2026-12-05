@@ -6,9 +6,11 @@
  * advogado, preencher quem é o controlador (nome ou CNPJ), o e-mail do
  * encarregado (DPO) e a região do banco no Supabase.
  * Mudou o texto? Troque LEGAL_VERSION: quem já aceitou vê o pedido de novo.
+ * Ao ligar a cobrança (app_config.billing_enabled): tirar a frase "As vendas
+ * ainda não abriram" dos Planos, pôr o e-mail de suporte e trocar a versão.
  */
 
-export const LEGAL_VERSION = '2026-12-05';
+export const LEGAL_VERSION = '2026-12-05.2';
 export const LEGAL_UPDATED_LABEL = '5 de dezembro de 2026';
 
 export interface LegalSection {
@@ -30,6 +32,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Conta: e-mail, senha (guardada só como código pelo provedor de login, nunca em texto), nome de caçador, gênero e, se você informar, WhatsApp.',
       'Progresso no jogo: missões, marcações por dia, XP, Ouro, ranks, desafios, quadros de operação, compras na loja do jogo e configurações de lembrete.',
       'Dados de saúde e bem-estar (dados sensíveis): respostas da Avaliação de Despertar (frequência de exercício, sono, alimentação, água, altura, peso e se há restrição médica para atividade física), registros do Arsenal (nutrição, treino, água e sono), medidas corporais, fotos de antes e depois e o diário, se você usar.',
+      'Pagamentos: plano escolhido, valor, data e situação do pagamento. Os dados do cartão e do Pix ficam com o Mercado Pago: o app nunca os recebe.',
       'Não coletamos localização, contatos, dados de publicidade nem a lista de apps do seu aparelho.',
     ],
   },
@@ -53,6 +56,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     title: 'Onde ficam e com quem compartilhamos',
     paragraphs: [
       'Sem conta, tudo fica só no seu aparelho. Com conta, os dados também ficam no Supabase (banco de dados e login) e o app é entregue pela Vercel (hospedagem). Eles agem como operadores, seguindo as nossas instruções.',
+      'Ao assinar, o Mercado Pago processa o pagamento e recebe o seu e-mail e o valor. Ele nos informa só se o pagamento foi aprovado.',
       'Esses serviços podem guardar dados fora do Brasil. Nesse caso, a transferência internacional segue o art. 33 da LGPD, com cláusulas de proteção dos próprios provedores.',
       'Não vendemos nem alugamos dados a ninguém.',
     ],
@@ -61,6 +65,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     title: 'Por quanto tempo',
     paragraphs: [
       'Enquanto a sua conta existir. Ao excluir a conta, o perfil, as missões e o histórico são apagados da nuvem e do aparelho em que você excluiu. Cópias de segurança dos provedores são sobrescritas no ciclo normal deles.',
+      'Registros de pagamento (plano, valor e data) ficam guardados por 5 anos por obrigação fiscal, mesmo depois de excluir a conta, sem ligação com o seu perfil.',
     ],
   },
   {
@@ -121,7 +126,13 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     title: 'Planos pagos',
     paragraphs: [
-      'Durante o beta o app é gratuito. Se houver planos pagos no futuro, preço, teste grátis, renovação e cancelamento serão informados antes de qualquer cobrança, e você poderá desistir em até 7 dias da contratação (Código de Defesa do Consumidor, art. 49).',
+      'As vendas ainda não abriram: até lá, todo o app é gratuito. As regras abaixo valem a partir da abertura.',
+      'Há um plano grátis para sempre (até 5 missões ativas e 1 desafio por vez, com XP, sequência e ranks) e o plano completo, que libera o resto do app. Toda conta nova começa com 7 dias do plano completo, de graça e sem cartão.',
+      'O plano completo é pago no site, pelo Mercado Pago (Pix ou cartão): mensal (30 dias), anual (12 meses) ou, em campanhas, vitalício. É um pagamento único, sem renovação automática e sem cobrança surpresa. O preço aparece antes do pagamento; mudanças de preço valem só para compras novas.',
+      'Garantia de 7 dias: você pode desistir em até 7 dias do pagamento e receber todo o valor de volta (Código de Defesa do Consumidor, art. 49).',
+      'Quando o plano acaba, a conta volta para o plano grátis e nada é apagado: o que você criou continua, e criar além do limite fica para o plano completo.',
+      'O vitalício vale enquanto o app existir. Se um dia o serviço for encerrado, avisaremos com pelo menos 90 dias de antecedência.',
+      'Cupons e campanhas têm prazo e regras próprias, mostrados antes do pagamento, e não se somam.',
     ],
   },
   {

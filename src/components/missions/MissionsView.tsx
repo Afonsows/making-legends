@@ -14,6 +14,8 @@ import { Mission } from '../../core/types';
 import { isBoard } from '../../core/board';
 import { Menu } from '../ui/kit';
 import { Flag, History, Plus } from 'lucide-react';
+import { usePremiumGate } from '../../state/billingSelectors';
+import { PlanBanner } from '../billing/PlanBanner';
 
 interface MissionsViewProps {
 }
@@ -30,6 +32,7 @@ export const MissionsView: React.FC<MissionsViewProps> = () => {
   const openDetailModal = useChallengeStore((s) => s.openDetailModal);
   const { open } = useChallengeViews();
   const loose = useLooseMissions();
+  const { guard } = usePremiumGate();
 
   // Modal de hábito: editar um existente ou criar em um desafio (null = avulso)
   const [editing, setEditing] = useState<Mission | null>(null);
@@ -57,6 +60,9 @@ export const MissionsView: React.FC<MissionsViewProps> = () => {
         menuItems={[{ label: 'Histórico de missões', icon: History, onSelect: () => setIsHistoryOpen(true) }]}
       />
 
+      {/* Teste grátis acabando ou plano grátis no limite */}
+      <PlanBanner />
+
       {/* Portão da semana: o chefe é a meta da semana */}
       <WeeklyGateCard />
 
@@ -68,7 +74,7 @@ export const MissionsView: React.FC<MissionsViewProps> = () => {
           key={view.challenge.id}
           view={view}
           onOpen={() => openDetailModal(view.challenge.id)}
-          onAddHabit={() => setAddTo(view.challenge.id)}
+          onAddHabit={() => guard('missions', () => setAddTo(view.challenge.id))}
           onEditHabit={setEditing}
         />
       ))}
@@ -86,7 +92,7 @@ export const MissionsView: React.FC<MissionsViewProps> = () => {
               <Menu
                 label="Opções dos hábitos avulsos"
                 items={[
-                  { label: 'Adicionar hábito avulso', icon: Plus, onSelect: () => setAddTo(null) },
+                  { label: 'Adicionar hábito avulso', icon: Plus, onSelect: () => guard('missions', () => setAddTo(null)) },
                   { label: 'Começar um desafio com eles', icon: Flag, onSelect: () => openStartChallengeModal('loose') },
                 ]}
               />

@@ -26,6 +26,9 @@ import {
 import { MindfulnessTrack } from './MindfulnessTrack';
 import { JournalTool } from './JournalTool';
 import { Segmented } from '../ui/kit';
+import { usePremiumGate } from '../../state/billingSelectors';
+import { useBillingStore } from '../../state/useBillingStore';
+import { reasonText, toolFeature } from '../../core/billing';
 
 type ActiveTool = 'nutrition' | 'pomodoro' | 'books' | 'meditation' | 'seallock' | 'workout' | 'body' | 'journal' | null;
 
@@ -72,7 +75,18 @@ export const ToolsHub: React.FC = () => {
   const { pushToast } = useUserStore();
   const { theme } = useTheme();
 
-  const [activeTool, setActiveTool] = useState<ActiveTool>('nutrition');
+  const gate = usePremiumGate();
+  const toolLocked = (id: string | null) => {
+    const feature = id ? toolFeature(id) : null;
+    return feature !== null && gate.locked(feature);
+  };
+  // No plano grátis o Arsenal abre numa ferramenta liberada
+  const [activeTool, setActiveTool] = useState<ActiveTool>(() => (toolLocked('nutrition') ? 'body' : 'nutrition'));
+  const activeLocked = toolLocked(activeTool);
+  const lockedFeature = activeLocked && activeTool ? toolFeature(activeTool) : null;
+  // Ferramenta paga no plano grátis: nada do conteúdo dela aparece
+  const shownTool: ActiveTool | null = activeLocked ? null : activeTool;
+  const openPaywall = useBillingStore((s) => s.openPaywall);
 
   // Pomodoro guardado na store com horário de término: não se perde ao trocar de aba
   const [, setTick] = useState(0);
@@ -254,17 +268,29 @@ export const ToolsHub: React.FC = () => {
             >
               <Icon className="w-4 h-4" />
               {(tool.id && TOOL_SHORT_LABEL[tool.id]) || tool.name}
+              {toolLocked(tool.id) && <Lock className="w-3 h-3 text-ink3" aria-label="plano completo" />}
             </button>
           );
         })}
       </div>
 
       {/* Conteúdo da Ferramenta Ativa */}
+      {lockedFeature && (
+        <div className="card p-5 space-y-3">
+          <p className="text-[15px] font-semibold text-ink flex items-center gap-2">
+            <Lock className="w-4 h-4 text-gold" /> {toolsList.find((t) => t.id === activeTool)?.name}
+          </p>
+          <p className="text-[13.5px] text-ink2">{toolsList.find((t) => t.id === activeTool)?.desc}. {reasonText(lockedFeature, gate.state.limits)}</p>
+          <button type="button" onClick={() => openPaywall(lockedFeature)} className="btn btn-primary btn-sm">
+            Ver planos
+          </button>
+        </div>
+      )}
 
-      {activeTool === 'journal' && <JournalTool />}
+      {shownTool === 'journal' && <JournalTool />}
 
       {/* 1. DIÁRIO DE NUTRIÇÃO */}
-      {activeTool === 'nutrition' && (
+      {shownTool === 'nutrition' && (
         <div className="bg-slate-900 border border-slate-700/80 rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <div className="flex items-center gap-2">
@@ -363,7 +389,7 @@ export const ToolsHub: React.FC = () => {
       )}
 
       {/* 2. TÉCNICA DE CONCENTRAÇÃO (POMODORO) */}
-      {activeTool === 'pomodoro' && (
+      {shownTool === 'pomodoro' && (
         <div className="bg-shinobi-card rounded-2xl border border-shinobi-border p-6 text-center space-y-6">
           <div className="flex items-center justify-center gap-2">
             <Timer className="w-6 h-6 text-purple-400" />
@@ -446,7 +472,7 @@ export const ToolsHub: React.FC = () => {
       )}
 
       {/* 3. PERGAMINHOS DE CONHECIMENTO */}
-      {activeTool === 'books' && (
+      {shownTool === 'books' && (
         <div className="bg-shinobi-card rounded-2xl border border-shinobi-border p-4 space-y-4">
           <div className="flex items-center justify-between border-b border-shinobi-border pb-3">
             <div className="flex items-center gap-2">
@@ -496,7 +522,7 @@ export const ToolsHub: React.FC = () => {
       )}
 
       {/* 4. MEDITAÇÃO */}
-      {activeTool === 'meditation' && (
+      {shownTool === 'meditation' && (
         <div className="space-y-4">
           <Segmented
             options={[
@@ -577,7 +603,7 @@ export const ToolsHub: React.FC = () => {
       )}
 
       {/* 5. SELO DE BLOQUEIO (APP LOCK / SCREEN TIME) */}
-      {activeTool === 'seallock' && (
+      {shownTool === 'seallock' && (
         <div className="bg-shinobi-card rounded-2xl border border-shinobi-border p-6 text-center space-y-4">
           <div className="w-16 h-16 rounded-full bg-amber-500/20 border border-amber-500 mx-auto flex items-center justify-center text-2xl ">
             <Lock className="w-8 h-8 text-amber-400" />
@@ -628,7 +654,7 @@ export const ToolsHub: React.FC = () => {
       )}
 
       {/* 6. REGISTRO DE TREINAMENTO (TAIJUTSU) */}
-      {activeTool === 'workout' && (
+      {shownTool === 'workout' && (
         <div className="bg-shinobi-card rounded-2xl border border-shinobi-border p-4 space-y-4">
           <div className="flex items-center justify-between border-b border-shinobi-border pb-3">
             <div className="flex items-center gap-2">
@@ -708,7 +734,7 @@ export const ToolsHub: React.FC = () => {
       )}
 
       {/* 7. DIÁRIO DO CORPO (SONO & ÁGUA) */}
-      {activeTool === 'body' && (
+      {shownTool === 'body' && (
         <div className="bg-shinobi-card rounded-2xl border border-shinobi-border p-4 space-y-4">
           <div className="flex items-center justify-between border-b border-shinobi-border pb-3">
             <div className="flex items-center gap-2">
