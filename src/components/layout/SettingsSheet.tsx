@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, ChevronRight, Cloud, CloudOff, Crown, Download, FileText, ShieldCheck } from 'lucide-react';
+import { BarChart3, Bell, ChevronRight, Cloud, CloudOff, Crown, Download, FileText, ShieldCheck, Smartphone } from 'lucide-react';
 import { useAccessState } from '../../state/billingSelectors';
 import { useBillingStore } from '../../state/useBillingStore';
 import { accessLabel } from '../../core/billing';
@@ -8,12 +8,17 @@ import { ThemeMode, useUIStore } from '../../state/useUIStore';
 import { Segmented, Sheet, Switch } from '../ui/kit';
 import { appVersionLabel } from '../../utils/appUpdates';
 import { downloadBackupFile } from '../../utils/backup';
+import { isStandalone } from '../../utils/install';
+import { useInstallGuide } from '../pwa/InstallGuide';
+import { useAdminStore } from '../../state/useAdminStore';
 
 interface SettingsSheetProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenNotifications: () => void;
   onOpenAuth: () => void;
+  /** Painel do Sistema (só para a conta do dono) */
+  onOpenMetrics: () => void;
   isCloudSynced: boolean;
   accountEmail?: string;
 }
@@ -50,9 +55,12 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   onClose,
   onOpenNotifications,
   onOpenAuth,
+  onOpenMetrics,
   isCloudSynced,
   accountEmail,
 }) => {
+  const isAdmin = useAdminStore((s) => s.isAdmin);
+  const showInstall = useInstallGuide((s) => s.show);
   const { themeMode, setThemeMode } = useUIStore();
   const soundEnabled = useUserStore((s) => s.profile.notificationSettings.soundEnabled !== false);
   const remindersOn = useUserStore((s) => s.profile.notificationSettings.enabled);
@@ -108,6 +116,34 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             }}
           />
         </section>
+
+        {(!isStandalone() || isAdmin) && (
+          <section>
+            <div className="t-label mb-1">App</div>
+            {!isStandalone() && (
+              <Row
+                icon={Smartphone}
+                title="Instalar na tela de início"
+                detail="Abre como app, funciona sem internet e libera os lembretes"
+                onClick={() => {
+                  onClose();
+                  showInstall();
+                }}
+              />
+            )}
+            {isAdmin && (
+              <Row
+                icon={BarChart3}
+                title="Painel do Sistema"
+                detail="Quem usa, quem volta e quem paga (só você vê)"
+                onClick={() => {
+                  onClose();
+                  onOpenMetrics();
+                }}
+              />
+            )}
+          </section>
+        )}
 
         <section>
           <div className="t-label mb-1">Seus dados</div>

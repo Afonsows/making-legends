@@ -10,6 +10,7 @@ Projeto em produção: `fqpgfnowhpgninqlnsgv` (organização "Mastigando Livros"
 | `20261205000300_avatars_storage.sql` | Bucket `avatars` com uma pasta por pessoa | **Não aplicada**: o app ainda guarda a foto em `avatar_config`; aplicar quando a foto passar para o Storage |
 | `20261205000400_waitlist_push.sql` | Lista de espera (só inserir) e inscrições de Web Push | Aplicada em 05/12/2026 |
 | `20261206000000_billing.sql` | Cobrança (Portão C): `app_config`, `plans`, `campaigns`, `checkouts`, `payments` e as funções `quote_plan`, `register_payment`, `recompute_subscription` e `my_entitlement` | Aplicada em 05/12/2026, com a cobrança **desligada** |
+| `20261207000000_metrics.sql` | Painel do Sistema (Portão B): `admins`, `am_i_admin()`, `admin_metrics()` e `feedback` (motivo de quem termina o teste sem assinar) | Aplicada em 05/12/2026 |
 
 Aplicadas pelo editor SQL do painel, numa transação só, com o histórico gravado em
 `supabase_migrations.schema_migrations` (o `db push` do CLI pula as que já estão lá).
@@ -85,6 +86,18 @@ Segredos (Edge Functions → Secrets): `MP_ACCESS_TOKEN` (obrigatório), `MP_WEB
 
 Campanha (exemplo): `insert into public.campaigns (title, percent_off, plan_ids, enables_lifetime, starts_at, ends_at) values ('Black Friday', 30, '{mensal,anual,vitalicio}', true, now(), now() + interval '5 days');`
 Com `code` preenchido ela vira cupom; sem `code`, vale para todo mundo e aparece na tela de planos e em `/planos`.
+
+## Painel do Sistema (Portão B)
+
+Em Ajustes → Painel do Sistema, só para quem está em `public.admins` (hoje, a conta do dono).
+Tudo sai do banco, sem rastreador de terceiros: "usou o app num dia" = ganhou XP naquele dia
+(`profiles.avatar_config._dayLog`). Contas de administrador ficam fora dos números.
+
+- **Retenção por janela**: dia 1, dias 7 a 13 e dias 30 a 36 depois do cadastro, contando só quem já passou da janela inteira.
+- **Régua do app nativo** (em `src/core/metrics.ts`, `REGUA`): depois de 60 dias de vendas abertas e 300 cadastros, 10% ou mais usando entre os dias 30 e 36 e 3% ou mais pagando.
+- **Pergunta de quem sai**: com a cobrança ligada, quem termina o teste sem assinar vê uma pergunta, uma vez só; a resposta vai para `feedback`.
+
+Para dar acesso a outra pessoa: `insert into public.admins (user_id) values ('<uuid>');`
 
 ## Próximo passo: XP validado no servidor
 

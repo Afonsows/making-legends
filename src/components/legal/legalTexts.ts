@@ -8,6 +8,8 @@
  * Mudou o texto? Troque LEGAL_VERSION: quem já aceitou vê o pedido de novo.
  * Ao ligar a cobrança (app_config.billing_enabled): tirar a frase "As vendas
  * ainda não abriram" dos Planos e trocar a versão. O e-mail de suporte já está lá.
+ * A troca de versão também cobre os acréscimos de 05/12 (métricas gerais e a
+ * resposta de quem termina o teste), que não mudam o que já era coletado.
  */
 
 export const LEGAL_VERSION = '2026-12-05.2';
@@ -33,6 +35,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Progresso no jogo: missões, marcações por dia, XP, Ouro, ranks, desafios, quadros de operação, compras na loja do jogo e configurações de lembrete.',
       'Dados de saúde e bem-estar (dados sensíveis): respostas da Avaliação de Despertar (frequência de exercício, sono, alimentação, água, altura, peso e se há restrição médica para atividade física), registros do Arsenal (nutrição, treino, água e sono), medidas corporais, fotos de antes e depois e o diário, se você usar.',
       'Pagamentos: plano escolhido, valor, data e situação do pagamento. Os dados do cartão e do Pix ficam com o Mercado Pago: o app nunca os recebe.',
+      'Respostas que você decidir enviar, como o motivo de não assinar quando o teste grátis acaba.',
       'Não coletamos localização, contatos, dados de publicidade nem a lista de apps do seu aparelho.',
     ],
   },
@@ -42,6 +45,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Para fazer o jogo funcionar: calcular XP, ranks, sequência e desafios, sugerir missões do seu nível e mostrar a sua evolução.',
       'Para sincronizar os seus aparelhos quando você cria uma conta.',
       'Para lembretes que você mesmo configura.',
+      'Para medir, em números gerais, se o app ajuda as pessoas a manter hábitos (quantas voltam e por quantos dias, quantas assinam), a partir do progresso que o app já sincroniza. Não usamos rastreadores de terceiros, e esses números não identificam ninguém.',
       'Os dados de saúde são usados só para personalizar o jogo (por exemplo, definir o rank inicial de Força e Vitalidade). Eles não são vendidos, não vão para anúncios e não são usados para decisões fora do app.',
     ],
   },
