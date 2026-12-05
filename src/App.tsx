@@ -21,7 +21,7 @@ import { ChallengeResetModal } from './components/modals/ChallengeResetModal';
 import { ChallengeCompletionModal } from './components/modals/ChallengeCompletionModal';
 import { CreateChallengeModal } from './components/challenges/CreateChallengeModal';
 import { ChallengeDetailModal } from './components/challenges/ChallengeDetailModal';
-import { IosInstallModal } from './components/pwa/IosInstallModal';
+import { InstallGuide, useInstallGuide } from './components/pwa/InstallGuide';
 import { NotificationSettingsModal } from './components/pwa/NotificationSettingsModal';
 import { AuthModal } from './components/auth/AuthModal';
 
@@ -41,6 +41,9 @@ import { ConsentUpdateModal } from './components/legal/ConsentChecks';
 import { useBillingStore } from './state/useBillingStore';
 import { PaywallSheet } from './components/billing/PaywallSheet';
 import { PaymentReturn } from './components/billing/PaymentReturn';
+import { TrialExitSurvey } from './components/billing/TrialExitSurvey';
+import { MetricsSheet } from './components/admin/MetricsSheet';
+import { useAdminStore } from './state/useAdminStore';
 
 export const AppContent: React.FC = () => {
   const {
@@ -52,7 +55,7 @@ export const AppContent: React.FC = () => {
   const setActiveTab = useUIStore((s) => s.setActiveTab);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   useAchievementToasts();
-  const [isIosModalOpen, setIsIosModalOpen] = useState(false);
+  const [isMetricsOpen, setIsMetricsOpen] = useState(false);
   const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   // Aberto pelo link de "esqueci a senha" do e-mail
@@ -91,6 +94,7 @@ export const AppContent: React.FC = () => {
           setCurrentUser({ email: session.user.email, id: session.user.id });
           syncService.setUser(session.user.id);
           useBillingStore.getState().setUser(session.user.id);
+          useAdminStore.getState().setUser(session.user.id);
           await syncService.sync();
         }
       })
@@ -102,12 +106,14 @@ export const AppContent: React.FC = () => {
         setCurrentUser({ email: session.user.email, id: session.user.id });
         syncService.setUser(session.user.id);
         useBillingStore.getState().setUser(session.user.id);
+        useAdminStore.getState().setUser(session.user.id);
         if (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY') void syncService.sync();
         if (event === 'PASSWORD_RECOVERY') setIsNewPasswordOpen(true);
       } else {
         setCurrentUser(null);
         syncService.setUser(null);
         useBillingStore.getState().setUser(null);
+        useAdminStore.getState().setUser(null);
       }
     });
 
@@ -152,6 +158,7 @@ export const AppContent: React.FC = () => {
     await supabase.auth.signOut();
     syncService.setUser(null);
     useBillingStore.getState().setUser(null);
+    useAdminStore.getState().setUser(null);
     setCurrentUser(null);
     setIsAuthModalOpen(false);
   };
@@ -208,6 +215,7 @@ export const AppContent: React.FC = () => {
         onClose={() => setIsSettingsOpen(false)}
         onOpenNotifications={() => setIsNotifModalOpen(true)}
         onOpenAuth={() => setIsAuthModalOpen(true)}
+        onOpenMetrics={() => setIsMetricsOpen(true)}
         isCloudSynced={!!currentUser}
         accountEmail={currentUser?.email}
       />
@@ -228,14 +236,14 @@ export const AppContent: React.FC = () => {
       {/* Planos e volta do pagamento */}
       <PaywallSheet isLoggedIn={Boolean(currentUser?.id)} onOpenAuth={() => setIsAuthModalOpen(true)} />
       <PaymentReturn />
-      <IosInstallModal
-        isOpen={isIosModalOpen}
-        onClose={() => setIsIosModalOpen(false)}
-      />
+      <TrialExitSurvey userId={currentUser?.id ?? null} />
+      {/* Instalar na tela de início e painel do dono */}
+      <InstallGuide />
+      <MetricsSheet isOpen={isMetricsOpen} onClose={() => setIsMetricsOpen(false)} />
       <NotificationSettingsModal
         isOpen={isNotifModalOpen}
         onClose={() => setIsNotifModalOpen(false)}
-        onOpenIosGuide={() => setIsIosModalOpen(true)}
+        onOpenIosGuide={() => useInstallGuide.getState().show('ios')}
       />
       {newPasswordModal}
       {/* Conta na nuvem sem o aceite da versão atual dos termos e dos dados de saúde */}

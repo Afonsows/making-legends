@@ -16,6 +16,7 @@ import { Menu } from '../ui/kit';
 import { Flag, History, Plus } from 'lucide-react';
 import { usePremiumGate } from '../../state/billingSelectors';
 import { PlanBanner } from '../billing/PlanBanner';
+import { InstallCard } from '../pwa/InstallGuide';
 
 interface MissionsViewProps {
 }
@@ -62,6 +63,7 @@ export const MissionsView: React.FC<MissionsViewProps> = () => {
 
       {/* Teste grátis acabando ou plano grátis no limite */}
       <PlanBanner />
+      <InstallCard />
 
       {/* Portão da semana: o chefe é a meta da semana */}
       <WeeklyGateCard />
