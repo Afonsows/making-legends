@@ -383,6 +383,8 @@ export interface BoardTemplate {
   dailyGoalPct: number;
   sections: BoardSection[];
   milestones: Omit<BoardMilestone, 'id'>[];
+  /** Fases (quadro importado). */
+  stages?: BoardStage[];
 }
 
 const NETWORKS = [

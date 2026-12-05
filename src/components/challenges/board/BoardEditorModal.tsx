@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useChallengeStore } from '../../../state/useChallengeStore';
-import { BoardMilestone, BoardRow, BoardSection, UserChallenge } from '../../../core/types';
+import { BoardMilestone, BoardRow, BoardSection, BoardStage, UserChallenge } from '../../../core/types';
 import { goalPctOf, newBoardId, sectionCells, sectionEnded } from '../../../core/board';
-import { getTodayString } from '../../../core/dateUtils';
+import { addDaysToDateString, formatDateBR, getTodayString } from '../../../core/dateUtils';
+import { BoardFile } from '../../../core/boardTransfer';
+import { BoardImportPanel } from './BoardTransfer';
 import { PillarId } from '../../../theme/types';
 import { Menu, pillarColor } from '../../ui/kit';
 import { sectionColor } from './BoardChallengeView';
-import { ArrowDown, ArrowUp, CalendarDays, Columns3, List, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarDays, CalendarRange, Columns3, Flag, List, Plus, StopCircle, Trash2, X } from 'lucide-react';
 import { SystemFrame } from '../../ui/SystemFrame';
 
 /** Linha presa a outros dias (tarefa do dia de uma fase): fica fora do editor e volta ao salvar. */
@@ -55,6 +57,9 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
   const [goal, setGoal] = useState(80);
   const [milestones, setMilestones] = useState<BoardMilestone[]>([]);
   const [openWeekdays, setOpenWeekdays] = useState<string | null>(null);
+  const [openPeriod, setOpenPeriod] = useState<string | null>(null);
+  const [stages, setStages] = useState<BoardStage[]>([]);
+  const [importNote, setImportNote] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -69,7 +74,10 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
     );
     setGoal(goalPctOf(challenge));
     setMilestones(JSON.parse(JSON.stringify(challenge.milestones || [])));
+    setStages(JSON.parse(JSON.stringify(challenge.stages || [])));
     setOpenWeekdays(null);
+    setOpenPeriod(null);
+    setImportNote(null);
   }, [isOpen, challenge]);
 
   if (!isOpen) return null;
@@ -100,8 +108,45 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
     setSections((list) => [...list, section]);
   };
 
+  const today = getTodayString();
+  const yesterday = addDaysToDateString(today, -1);
+  /** A seção já valeu em dias passados (remover mudaria o histórico). */
+  const hasHistory = (section: BoardSection) => challenge.startDate < today && (!section.activeFrom || section.activeFrom < today);
+
   const removeSection = (section: BoardSection) => {
-    if (window.confirm(`Remover a seção "${section.title}" do quadro?`)) setSections((list) => list.filter((s) => s.id !== section.id));
+    const msg = hasHistory(section)
+      ? `Remover "${section.title}" também tira as tarefas dela dos dias passados (a adesão muda). Para trocar de fase sem mexer no histórico, use "Encerrar seção". Remover mesmo assim?`
+      : `Remover a seção "${section.title}" do quadro?`;
+    if (window.confirm(msg)) setSections((list) => list.filter((s) => s.id !== section.id));
+  };
+
+  /** Encerra a seção: some do dia seguinte ao último dia, e o histórico fica. */
+  const endSection = (section: BoardSection, lastDay: string) => patchSection(section.id, { activeUntil: lastDay });
+
+  const addStage = () => {
+    const last = [...stages].sort((a, b) => a.from.localeCompare(b.from)).pop();
+    // Começa hoje; se a última fase também começou hoje (ou depois), começa no dia seguinte a ela
+    const from = last && last.from >= today ? addDaysToDateString(last.from, 1) : today;
+    setStages((list) => [
+      // A fase anterior termina na véspera da nova
+      ...list.map((s) => (s === last && !s.until ? { ...s, until: addDaysToDateString(from, -1) } : s)),
+      { id: newBoardId('f'), label: `Fase ${list.length + 1}`, from },
+    ]);
+  };
+
+  /** Usa um quadro colado: as seções que ficaram de fora são encerradas ontem (o histórico fica). */
+  const applyImport = (file: BoardFile) => {
+    const incoming = new Set(file.sections.map((s) => s.id));
+    const kept = sections
+      .filter((s) => !incoming.has(s.id) && hasHistory(s))
+      .map((s) => ({ ...s, activeUntil: s.activeUntil && s.activeUntil < yesterday ? s.activeUntil : yesterday }));
+    setSections([...kept, ...JSON.parse(JSON.stringify(file.sections))]);
+    setGoal(file.dailyGoalPct);
+    if (file.stages) setStages(JSON.parse(JSON.stringify(file.stages)));
+    if (file.milestones) setMilestones(file.milestones.map((m) => ({ ...m, id: newBoardId('m') })));
+    setImportNote(
+      `Estrutura de "${file.title}" carregada${kept.length ? `; ${kept.length} seção(ões) antiga(s) encerrada(s) ontem para manter o histórico` : ''}. Confira e toque em Salvar quadro.`
+    );
   };
 
   // Tarefas obrigatórias de hoje (respeita dias da semana e o período de cada fase)
@@ -112,7 +157,19 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
     const ended = (challenge.sections || []).filter((s) => sectionEnded(s, today));
     const otherDays = new Map((challenge.sections || []).map((s) => [s.id, s.rows.filter((r) => rowOfOtherDay(r, today))]));
     const merged = sections.map((s) => ({ ...s, rows: [...s.rows, ...(otherDays.get(s.id) || [])] }));
-    updateBoard(challenge.id, { sections: [...ended, ...merged], dailyGoalPct: goal, milestones });
+    const cleanStages = stages
+      .filter((s) => s.label.trim() && s.from)
+      .map((s) => ({ ...s, label: s.label.trim(), ...(s.until && s.until >= s.from ? {} : { until: undefined }) }))
+      .map(({ until, note, ...rest }) => ({ ...rest, ...(until ? { until } : {}), ...(note?.trim() ? { note: note.trim() } : {}) }))
+      .sort((a, b) => a.from.localeCompare(b.from));
+    // Seções encerradas agora entram junto com as já encerradas (sem duplicar)
+    const editedIds = new Set(merged.map((s) => s.id));
+    updateBoard(challenge.id, {
+      sections: [...ended.filter((s) => !editedIds.has(s.id)), ...merged],
+      dailyGoalPct: goal,
+      milestones,
+      stages: cleanStages,
+    });
     onClose();
   };
 
@@ -188,6 +245,9 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
                     items={[
                       { label: 'Subir seção', icon: ArrowUp, onSelect: () => setSections((l) => move(l, sIdx, -1)), hidden: sIdx === 0 },
                       { label: 'Descer seção', icon: ArrowDown, onSelect: () => setSections((l) => move(l, sIdx, 1)), hidden: sIdx === sections.length - 1 },
+                      { label: 'Período da seção', icon: CalendarRange, onSelect: () => setOpenPeriod(openPeriod === section.id ? null : section.id) },
+                      { label: 'Encerrar seção (último dia: hoje)', icon: StopCircle, onSelect: () => endSection(section, today) },
+                      { label: 'Encerrar seção (último dia: ontem)', icon: StopCircle, onSelect: () => endSection(section, yesterday), hidden: !hasHistory(section) },
                       { label: 'Remover seção', icon: Trash2, onSelect: () => removeSection(section), danger: true },
                     ]}
                   />
@@ -215,7 +275,23 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
                       <i className="w-2.5 h-2.5 rounded-full" style={{ background: pillarColor(section.pillarId) }} /> Cor do atributo
                     </button>
                   )}
+                  {(section.activeFrom || section.activeUntil) && (
+                    <button type="button" className="chip" onClick={() => setOpenPeriod(openPeriod === section.id ? null : section.id)}>
+                      <CalendarRange className="w-3.5 h-3.5" />
+                      {section.activeFrom ? `de ${formatDateBR(section.activeFrom)}` : 'desde o início'}
+                      {section.activeUntil ? ` até ${formatDateBR(section.activeUntil)}` : ''}
+                    </button>
+                  )}
                 </div>
+
+                {openPeriod === section.id && (
+                  <PeriodFields
+                    from={section.activeFrom}
+                    until={section.activeUntil}
+                    onChange={(p) => patchSection(section.id, { activeFrom: p.from, activeUntil: p.until })}
+                    note="Fora do período a seção some do dia e não entra na meta. Os dias passados continuam como estavam."
+                  />
+                )}
 
                 {/* Colunas (tabela) */}
                 {section.kind === 'matrix' && (
@@ -285,6 +361,16 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
                             >
                               Extra
                             </button>
+                            {(row.activeFrom || row.activeUntil) && (
+                              <button
+                                type="button"
+                                onClick={() => setOpenPeriod(openPeriod === `${section.id}/${row.id}` ? null : `${section.id}/${row.id}`)}
+                                className="chip !h-7 !px-2 !text-[11px]"
+                                title="Período da tarefa"
+                              >
+                                {row.activeFrom === row.activeUntil && row.activeFrom ? formatDateBR(row.activeFrom).slice(0, 5) : `até ${row.activeUntil ? formatDateBR(row.activeUntil).slice(0, 5) : '…'}`}
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => setOpenWeekdays(wdOpen ? null : `${section.id}/${row.id}`)}
@@ -310,6 +396,19 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
                                   hidden: rIdx === section.rows.length - 1,
                                 },
                                 {
+                                  label: 'Valer por um período',
+                                  icon: CalendarRange,
+                                  onSelect: () => {
+                                    if (!row.activeFrom && !row.activeUntil) patchRow(section.id, row.id, { activeFrom: today, activeUntil: addDaysToDateString(today, 6) });
+                                    setOpenPeriod(`${section.id}/${row.id}`);
+                                  },
+                                },
+                                {
+                                  label: 'Valer só hoje',
+                                  icon: Flag,
+                                  onSelect: () => patchRow(section.id, row.id, { activeFrom: today, activeUntil: today }),
+                                },
+                                {
                                   label: 'Remover',
                                   icon: Trash2,
                                   danger: true,
@@ -318,6 +417,14 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
                               ]}
                             />
                           </div>
+                          {openPeriod === `${section.id}/${row.id}` && (
+                            <PeriodFields
+                              from={row.activeFrom}
+                              until={row.activeUntil}
+                              onChange={(p) => patchRow(section.id, row.id, { activeFrom: p.from, activeUntil: p.until })}
+                              note="A tarefa só aparece (e só conta na meta) entre estas datas."
+                            />
+                          )}
                           {wdOpen && (
                             <div className="flex items-center gap-1 mt-1.5 animate-in fade-in">
                               {WEEKDAYS.map((label, d) => {
@@ -379,6 +486,80 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
             </button>
           </div>
 
+          {/* Fases */}
+          <div className="card p-4">
+            <div className="text-[15px] font-semibold text-ink">Fases</div>
+            <p className="text-[13px] text-ink2 mt-0.5">Nome, início e fim de cada fase (ex.: Fase 1, Reestruturação, Fase 2). Aparecem no resumo do quadro.</p>
+            <ul className="mt-3 space-y-3">
+              {stages.map((st) => (
+                <li key={st.id} className="space-y-1.5 border-l-2 border-accent/40 pl-3">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={st.label}
+                      onChange={(e) => setStages((l) => l.map((x) => (x.id === st.id ? { ...x, label: e.target.value } : x)))}
+                      className="field !min-h-[2.25rem] text-[14px] font-semibold"
+                      aria-label="Nome da fase"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setStages((l) => l.filter((x) => x.id !== st.id))}
+                      className="icon-btn !w-9 !h-9 shrink-0"
+                      aria-label={`Remover ${st.label}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2 text-[12px] text-ink2 flex-wrap">
+                    <span>De</span>
+                    <input
+                      type="date"
+                      value={st.from}
+                      onChange={(e) => setStages((l) => l.map((x) => (x.id === st.id ? { ...x, from: e.target.value } : x)))}
+                      className="field !min-h-[2rem] !w-auto !px-2 text-[13px]"
+                      aria-label="Início da fase"
+                    />
+                    <span>até</span>
+                    <input
+                      type="date"
+                      value={st.until || ''}
+                      onChange={(e) => setStages((l) => l.map((x) => (x.id === st.id ? { ...x, until: e.target.value || undefined } : x)))}
+                      className="field !min-h-[2rem] !w-auto !px-2 text-[13px]"
+                      aria-label="Fim da fase (vazio = até o fim)"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={st.note || ''}
+                    placeholder="Nota (opcional): o que a fase pede"
+                    onChange={(e) => setStages((l) => l.map((x) => (x.id === st.id ? { ...x, note: e.target.value } : x)))}
+                    className="field !min-h-[2rem] text-[13px]"
+                    aria-label="Nota da fase"
+                  />
+                </li>
+              ))}
+            </ul>
+            <button type="button" onClick={addStage} className="btn btn-ghost btn-sm mt-3">
+              <Plus className="w-4 h-4" /> Nova fase
+            </button>
+          </div>
+
+          {/* Importar estrutura */}
+          <details className="card p-4">
+            <summary className="text-[15px] font-semibold text-ink cursor-pointer">Importar estrutura (texto do quadro)</summary>
+            <div className="mt-3">
+              {importNote ? (
+                <p className="text-[13px] text-ok">{importNote}</p>
+              ) : (
+                <BoardImportPanel
+                  hint="Troca seções, fases, meta e datas por um quadro colado (exportado ou escrito pelo Claude). Seções com o mesmo id mantêm as marcações; as que saírem são encerradas ontem."
+                  actionLabel="Usar esta estrutura"
+                  onImport={applyImport}
+                />
+              )}
+            </div>
+          </details>
+
           {/* Datas marcantes */}
           <div className="card p-4">
             <div className="text-[15px] font-semibold text-ink">Datas marcantes</div>
@@ -433,3 +614,38 @@ export const BoardEditorModal: React.FC<BoardEditorModalProps> = ({ isOpen, onCl
     </div>
   );
 };
+
+/** Datas de início e fim (vazias = sem limite) de uma seção ou tarefa. */
+const PeriodFields: React.FC<{
+  from?: string;
+  until?: string;
+  onChange: (p: { from?: string; until?: string }) => void;
+  note: string;
+}> = ({ from, until, onChange, note }) => (
+  <div className="mt-1.5 mb-1 rounded-lg bg-surface2 p-2.5 space-y-1.5 animate-in fade-in">
+    <div className="flex items-center gap-2 text-[12px] text-ink2 flex-wrap">
+      <span>De</span>
+      <input
+        type="date"
+        value={from || ''}
+        onChange={(e) => onChange({ from: e.target.value || undefined, until })}
+        className="field !min-h-[2rem] !w-auto !px-2 text-[13px]"
+        aria-label="Começa em"
+      />
+      <span>até</span>
+      <input
+        type="date"
+        value={until || ''}
+        onChange={(e) => onChange({ from, until: e.target.value || undefined })}
+        className="field !min-h-[2rem] !w-auto !px-2 text-[13px]"
+        aria-label="Termina em"
+      />
+      {(from || until) && (
+        <button type="button" onClick={() => onChange({ from: undefined, until: undefined })} className="text-ink3 hover:text-ink underline">
+          sem limite
+        </button>
+      )}
+    </div>
+    <p className="text-[11.5px] text-ink3">{note}</p>
+  </div>
+);

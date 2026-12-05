@@ -4,6 +4,7 @@ import { UserChallenge, Mission, BoardSection, BoardMilestone, BoardStage } from
 import {
   BOARD_FIXES,
   BOARD_TEMPLATES,
+  BoardTemplate,
   boardGrantPrefix,
   desiredBoardGrants,
   instantiateTemplate,
@@ -329,7 +330,7 @@ interface ChallengeStoreState {
   // ── Quadro de operação ──
   /** Cria um desafio em formato de quadro a partir de um modelo (começa hoje, salvo `startDate`). */
   createBoardChallenge: (
-    templateId: string,
+    templateId: string | BoardTemplate,
     overrides?: { title?: string; targetDays?: number; startDate?: string }
   ) => UserChallenge | null;
   /**
@@ -520,7 +521,8 @@ export const useChallengeStore = create<ChallengeStoreState>()(
         },
 
         createBoardChallenge: (templateId, overrides = {}) => {
-          const template = BOARD_TEMPLATES.find((t) => t.id === templateId);
+          // Um modelo da lista ou um quadro importado (texto colado)
+          const template = typeof templateId === 'string' ? BOARD_TEMPLATES.find((t) => t.id === templateId) : templateId;
           if (!template) return null;
           const today = getTodayString();
           const startDate = overrides.startDate || today;
@@ -548,6 +550,7 @@ export const useChallengeStore = create<ChallengeStoreState>()(
             marks: {},
             dailyGoalPct: template.dailyGoalPct,
             milestones,
+            ...(template.stages?.length ? { stages: JSON.parse(JSON.stringify(template.stages)) } : {}),
             // O modelo já vem com os ajustes da sua categoria
             boardFixes: BOARD_FIXES.filter((f) => f.category === template.category).map((f) => f.id),
           };

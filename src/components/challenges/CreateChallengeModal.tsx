@@ -5,6 +5,7 @@ import { useUserStore } from '../../state/useUserStore';
 import { useChallengeViews, useLooseMissions } from '../../state/challengeSelectors';
 import { useTheme } from '../../theme/ThemeContext';
 import { BOARD_TEMPLATES } from '../../core/board';
+import { BoardImportPanel } from './board/BoardTransfer';
 import { MAX_CHALLENGE_DAYS, MIN_CHALLENGE_DAYS, getChallengeCompletionReward } from '../../core/challenges';
 import { addDaysToDateString, getTodayString } from '../../core/dateUtils';
 import { Mission } from '../../core/types';
@@ -183,6 +184,31 @@ export const CreateChallengeModal: React.FC = () => {
                 <span className="block text-xs text-ink3 mt-2 tabular">{t.targetDays} dias · começa hoje</span>
               </button>
             ))}
+            <details className="card p-4">
+              <summary className="text-[15px] font-semibold text-ink cursor-pointer">📋 Importar quadro (texto ou arquivo)</summary>
+              <div className="mt-3">
+                <BoardImportPanel
+                  hint="Cole um quadro exportado do app ou escrito pelo Claude. Começa hoje."
+                  actionLabel="Criar este quadro"
+                  onImport={(file) => {
+                    createBoardChallenge({
+                      id: 'importado',
+                      title: file.title,
+                      subtitle: '',
+                      description: file.description || '',
+                      category: 'importado',
+                      icon: file.icon || '📋',
+                      targetDays: file.targetDays,
+                      dailyGoalPct: file.dailyGoalPct,
+                      sections: file.sections,
+                      milestones: file.milestones || [],
+                      stages: file.stages,
+                    });
+                    closeStartChallengeModal();
+                  }}
+                />
+              </div>
+            </details>
           </div>
         ) : (
           <>
