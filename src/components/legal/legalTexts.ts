@@ -7,7 +7,7 @@
  * encarregado (DPO) e a região do banco no Supabase.
  * Mudou o texto? Troque LEGAL_VERSION: quem já aceitou vê o pedido de novo.
  * Ao ligar a cobrança (app_config.billing_enabled): tirar a frase "As vendas
- * ainda não abriram" dos Planos, pôr o e-mail de suporte e trocar a versão.
+ * ainda não abriram" dos Planos e trocar a versão. O e-mail de suporte já está lá.
  */
 
 export const LEGAL_VERSION = '2026-12-05.2';
@@ -133,6 +133,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       'Quando o plano acaba, a conta volta para o plano grátis e nada é apagado: o que você criou continua, e criar além do limite fica para o plano completo.',
       'O vitalício vale enquanto o app existir. Se um dia o serviço for encerrado, avisaremos com pelo menos 90 dias de antecedência.',
       'Cupons e campanhas têm prazo e regras próprias, mostrados antes do pagamento, e não se somam.',
+      'Para pedir a devolução ou tirar dúvidas sobre um pagamento, escreva para afonso7010@gmail.com a partir do e-mail da sua conta.',
     ],
   },
   {

@@ -64,6 +64,8 @@ Plano grátis para sempre: 5 missões e 1 desafio, sequência, ranks, Diário do
 | `checkout` | Recebe `{ plan, coupon }` da pessoa logada, calcula o preço, grava o checkout e devolve o link do Mercado Pago | Sim |
 | `mp-webhook` | Recebe a notificação do Mercado Pago, confere a assinatura (se `MP_WEBHOOK_SECRET` existir) e registra o pagamento | **Não** (`--no-verify-jwt`) |
 
+As duas foram publicadas em 05/12/2026. Sem `MP_ACCESS_TOKEN`, o webhook responde 503 (o Mercado Pago tenta de novo) e o checkout recusa com `cobranca_desligada` ou `nao_configurado`.
+
 ```powershell
 npx supabase functions deploy checkout --project-ref fqpgfnowhpgninqlnsgv
 npx supabase functions deploy mp-webhook --project-ref fqpgfnowhpgninqlnsgv --no-verify-jwt
@@ -78,7 +80,7 @@ Segredos (Edge Functions → Secrets): `MP_ACCESS_TOKEN` (obrigatório), `MP_WEB
 2. Em Webhooks da aplicação: URL `https://fqpgfnowhpgninqlnsgv.supabase.co/functions/v1/mp-webhook`, evento **Pagamentos**. Copiar a assinatura secreta para `MP_WEBHOOK_SECRET`.
 3. Testar com um usuário de teste do Mercado Pago (Pix e cartão de teste) e conferir a linha em `payments` e a assinatura em `subscriptions`.
 4. Trocar para o **Access Token de produção**.
-5. Em `src/components/legal/legalTexts.ts`: tirar a frase "As vendas ainda não abriram", pôr o e-mail de suporte e subir `LEGAL_VERSION`.
+5. Em `src/components/legal/legalTexts.ts`: tirar a frase "As vendas ainda não abriram" e subir `LEGAL_VERSION` (o e-mail de suporte já está nos termos).
 6. Ligar: `update public.app_config set billing_enabled = true, billing_started_at = now() where id = 1;`
 
 Campanha (exemplo): `insert into public.campaigns (title, percent_off, plan_ids, enables_lifetime, starts_at, ends_at) values ('Black Friday', 30, '{mensal,anual,vitalicio}', true, now(), now() + interval '5 days');`
