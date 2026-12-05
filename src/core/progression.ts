@@ -44,6 +44,8 @@ export interface ProgressionOptions {
    * possivelmente desatualizada.
    */
   settlePast?: boolean;
+  /** Meta do dia pelo rank de caçador (Ranks 2.0). Ausente = 50%. */
+  goalRatio?: number;
 }
 
 export type ProgressionEvent = { type: 'shields_used'; dates: string[] };
@@ -62,7 +64,11 @@ export function reconcileProgression(state: ProgressionState, options: Progressi
   const events: ProgressionEvent[] = [];
 
   // 1. Registro diário, a partir dos fatos
-  const { dayLog } = settleDayLog(state.dayLog || {}, missions, today, { closePast: settlePast, isActive: options.isActive });
+  const { dayLog } = settleDayLog(state.dayLog || {}, missions, today, {
+    closePast: settlePast,
+    isActive: options.isActive,
+    ratio: options.goalRatio,
+  });
 
   // 2. Escudos de Tenacidade dos dias recém-encerrados
   let shieldedDates = state.shieldedDates || [];

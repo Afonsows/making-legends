@@ -14,7 +14,8 @@ import { DailyXpProgress, calculateDailyXpProgress } from '../core/dayLog';
 import { getTodayString } from '../core/dateUtils';
 import { useChallengeStore } from './useChallengeStore';
 import { useHabitStore } from './useHabitStore';
-import { useUserStore } from './useUserStore';
+import { useUserStore, isOptionalMission } from './useUserStore';
+import { dayGoalOfRankId } from '../core/ranks';
 
 /**
  * Leituras para as telas. Nada aqui é gravado: o estado de cada desafio é
@@ -86,8 +87,14 @@ export function useLooseMissions(): Mission[] {
 /** Meta do dia (sequência): XP dos hábitos que valem hoje, em qualquer desafio ou avulsos. */
 export function useTodayXp(): DailyXpProgress {
   const { ctx, today } = useChallengeContext();
-  return useMemo(
-    () => calculateDailyXpProgress(activeMissionsOn(ctx.missions, ctx.links, ctx.index, today), today),
-    [ctx, today]
-  );
+  const attributeRanks = useUserStore((s) => s.profile.attributeRanks);
+  const questSpecs = useUserStore((s) => s.profile.questSpecs);
+  const rankId = useUserStore((s) => s.profile.currentRankId);
+  return useMemo(() => {
+    // Ranks 2.0: desafios de rank ficam fora da meta, e a meta sobe com o rank de caçador
+    const missions = activeMissionsOn(ctx.missions, ctx.links, ctx.index, today).filter(
+      (m) => !isOptionalMission(m, { attributeRanks, questSpecs })
+    );
+    return calculateDailyXpProgress(missions, today, undefined, dayGoalOfRankId(rankId));
+  }, [ctx, today, attributeRanks, questSpecs, rankId]);
 }

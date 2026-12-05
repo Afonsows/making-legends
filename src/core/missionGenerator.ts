@@ -2,6 +2,8 @@ import { Mission, TimeOfDay } from './types';
 import { MissionRank, PillarId } from '../theme/types';
 import { systemTheme } from '../theme/system.theme';
 import { clampMissionRank } from './hunter';
+import { AttributeRanks, questActivity } from './ranks';
+import { starterQuests } from './assessment';
 
 export interface QuizAnswers {
   goal: 'all' | 'body' | 'focus' | 'mind' | string;
@@ -81,6 +83,38 @@ export function generateStarterMissions(answers: QuizAnswers, level: number = 1)
       isCustom: false,
       order: idx + 1,
       createdAt: now,
+    };
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// Ranks 2.0: missões iniciais do catálogo, uma por atributo, no rank dele
+// ─────────────────────────────────────────────────────────────
+
+/** Missões iniciais (com a especificação do catálogo de cada uma) a partir dos ranks da avaliação. */
+export function buildStarterMissions(ranks: AttributeRanks): { mission: Mission; spec: { activityId: string; amount?: number } }[] {
+  const now = new Date().toISOString();
+  const stamp = Date.now().toString(36);
+  return starterQuests(ranks).map((q, i) => {
+    const info = systemTheme.missionRanks[q.rank];
+    const activity = questActivity(q.activityId);
+    return {
+      mission: {
+        id: `mis_starter_${stamp}_${q.activityId}`,
+        title: q.title,
+        description: activity ? `${activity.label} · missão de Rank ${q.rank} do catálogo` : undefined,
+        pillarId: q.pillarId,
+        rank: q.rank,
+        xpReward: info.xpReward,
+        ryoReward: info.ryoReward,
+        timeOfDay: q.timeOfDay,
+        isCompletedToday: false,
+        completedDates: [],
+        isCustom: true,
+        order: i + 1,
+        createdAt: now,
+      },
+      spec: { activityId: q.activityId, ...(q.amount !== undefined ? { amount: q.amount } : {}) },
     };
   });
 }

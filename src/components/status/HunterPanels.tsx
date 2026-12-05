@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronRight, Lock, Pencil } from 'lucide-react';
-import { useUserStore } from '../../state/useUserStore';
+import { useUserStore, rankLevel } from '../../state/useUserStore';
 import { UserProfile } from '../../core/types';
 import { getLevelProgress } from '../../core/xpEngine';
 import {
@@ -83,10 +83,10 @@ const ClassPickerSheet: React.FC<{ profile: UserProfile; isOpen: boolean; onClos
   const chooseHunterClass = useUserStore((s) => s.chooseHunterClass);
   const [error, setError] = useState<string | null>(null);
   const choice = profile.avatarConfig.classChoice || '';
-  const current = resolveHunterClass(profile.level, profile.pillarXp, choice);
-  const suggested = getHunterClass(profile.level, profile.pillarXp);
+  const current = resolveHunterClass(rankLevel(profile), profile.pillarXp, choice);
+  const suggested = getHunterClass(rankLevel(profile), profile.pillarXp);
   const status = classChangeStatus(profile.avatarConfig.classChanges);
-  const options = selectableClasses(profile.level);
+  const options = selectableClasses(rankLevel(profile));
 
   const pick = (id: string) => {
     if (id === choice) return onClose();
@@ -159,16 +159,15 @@ const ClassPickerSheet: React.FC<{ profile: UserProfile; isOpen: boolean; onClos
 
 /** Janela de status: nome, nível, classe, rank e os cinco atributos. */
 export const StatusPanel: React.FC<{ profile: UserProfile; onEditProfile: () => void }> = ({ profile, onEditProfile }) => {
-  const { theme, getRankByLevel } = useTheme();
-  const rank = getRankByLevel(profile.level);
-  const hunterClass = resolveHunterClass(profile.level, profile.pillarXp, profile.avatarConfig.classChoice);
+  const { theme } = useTheme();
+  const rank = theme.ranks[profile.currentRankId];
+  const hunterClass = resolveHunterClass(rankLevel(profile), profile.pillarXp, profile.avatarConfig.classChoice);
   const [isClassOpen, setIsClassOpen] = useState(false);
   const [isTitleOpen, setIsTitleOpen] = useState(false);
   const achievements = useAchievements();
   const title = achievements.find((a) => a.id === profile.avatarConfig.title && a.unlocked);
-  const canPickClass = profile.level >= CLASS_AWAKEN_LEVEL;
+  const canPickClass = rankLevel(profile) >= CLASS_AWAKEN_LEVEL;
   const { currentLevel, currentLevelXp, nextLevelXpThreshold, progressPercent } = getLevelProgress(profile.totalXp);
-  const next = nextHunterRank(profile.level);
 
   return (
     <SystemWindow tone="blue" title="Status" bodyClassName="p-5 pt-4">
@@ -230,7 +229,7 @@ export const StatusPanel: React.FC<{ profile: UserProfile; onEditProfile: () => 
         <span>
           {currentLevelXp} / {nextLevelXpThreshold} XP
         </span>
-        <span>{next ? `Rank ${theme.ranks[next.id].badge} no nível ${next.minLevel}` : 'Rank máximo'}</span>
+        <span>Próximo nível</span>
       </div>
 
       <hr className="sys-rule my-5" />
@@ -297,7 +296,7 @@ export const SkillsPanel: React.FC<{ level: number }> = ({ level }) => {
       </ul>
       {level < CLASS_AWAKEN_LEVEL && (
         <p className="text-[12px] text-ink2 mt-1 leading-snug">
-          A classe desperta no nível {CLASS_AWAKEN_LEVEL} (Rank D), a partir do atributo que você mais treinar.
+          A classe desperta quando você chega ao Rank D de caçador, a partir do atributo que você mais treinar.
         </p>
       )}
     </SystemWindow>

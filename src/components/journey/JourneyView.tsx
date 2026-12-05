@@ -3,8 +3,9 @@ import { Check, Lock } from 'lucide-react';
 import { useUserStore } from '../../state/useUserStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { UserRankId } from '../../theme/types';
-import { RANK_MIN_LEVELS, getLevelProgress, getRankIdFromLevel } from '../../core/xpEngine';
-import { CLASS_AWAKEN_LEVEL, HUNTER_RANK_ORDER, HUNTER_SKILLS, highestAllowedMissionRank } from '../../core/hunter';
+import { RANK_MIN_LEVELS } from '../../core/xpEngine';
+import { CLASS_AWAKEN_LEVEL, HUNTER_RANK_ORDER, HUNTER_SKILLS } from '../../core/hunter';
+import { ATTRIBUTES, RANK_RULES, rankIdx } from '../../core/ranks';
 import { COSMETICS } from '../../core/cosmetics';
 import { GATE_REWARD } from '../../core/weeklyGate';
 import { HUNTER_RANK_LETTER } from '../../core/hunter';
@@ -22,9 +23,17 @@ function unlocksOf(rank: UserRankId): string[] {
   const list: string[] = [];
   if (level === CLASS_AWAKEN_LEVEL) list.push('Classe desperta');
   HUNTER_SKILLS.filter((s) => s.unlockRank === rank).forEach((s) => list.push(`[${s.name}]`));
-  list.push(`Missões até Rank ${highestAllowedMissionRank(level)}`);
-  list.push(`Portão semanal: +${GATE_REWARD[HUNTER_RANK_LETTER[rank]]} Ouro`);
+  const letter = HUNTER_RANK_LETTER[rank];
+  list.push(`${RANK_RULES.slots[letter]} missões pagam por dia · meta ${Math.round(RANK_RULES.dayGoal[letter] * 100)}%`);
+  list.push(`Portão semanal: +${GATE_REWARD[letter]} Ouro`);
   return list;
+}
+
+/** O que é preciso para chegar a cada rank de caçador. */
+function requirementOf(rank: UserRankId): string {
+  if (rank === 'aspirante') return 'Início';
+  if (rank === 'kage') return '5 atributos no S';
+  return `3 atributos no ${HUNTER_RANK_LETTER[rank]}`;
 }
 
 /**
@@ -34,20 +43,22 @@ function unlocksOf(rank: UserRankId): string[] {
 export const JourneyView: React.FC = () => {
   const profile = useUserStore((s) => s.profile);
   const { theme } = useTheme();
-  const currentRank = getRankIdFromLevel(profile.level);
-  const currentIdx = HUNTER_RANK_ORDER.indexOf(currentRank);
+  // Ranks 2.0: o rank de caçador vem dos atributos (3 de 5 no mesmo rank), não do nível
+  const currentRank: UserRankId = profile.currentRankId || 'aspirante';
+  const currentIdx = Math.max(0, HUNTER_RANK_ORDER.indexOf(currentRank));
   const nextRank = HUNTER_RANK_ORDER[currentIdx + 1];
-  const { currentLevelXp, nextLevelXpThreshold } = getLevelProgress(profile.totalXp);
+  const attrRanks = profile.attributeRanks;
   const currentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     currentRef.current?.scrollIntoView({ block: 'center' });
   }, []);
 
-  // Progresso dentro do rank atual (em níveis)
-  const from = RANK_MIN_LEVELS[currentRank];
-  const to = nextRank ? RANK_MIN_LEVELS[nextRank] : from;
-  const rankPct = nextRank ? ((profile.level - from + currentLevelXp / Math.max(1, nextLevelXpThreshold)) / (to - from)) * 100 : 100;
+  // Progresso para o próximo rank: quantos atributos já chegaram lá
+  const needed = nextRank === 'kage' ? 5 : 3;
+  const nextLetter = nextRank ? HUNTER_RANK_LETTER[nextRank] : null;
+  const reached = nextLetter && attrRanks ? ATTRIBUTES.filter((p) => rankIdx(attrRanks[p] || 'E') >= rankIdx(nextLetter)).length : 0;
+  const rankPct = nextRank ? (Math.min(reached, needed) / needed) * 100 : 100;
 
   const height = HUNTER_RANK_ORDER.length * ROW_H;
   const path = HUNTER_RANK_ORDER.map((_, i) => `${i === 0 ? 'M' : 'L'}${xOf(i)},${i * ROW_H + ROW_H / 2}`).join(' ');
@@ -68,7 +79,7 @@ export const JourneyView: React.FC = () => {
             <div className="text-[15px] font-bold text-ink">{theme.ranks[currentRank].name}</div>
             <div className="text-[12.5px] text-ink2 mt-0.5">
               Nível {profile.level}
-              {nextRank ? ` · Rank ${theme.ranks[nextRank].badge} no nível ${RANK_MIN_LEVELS[nextRank]}` : ' · topo da jornada'}
+              {nextRank ? ` · Rank ${theme.ranks[nextRank].badge}: ${Math.min(reached, needed)} de ${needed} atributos` : ' · topo da jornada'}
             </div>
             <Bar value={rankPct} className="mt-2.5" />
           </div>
@@ -138,7 +149,7 @@ export const JourneyView: React.FC = () => {
                       {info.reading}
                     </span>
                     <span className="text-[10.5px] text-ink3 tabular">
-                      {state === 'done' ? <Check className="w-3.5 h-3.5 text-ok" /> : `Nv ${RANK_MIN_LEVELS[rank]}`}
+                      {state === 'done' ? <Check className="w-3.5 h-3.5 text-ok" /> : requirementOf(rank)}
                     </span>
                   </div>
                   <ul className="mt-1 space-y-0.5 text-[11px] text-ink2 leading-snug">

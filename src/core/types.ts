@@ -1,4 +1,6 @@
 import { PillarId, MissionRank, UserRankId } from '../theme/types';
+import type { StoredAssessment } from './assessment';
+import type { AttributeRanks, QuestSpec } from './ranks';
 
 export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'anytime';
 
@@ -69,10 +71,12 @@ export interface DayRecord {
   date: string;        // YYYY-MM-DD
   xpEarned: number;    // XP base das missões concluídas no dia
   xpTarget: number;    // XP base total das missões do dia
-  completed: boolean;  // true = atingiu a meta mínima (50% do XP previsto)
+  completed: boolean;  // true = atingiu a meta do dia (`goal`, 50% a 85% do XP previsto)
   closed: boolean;     // true = o dia já terminou (a meta fica congelada)
   /** ISO — preenchido quando o caçador corrige manualmente um dia passado (vence na mesclagem). */
   editedAt?: string;
+  /** Meta do dia (fração do XP previsto) pelo rank de caçador daquele dia. Ausente = 50%. */
+  goal?: number;
 }
 
 /**
@@ -97,6 +101,14 @@ export interface RewardGrant {
   /** Distribuição por pilar para lançamentos agregados (saldo inicial e resumos de dias antigos). */
   pillarXp?: Partial<Record<PillarId, number>>;
   damage?: DamageEntry[];
+  /** Pontos de Rank por atributo (Ranks 2.0). Negativos nas penalidades. */
+  pr?: Partial<Record<PillarId, number>>;
+  /** Atributos em que esta conclusão foi um desafio de rank (missão um rank acima). */
+  challenge?: PillarId[];
+  /** Rank da missão concluída (catálogo ou limitado ao rank do atributo). */
+  questRank?: MissionRank;
+  /** Subida de rank de um atributo, conquistada numa Missão de Prova. */
+  rankUp?: { pillarId: PillarId; to: MissionRank; provaKey?: string };
   createdAt: string;
 }
 
@@ -217,6 +229,14 @@ export interface UserProfile {
   measures?: Record<string, Measure>;          // medidas do "antes e depois"
   habitLinks?: Record<string, HabitLink>;      // a que desafio cada hábito (missão) pertence
   updatedAt?: string;                          // ISO — usado na sincronização
+
+  // ── Ranks 2.0 ──
+  /** Avaliação de despertar (vale a mais recente entre aparelhos). */
+  assessment?: StoredAssessment;
+  /** Missões do catálogo: atividade e quantidade de cada missão (id → especificação). */
+  questSpecs?: Record<string, QuestSpec>;
+  /** Rank de cada atributo — DERIVADO da avaliação e do livro-razão, nunca mesclado. */
+  attributeRanks?: AttributeRanks;
 }
 
 export type ItemBuffType =

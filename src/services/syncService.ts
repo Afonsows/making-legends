@@ -45,6 +45,9 @@ interface CloudExtras {
   _dayWipe?: { from: string; at: string };
   _measures?: UserProfile['measures'];
   _resetEpoch?: string;
+  /** Ranks 2.0: avaliação de despertar e missões do catálogo. */
+  _assessment?: UserProfile['assessment'];
+  _questSpecs?: UserProfile['questSpecs'];
   _updatedAt?: string;
 }
 
@@ -342,6 +345,8 @@ class SyncService {
       dayWipe: extras._dayWipe,
       measures: extras._measures,
       resetEpoch: extras._resetEpoch,
+      assessment: extras._assessment,
+      questSpecs: extras._questSpecs || {},
     };
 
     if (Number(extras._v || 0) >= 3) {
@@ -396,6 +401,8 @@ class SyncService {
       _dayWipe: profile.dayWipe,
       _measures: profile.measures,
       _resetEpoch: profile.resetEpoch,
+      _assessment: profile.assessment,
+      _questSpecs: profile.questSpecs,
       _updatedAt: profile.updatedAt || new Date().toISOString(),
     };
 

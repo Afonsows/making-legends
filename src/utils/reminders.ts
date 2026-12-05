@@ -1,6 +1,7 @@
 import { useUserStore } from '../state/useUserStore';
 import { useHabitStore } from '../state/useHabitStore';
-import { calculateDailyXpProgress } from '../core/streakEngine';
+import { calculateDailyXpProgress, goalOf } from '../core/streakEngine';
+import { dayGoalOfRankId } from '../core/ranks';
 import { getTodayString } from '../core/dateUtils';
 import { tipForMission } from '../core/tips';
 
@@ -77,7 +78,17 @@ function checkReminders() {
   const now = new Date();
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const missions = useHabitStore.getState().missions;
-  const progress = calculateDailyXpProgress(missions);
+  const record = profile.dayLog?.[getTodayString()];
+  const live = calculateDailyXpProgress(missions, getTodayString(), undefined, dayGoalOfRankId(profile.currentRankId));
+  // O registro do dia já tem a meta do rank e deixa os desafios de fora
+  const progress = record
+    ? {
+        ...live,
+        target50PctXp: Math.ceil(record.xpTarget * goalOf(record)),
+        isUnlocked: record.completed,
+        remainingXpToUnlock: Math.max(0, Math.ceil(record.xpTarget * goalOf(record)) - record.xpEarned),
+      }
+    : live;
   const pending = missions.filter((m) => !m.isCompletedToday).length;
 
   const morning = minutesOf(settings.morningTime);

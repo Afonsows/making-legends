@@ -2,7 +2,8 @@ import React from 'react';
 import { useUserStore } from '../../state/useUserStore';
 import { useTheme } from '../../theme/ThemeContext';
 import { getLevelUpRyoBetween } from '../../core/ryoEngine';
-import { highestAllowedMissionRank, skillsUnlockedBetween, CLASS_AWAKEN_LEVEL } from '../../core/hunter';
+import { skillsUnlockedBetween, CLASS_AWAKEN_LEVEL } from '../../core/hunter';
+import { rankLevelOf } from '../../core/ranks';
 import { RankBadge, SystemWindow } from '../ui/kit';
 import { SystemFrame } from '../ui/SystemFrame';
 
@@ -21,10 +22,9 @@ export const LevelUpModal: React.FC = () => {
   const isRankUp = oldRank !== newRank;
   const rank = theme.ranks[newRank];
   const gold = getLevelUpRyoBetween(oldLevel, newLevel);
-  const skills = skillsUnlockedBetween(oldLevel, newLevel);
-  const oldMax = highestAllowedMissionRank(oldLevel);
-  const newMax = highestAllowedMissionRank(newLevel);
-  const classAwakened = oldLevel < CLASS_AWAKEN_LEVEL && newLevel >= CLASS_AWAKEN_LEVEL;
+  // Habilidades e classe seguem o rank de caçador (Ranks 2.0), não o nível
+  const skills = skillsUnlockedBetween(rankLevelOf(oldRank), rankLevelOf(newRank));
+  const classAwakened = rankLevelOf(oldRank) < CLASS_AWAKEN_LEVEL && rankLevelOf(newRank) >= CLASS_AWAKEN_LEVEL;
 
   return (
     <div className="modal-overlay z-[115] animate-in fade-in">
@@ -42,7 +42,7 @@ export const LevelUpModal: React.FC = () => {
             <>
               <div className="t-label">Você subiu de nível</div>
               <div className="t-num text-[84px] mt-3 sys-glow">{newLevel}</div>
-              <p className="text-sm text-ink2 mt-3 leading-snug">Todos os atributos ficaram mais fortes. Continue.</p>
+              <p className="text-sm text-ink2 mt-3 leading-snug">Mais XP acumulado. O rank sobe com Pontos de Rank e Missões de Prova.</p>
             </>
           )}
 
@@ -53,12 +53,6 @@ export const LevelUpModal: React.FC = () => {
               <li className="flex items-center justify-between gap-3">
                 <span className="text-ink2">Ouro de promoção</span>
                 <span className="font-bold text-gold tabular">+{gold}</span>
-              </li>
-            )}
-            {newMax !== oldMax && (
-              <li className="flex items-center justify-between gap-3">
-                <span className="text-ink2">Missões liberadas até</span>
-                <span className="font-bold text-accent">Rank {newMax}</span>
               </li>
             )}
             {classAwakened && (

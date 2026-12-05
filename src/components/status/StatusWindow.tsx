@@ -68,7 +68,7 @@ export const StatusWindow: React.FC<StatusWindowProps> = () => {
   const [inventoryCategory, setInventoryCategory] = useState<'all' | 'gear' | 'relic' | 'scroll' | 'elixir'>('all');
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
-  const rankInfo = getRankByLevel(profile.level);
+  const rankInfo = theme.ranks[profile.currentRankId] || getRankByLevel(profile.level);
   const { currentLevel, currentLevelXp, nextLevelXpThreshold, progressPercent } = getLevelProgress(profile.totalXp);
   const equippedList = getEquippedItems();
 

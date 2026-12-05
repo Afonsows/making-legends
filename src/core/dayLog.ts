@@ -15,8 +15,16 @@ import { getTodayString, isValidDateString, addDaysToDateString, dateRange } fro
  *  - Correção manual de um dia passado recalcula aquele dia exatamente.
  */
 
-/** Fração mínima do XP previsto do dia para o dia contar como "Dia Cumprido". */
+/**
+ * Fração mínima do XP previsto do dia para o dia contar como "Dia Cumprido".
+ * É a meta do Rank E e a de dias registrados antes dos Ranks 2.0. Ranks mais
+ * altos pedem mais (ver `RANK_RULES.dayGoal`); cada registro guarda a sua meta.
+ */
 export const DAILY_TARGET_RATIO = 0.5;
+
+/** Meta de um registro: a gravada nele ou, nos registros antigos, 50%. */
+export const goalOf = (record?: Pick<DayRecord, 'goal'>): number =>
+  record && typeof record.goal === 'number' && record.goal > 0 && record.goal <= 1 ? record.goal : DAILY_TARGET_RATIO;
 /** Limite de dias reprocessados para trás (proteção de desempenho). */
 const MAX_LOOKBACK_DAYS = 400;
 
@@ -38,14 +46,15 @@ const onDate = (missions: Mission[], date: string, isActive?: MissionFilter): Mi
 export function calculateDailyXpProgress(
   allMissions: Mission[],
   date: string = getTodayString(),
-  isActive?: MissionFilter
+  isActive?: MissionFilter,
+  ratio: number = DAILY_TARGET_RATIO
 ): DailyXpProgress {
   const missions = onDate(allMissions, date, isActive);
   const totalTargetXp = (missions || []).reduce((acc, m) => acc + Math.max(0, m.xpReward || 0), 0);
   const currentXp = (missions || [])
     .filter((m) => (m.completedDates || []).includes(date))
     .reduce((acc, m) => acc + Math.max(0, m.xpReward || 0), 0);
-  const target50PctXp = Math.ceil(totalTargetXp * DAILY_TARGET_RATIO);
+  const target50PctXp = Math.ceil(totalTargetXp * ratio);
   return {
     currentXp,
     totalTargetXp,
@@ -56,8 +65,8 @@ export function calculateDailyXpProgress(
   };
 }
 
-export function isDayRecordCompleted(xpEarned: number, xpTarget: number): boolean {
-  return xpTarget > 0 && xpEarned >= Math.ceil(xpTarget * DAILY_TARGET_RATIO);
+export function isDayRecordCompleted(xpEarned: number, xpTarget: number, ratio: number = DAILY_TARGET_RATIO): boolean {
+  return xpTarget > 0 && xpEarned >= Math.ceil(xpTarget * ratio);
 }
 
 const sameRecord = (a: DayRecord | undefined, b: DayRecord): boolean =>
@@ -66,7 +75,8 @@ const sameRecord = (a: DayRecord | undefined, b: DayRecord): boolean =>
   a!.xpTarget === b.xpTarget &&
   a!.completed === b.completed &&
   a!.closed === b.closed &&
-  a!.editedAt === b.editedAt;
+  a!.editedAt === b.editedAt &&
+  a!.goal === b.goal;
 
 /**
  * Atualiza o registro de um dia com base nas missões.
@@ -77,21 +87,26 @@ export function settleDay(
   missions: Mission[],
   date: string,
   today: string,
-  isActive?: MissionFilter
+  isActive?: MissionFilter,
+  ratio: number = DAILY_TARGET_RATIO
 ): DayRecord {
-  const progress = calculateDailyXpProgress(missions, date, isActive);
-
   if (date >= today) {
+    // Dia aberto: vale a meta do rank de agora
+    const progress = calculateDailyXpProgress(missions, date, isActive, ratio);
     const open: DayRecord = {
       date,
       xpEarned: progress.currentXp,
       xpTarget: progress.totalTargetXp,
       completed: progress.isUnlocked,
       closed: false,
+      ...(ratio !== DAILY_TARGET_RATIO ? { goal: ratio } : {}),
     };
     return sameRecord(previous, open) ? previous! : open;
   }
 
+  // Dia fechado: a meta fica a que o dia tinha (registro sem meta = 50%; dia nunca visto = a de agora)
+  const goal = previous ? goalOf(previous) : ratio;
+  const progress = calculateDailyXpProgress(missions, date, isActive, goal);
   const xpTarget = previous && previous.xpTarget > 0 ? previous.xpTarget : progress.totalTargetXp;
   const xpEarned = Math.max(previous?.xpEarned || 0, progress.currentXp);
   const closed: DayRecord = {
@@ -99,9 +114,10 @@ export function settleDay(
     xpEarned,
     xpTarget,
     // Um dia fechado como cumprido nunca volta a ser falta sozinho
-    completed: Boolean(previous?.closed && previous.completed) || isDayRecordCompleted(xpEarned, xpTarget),
+    completed: Boolean(previous?.closed && previous.completed) || isDayRecordCompleted(xpEarned, xpTarget, goal),
     closed: true,
     ...(previous?.editedAt ? { editedAt: previous.editedAt } : {}),
+    ...(goal !== DAILY_TARGET_RATIO ? { goal } : {}),
   };
   return sameRecord(previous, closed) ? previous! : closed;
 }
@@ -113,18 +129,20 @@ export function recomputeDay(
   date: string,
   editedAt: string = new Date().toISOString(),
   isActive?: MissionFilter,
-  options: { recomputeTarget?: boolean } = {}
+  options: { recomputeTarget?: boolean; ratio?: number } = {}
 ): DayRecord {
-  const progress = calculateDailyXpProgress(missions, date, isActive);
+  const goal = previous ? goalOf(previous) : options.ratio ?? DAILY_TARGET_RATIO;
+  const progress = calculateDailyXpProgress(missions, date, isActive, goal);
   const xpTarget =
     !options.recomputeTarget && previous && previous.xpTarget > 0 ? previous.xpTarget : progress.totalTargetXp;
   return {
     date,
     xpEarned: progress.currentXp,
     xpTarget,
-    completed: isDayRecordCompleted(progress.currentXp, xpTarget),
+    completed: isDayRecordCompleted(progress.currentXp, xpTarget, goal),
     closed: true,
     editedAt,
+    ...(goal !== DAILY_TARGET_RATIO ? { goal } : {}),
   };
 }
 
@@ -151,7 +169,7 @@ export function settleDayLog(
   dayLog: Record<string, DayRecord>,
   missions: Mission[],
   today: string,
-  options: { closePast?: boolean; isActive?: MissionFilter } = {}
+  options: { closePast?: boolean; isActive?: MissionFilter; ratio?: number } = {}
 ): SettleResult {
   const closePast = options.closePast !== false;
   const source = dayLog || {};
@@ -159,7 +177,7 @@ export function settleDayLog(
   const changedDates: string[] = [];
 
   const apply = (date: string) => {
-    const record = settleDay(next[date], missions, date, today, options.isActive);
+    const record = settleDay(next[date], missions, date, today, options.isActive, options.ratio);
     if (record !== next[date]) {
       next[date] = record;
       changedDates.push(date);
@@ -193,13 +211,16 @@ export function mergeDayRecords(a?: DayRecord, b?: DayRecord): DayRecord | undef
   const xpEarned = Math.max(a.xpEarned || 0, b.xpEarned || 0);
   const xpTarget =
     a.closed !== b.closed ? (a.closed ? a.xpTarget : b.xpTarget) || Math.max(a.xpTarget, b.xpTarget) : Math.max(a.xpTarget || 0, b.xpTarget || 0);
+  // Meta: a do lado fechado; se os dois estão iguais, a menor (o dia nunca fica mais difícil na mesclagem)
+  const goal = a.closed !== b.closed ? goalOf(a.closed ? a : b) : Math.min(goalOf(a), goalOf(b));
   const merged: DayRecord = {
     date: a.date,
     xpEarned,
     xpTarget,
-    completed: a.completed || b.completed || isDayRecordCompleted(xpEarned, xpTarget),
+    completed: a.completed || b.completed || isDayRecordCompleted(xpEarned, xpTarget, goal),
     closed: a.closed || b.closed,
     ...(a.editedAt ? { editedAt: a.editedAt } : {}),
+    ...(goal !== DAILY_TARGET_RATIO ? { goal } : {}),
   };
   if (sameRecord(a, merged)) return a;
   if (sameRecord(b, merged)) return b;

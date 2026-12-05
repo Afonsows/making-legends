@@ -4,6 +4,8 @@ import { useTheme } from '../../theme/ThemeContext';
 import { getDefaultRyoReward } from '../../core/ryoEngine';
 import { missionGrantKey } from '../../state/useHabitStore';
 import { useUserStore } from '../../state/useUserStore';
+import { useMissionRankStatus } from '../../state/rankSelectors';
+import { RANK_RULES } from '../../core/ranks';
 import { getTodayString } from '../../core/dateUtils';
 import { sceneForMission, templateForMission } from '../../core/missionTemplates';
 import { PHYSICAL_PILLAR, PHYSICAL_XP_BONUS_PCT } from '../../core/xpEngine';
@@ -63,7 +65,9 @@ export const MissionCard: React.FC<MissionCardProps> = ({
   const [isOpen, setIsOpen] = useState(false);
 
   const pillar = getPillar(mission.pillarId);
-  const rankInfo = getMissionRankInfo(mission.rank);
+  // Ranks 2.0: o rank que vale (catálogo pela medida; livre, até o rank do atributo)
+  const rankStatus = useMissionRankStatus(mission);
+  const rankInfo = getMissionRankInfo(rankStatus.rank);
   const done = mission.isCompletedToday;
   const scene = sceneForMission(mission);
   const template = templateForMission(mission);
@@ -71,7 +75,7 @@ export const MissionCard: React.FC<MissionCardProps> = ({
 
   // Depois de concluída, mostra o valor realmente creditado (com bônus)
   const grant = useUserStore((s) => (done ? s.profile.grants?.[missionGrantKey(mission.id, getTodayString())] : undefined));
-  const shownXp = grant ? grant.xp : mission.xpReward;
+  const shownXp = grant ? grant.xp : rankStatus.xp;
   const shownRyo = grant ? grant.ryo : mission.ryoReward || rankInfo.ryoReward || getDefaultRyoReward(mission.rank);
 
   const handleDelete = () => {
@@ -113,11 +117,22 @@ export const MissionCard: React.FC<MissionCardProps> = ({
             {mission.title}
           </div>
           <div className="flex items-center gap-1.5 mt-1 text-xs text-ink2">
-            <RankBadge letter={mission.rank} color={rankInfo.color} size="sm" className={done ? 'opacity-50' : ''} />
+            <RankBadge letter={rankStatus.rank} color={rankInfo.color} size="sm" className={done ? 'opacity-50' : ''} />
             <span className="font-bold tracking-wider shrink-0" style={{ color: pillarColor(mission.pillarId), opacity: done ? 0.5 : 1 }}>
               {pillar.categoryLabel}
             </span>
-            <span className="truncate">· {TIME_LABEL[mission.timeOfDay]}</span>
+            {!done && rankStatus.tag !== 'open' ? (
+              <span
+                title={rankStatus.reason}
+                className={`shrink-0 text-[10.5px] font-bold uppercase tracking-wider ${
+                  rankStatus.tag === 'trial' ? 'text-gold' : rankStatus.tag === 'challenge' ? 'text-warn' : 'text-ink3'
+                }`}
+              >
+                · {rankStatus.tag === 'trial' ? 'Prova' : rankStatus.tag === 'challenge' ? 'Desafio' : rankStatus.tag === 'used' ? 'Desafio usado' : 'Bloqueada'}
+              </span>
+            ) : (
+              <span className="truncate">· {TIME_LABEL[mission.timeOfDay]}</span>
+            )}
           </div>
         </div>
 
@@ -128,8 +143,25 @@ export const MissionCard: React.FC<MissionCardProps> = ({
         <ChevronRight className="w-4 h-4 shrink-0 text-ink3" aria-hidden="true" />
       </div>
 
-      <Sheet isOpen={isOpen} onClose={() => setIsOpen(false)} title={mission.title} subtitle={`Missão Rank ${mission.rank} · ${pillar.name}`}>
+      <Sheet isOpen={isOpen} onClose={() => setIsOpen(false)} title={mission.title} subtitle={`Missão Rank ${rankStatus.rank} · ${pillar.name}${rankStatus.isCatalog ? ' · catálogo' : ''}`}>
         <div className="space-y-4">
+          {(rankStatus.tag !== 'open' || rankStatus.capped) && (
+            <div
+              className={`rounded-md border p-3 text-[12.5px] leading-snug ${
+                rankStatus.tag === 'trial'
+                  ? 'border-gold/60 bg-gold/5 text-gold'
+                  : rankStatus.tag === 'challenge'
+                    ? 'border-warn/60 bg-warn/5 text-ink'
+                    : 'border-line text-ink2'
+              }`}
+            >
+              {rankStatus.capped
+                ? `Missão livre acima do seu rank neste atributo: paga como Rank ${rankStatus.rank}. Para subir, use uma missão do catálogo.`
+                : rankStatus.tag === 'challenge'
+                  ? `Desafio de rank: +${RANK_RULES.prChallenge} Pontos de Rank, bônus de XP e Ouro. Opcional: fica fora da meta do dia. 1 por semana neste atributo.`
+                  : rankStatus.reason}
+            </div>
+          )}
           <div className="scene-box">
             <MissionScene scene={scene} done={done} />
             {done && (
@@ -175,7 +207,7 @@ export const MissionCard: React.FC<MissionCardProps> = ({
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
             <span className="inline-flex items-center gap-1.5">
-              <RankBadge letter={mission.rank} color={rankInfo.color} size="sm" />
+              <RankBadge letter={rankStatus.rank} color={rankInfo.color} size="sm" />
               <span className="text-ink2">{rankInfo.recommendedTime}</span>
             </span>
             <span className="font-bold text-accent tabular">
@@ -185,8 +217,13 @@ export const MissionCard: React.FC<MissionCardProps> = ({
             <span className="text-ink3">{TIME_LABEL[mission.timeOfDay]}</span>
           </div>
 
-          <button type="button" className={`btn w-full ${done ? 'btn-ghost' : 'btn-primary'}`} onClick={onToggle}>
-            {done ? 'Desmarcar missão' : 'Concluir missão'}
+          <button
+            type="button"
+            className={`btn w-full ${done ? 'btn-ghost' : rankStatus.tag === 'trial' ? 'btn-gold' : 'btn-primary'}`}
+            onClick={onToggle}
+            disabled={!done && (rankStatus.tag === 'locked' || rankStatus.tag === 'used')}
+          >
+            {done ? 'Desmarcar missão' : rankStatus.tag === 'trial' ? 'Concluir a Missão de Prova' : rankStatus.tag === 'challenge' ? 'Concluir o desafio' : 'Concluir missão'}
           </button>
 
           {(onEdit || onDelete || onMoveUp || onMoveDown) && (

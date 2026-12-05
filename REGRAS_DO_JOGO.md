@@ -24,24 +24,63 @@ Regras em `src/core/hunter.ts` (testes em `src/tests/hunter.test.ts`).
 - Cada atributo começa em **10 pontos** e ganha **+1 a cada 100 XP** nele.
 - **Atividade física é o que mais rende XP**: toda missão ou ferramenta de Força recebe **+50%** (habilidade *Corpo em Movimento*). Os "grandes movimentos" (missões A/S, desafios concluídos, chefes) já são as maiores recompensas.
 
-### Ranks do caçador (sobem com XP — diferente de um rank fixo)
+### Ranks 2.0: rank por atributo (desde 05/12/2026)
 
-| Rank | Nível | id interno |
-| :-- | --: | :-- |
-| E | 1 | `aspirante` |
-| D | 5 | `genin` |
-| C | 12 | `chunin` |
-| B | 22 | `jonin` |
-| A | 35 | `anbu` |
-| S | 50 | `sannin` |
-| Nacional | 66 | `kage` |
+Regras em `src/core/ranks.ts`, `src/core/assessment.ts` e `src/core/penalties.ts` (testes em `src/tests/ranks.test.ts` e `src/tests/stores.test.ts`).
 
-### Acesso às missões
+- **Cada atributo tem o seu rank** (E, D, C, B, A, S). O rank **não vem mais do XP**: vem de Pontos de Rank (PR), desafios, constância e uma Missão de Prova.
+- **Rank de caçador** = o rank que pelo menos **3 dos 5 atributos** alcançaram. **Nacional** = os 5 atributos em S.
+- O rank **nunca cai**. O nível (XP) continua existindo e pode cair com perdas, mas não muda o rank.
 
-- O caçador aceita missões **até um rank acima do seu** (Rank E faz E e D).
-- **Dois ranks acima** = *missão de risco*, liberada **da metade do rank em diante** (Rank E faz C a partir do nível 3; D faz B a partir do 9; C faz A a partir do 17; B faz S a partir do 29).
-- Acima disso, bloqueado até subir de rank. Rank A, S e Nacional aceitam tudo.
-- O limite vale ao **criar ou editar** uma missão. Missões que já existiam acima do limite continuam valendo (não são rebaixadas). As missões geradas na avaliação inicial já respeitam o limite.
+| Rank de caçador | id interno | Missões que pagam por dia | Meta do dia |
+| :--: | :-- | --: | --: |
+| E | `aspirante` | 5 | 50% |
+| D | `genin` | 6 | 60% |
+| C | `chunin` | 7 | 70% |
+| B | `jonin` | 8 | 75% |
+| A | `anbu` | 9 | 80% |
+| S / Nacional | `sannin` / `kage` | 10 | 85% |
+
+- Passando do limite de missões do dia, a missão ainda conta para a meta e a sequência, mas **não paga XP nem PR**.
+- Classes, habilidades, aura, bônus de Ouro e o chefe do portão seguem o **rank de caçador** (pelo nível equivalente: E 1, D 5, C 12, B 22, A 35, S 50, Nacional 66).
+
+#### Avaliação de Despertar
+
+- 19 perguntas (Força 3 + corpo, Inteligência 3, Percepção 3, Vitalidade 4, Agilidade 4), uma por tela, no cadastro.
+- Pontuação por atributo: **E** abaixo de 35, **D** de 35 a 64, **C** de 65 em diante. A avaliação **vai no máximo até o C**: B, A e S só jogando.
+- IMC 35 ou mais limita Força a **D**; restrição médica deixa Força em **E**.
+- Quem já jogava faz a avaliação uma vez (abre sozinha) e **mantém XP, Ouro, desafios e histórico**. Dá para refazer **até 7 dias** depois da primeira; refazer zera os PR do período.
+- O resultado sugere 5 missões iniciais do catálogo, uma por atributo, no rank dele (para quem já tem hábitos, a opção vem desligada).
+
+#### Catálogo e missões livres
+
+- **Catálogo**: a missão é uma atividade com medida (ex.: Corrida em km). O rank sai da medida (Corrida: E 1 km, D 3, C 8, B 16, A 25, S 38).
+- **Livre**: missão sem medida. Vale até o rank do atributo (acima disso paga como o rank do atributo) e dá só **2 PR**.
+- Missão do catálogo **do rank do atributo**: **10 PR**. **Abaixo**: 2 PR.
+- **Um rank acima** = **desafio de rank**: **40 PR**, **+25% de XP** e **+50% de Ouro**, **1 por semana em cada atributo**. É opcional: **fica fora da meta do dia e não dá perda**.
+- **Dois ranks acima**: bloqueada.
+- Dia cumprido num **quadro de operação**: 10 PR em Agilidade.
+
+#### Subir de rank
+
+| Sair do rank | PR | Desafios (semanas diferentes) | Constância | Ouro na promoção |
+| :--: | --: | --: | :-- | --: |
+| E | 200 | 2 | — | 300 |
+| D | 700 | 3 | 60% dos últimos 28 dias | 600 |
+| C | 1.800 | 4 | 70% dos últimos 28 dias | 1.200 |
+| B | 4.500 | 5 | 80% dos últimos 56 dias | 2.500 |
+| A | 10.000 | 6 | 85% dos últimos 84 dias | 5.000 |
+
+- Com os requisitos cumpridos, o próximo desafio do atributo vira a **Missão de Prova**: concluir promove o atributo (não esbarra no limite semanal de desafios). Desmarcar a prova desfaz a promoção.
+- Os PR e os desafios recomeçam a cada rank.
+
+#### Dia não cumprido (perda)
+
+- Cada dia encerrado sem bater a meta custa **1/5 do XP base e do PR** de cada missão prevista que faltou. Num quadro de operação, o dia não cumprido custa 12 XP e 2 PR de Agilidade.
+- **Corrigir o dia desfaz a perda só até o fim do dia seguinte.** Depois, a perda fica.
+- O **escudo protege só a sequência**, não a perda.
+- **Ouro nunca é tocado**; o XP total nunca fica negativo; os PR param em zero.
+- A perda só começa no dia seguinte à avaliação.
 
 ### Classes
 
@@ -107,7 +146,7 @@ Janelas do Sistema (`SystemWindow` em `src/components/ui/kit.tsx`, classes `.sys
 
 ## 2. Dia Cumprido (presença)
 
-- O dia conta como **Dia Cumprido** quando você soma **50% do XP base previsto** das missões do dia.
+- O dia conta como **Dia Cumprido** quando você soma a **meta do dia** sobre o XP base previsto das missões do dia: **50% no Rank E**, subindo até **85% no Rank S** (veja Ranks 2.0). Desafios de rank ficam fora da conta.
 - A presença é **automática** — não existe mais botão manual.
 - Ao cumprir o dia você recebe o **bônus diário do Sistema**: 40 Ouro + bônus de sequência e rank. Se desmarcar missões e cair abaixo de 50%, o bônus diário é estornado.
 
@@ -150,19 +189,9 @@ Para rotinas com muitas tarefas por dia (ex.: **Operação Afiliado · 40 dias**
 - Marcações de dois aparelhos no mesmo dia se juntam célula a célula (vale a mudança mais recente de cada tarefa).
 - Regras em `src/core/board.ts` (testes em `src/tests/board.test.ts`).
 
-## 5. Níveis e ranks
+## 5. Níveis (o rank não vem mais do nível: veja Ranks 2.0)
 
-Curva contínua (custo do nível *n* ≈ 220 × n^0,75). Com ~400 XP por dia:
-
-| Rank | Nível | Tempo aproximado |
-| :-- | --: | :-- |
-| E | 1 | início |
-| D | 5 | ~5 dias |
-| C | 12 | ~3 semanas |
-| B | 22 | ~1 desafio de 66 dias |
-| A | 35 | ~5 meses |
-| S | 50 | ~9 meses |
-| Nacional | 66 | ~15 meses (menos com Força, classe, relíquias e bônus) |
+Curva contínua (custo do nível *n* ≈ 220 × n^0,75). O nível mostra o XP acumulado; perdas de dias não cumpridos podem baixar o nível, mas o rank nunca cai.
 
 Cada novo nível paga **50 + 10 × nível** Ouro. 
 

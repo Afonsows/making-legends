@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useUserStore } from '../../state/useUserStore';
 import { useHabitStore } from '../../state/useHabitStore';
-import { generateStarterMissions } from '../../core/missionGenerator';
-import { useTheme } from '../../theme/ThemeContext';
+import { AwakeningAssessment, AssessmentOutcome } from './AwakeningAssessment';
+import { buildStarterMissions } from '../../core/missionGenerator';
 import { soundFx } from '../../utils/audio';
 import { supabase } from '../../services/supabase';
 import { syncService } from '../../services/syncService';
@@ -29,17 +29,12 @@ interface OnboardingQuizProps {
 }
 
 export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboarding }) => {
-  const { completeOnboarding } = useUserStore();
-  const { setCustomMissionList, missions } = useHabitStore();
-  const { theme } = useTheme();
+  const { completeOnboarding, saveAssessment, setQuestSpec } = useUserStore();
+  const { setCustomMissionList } = useHabitStore();
 
-  // Estados do Quiz
+  // Avaliação de Despertar (passo 1) e cadastro (passo 2)
   const [step, setStep] = useState<number>(1);
-  const [selectedGoal, setSelectedGoal] = useState('all');
-  const [screenTimeLevel, setScreenTimeLevel] = useState('high');
-  const [workoutFrequency, setWorkoutFrequency] = useState('low');
-  const [readingHabit, setReadingHabit] = useState('medium');
-  const [biggestObstacle, setBiggestObstacle] = useState('procrastination');
+  const [outcome, setOutcome] = useState<AssessmentOutcome | null>(null);
 
   // Estados de Cadastro
   const [userName, setUserName] = useState('');
@@ -57,18 +52,15 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
-  const totalSteps = 6;
+  const totalSteps = 2;
 
-  /** Aplica as missões geradas a partir das respostas da avaliação. */
+  /** Grava a avaliação e cria as primeiras missões do catálogo, uma por atributo, no rank dele. */
   const applyQuizMissions = () => {
-    const generated = generateStarterMissions({
-      goal: selectedGoal,
-      screenTime: screenTimeLevel,
-      workout: workoutFrequency,
-      reading: readingHabit,
-      obstacle: biggestObstacle,
-    });
-    setCustomMissionList(generated);
+    if (!outcome) return [];
+    saveAssessment({ answers: outcome.answers, body: outcome.body, result: outcome.result });
+    const generated = buildStarterMissions(outcome.result.ranks);
+    setCustomMissionList(generated.map((g) => g.mission));
+    generated.forEach((g) => setQuestSpec(g.mission.id, g.spec));
     return generated;
   };
 
@@ -76,6 +68,10 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
   const handleStartOffline = () => {
     if (!userName.trim()) {
       setErrorMessage('Informe seu nome ou nome de caçador para começar.');
+      return;
+    }
+    if (!outcome) {
+      setStep(1);
       return;
     }
     applyQuizMissions();
@@ -232,7 +228,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
             Você foi escolhido pelo Sistema
           </h1>
           <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Responda a avaliação para despertar como caçador. Seu primeiro desafio de 66 dias segue o estudo de formação de hábitos de Phillippa Lally (UCL).
+            Responda com sinceridade: a avaliação define o rank de cada atributo e as missões que você pode pegar. Mentir só deixa o jogo fácil demais.
           </p>
         </div>
 
@@ -313,8 +309,8 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
         ) : (
           /* FLUXO DO QUIZ (Passos 1 a 6) */
           <div className="bg-slate-950/85 border border-slate-700/60 rounded-2xl p-6 sm:p-8 space-y-6 relative overflow-hidden shinobi-gradient-border">
-            {/* Barra de Progresso do Quiz */}
-            <div className="space-y-1">
+            {/* Barra de Progresso do Quiz (a avaliação tem a própria) */}
+            <div className={`space-y-1 ${step === 1 ? 'hidden' : ''}`}>
               <div className="flex justify-between text-[11px] font-mono text-slate-400">
                 <span>Passo {step} de {totalSteps}</span>
                 <span className="text-shinobi-gold">{Math.round((step / totalSteps) * 100)}%</span>
@@ -335,158 +331,28 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
               </div>
             )}
 
-            {/* PASSO 1: OBJETIVO CENTRAL */}
+            {/* PASSOS 1 A 19: AVALIAÇÃO DE DESPERTAR (Ranks 2.0) */}
             {step === 1 && (
-              <div className="space-y-3">
-                <h3 className="text-sm sm:text-base font-bold text-slate-100">
-                  1. Qual é o seu objetivo primordial nos próximos 66 dias?
-                </h3>
-                <div className="space-y-2">
-                  {[
-                    { id: 'all', label: 'Equilíbrio total nos 5 atributos (Força, Agilidade, Vitalidade, Inteligência e Percepção)', icon: '🌟' },
-                    { id: 'body', label: 'Força: físico forte, treino e vigor (o que mais rende XP)', icon: '💪' },
-                    { id: 'focus', label: 'Percepção: foco profundo, presença e zero distração', icon: '🎯' },
-                    { id: 'mind', label: 'Inteligência: leitura diária, estudo e novos conhecimentos', icon: '📘' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setSelectedGoal(opt.id)}
-                      className={`w-full p-3 rounded-xl border text-left flex items-center gap-3 transition-all ${
-                        selectedGoal === opt.id
-                          ? 'border-shinobi-gold bg-shinobi-gold/10 font-semibold'
-                          : 'border-shinobi-border bg-shinobi-bg/60 text-slate-300 hover:border-slate-500'
-                      }`}
-                    >
-                      <span className="text-xl">{opt.icon}</span>
-                      <span className="text-xs">{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <AwakeningAssessment
+                askGender
+                initialGender={userGender}
+                initial={outcome ? { answers: outcome.answers, body: outcome.body } : undefined}
+                finishLabel="Continuar para o cadastro"
+                onComplete={(o) => {
+                  setOutcome(o);
+                  setUserGender(o.gender);
+                  setErrorMessage(null);
+                  setStep(totalSteps);
+                }}
+              />
             )}
 
-            {/* PASSO 2: TEMPO DE TELA E DISTRAÇÃO */}
-            {step === 2 && (
-              <div className="space-y-3">
-                <h3 className="text-sm sm:text-base font-bold text-slate-100">
-                  2. Como você avalia seu nível de distração digital hoje?
-                </h3>
-                <div className="space-y-2">
-                  {[
-                    { id: 'high', label: 'Alto: Perco mais de 2 a 4 horas por dia em feeds e redes sociais', icon: '📱' },
-                    { id: 'medium', label: 'Moderado: Consigo focar, mas caio em distrações com frequência', icon: '⏳' },
-                    { id: 'low', label: 'Controlado: Tenho boa disciplina, mas quero atingir nível de elite', icon: '⚡' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setScreenTimeLevel(opt.id)}
-                      className={`w-full p-3 rounded-xl border text-left flex items-center gap-3 transition-all ${
-                        screenTimeLevel === opt.id
-                          ? 'border-shinobi-gold bg-shinobi-gold/10 font-semibold'
-                          : 'border-shinobi-border bg-shinobi-bg/60 text-slate-300 hover:border-slate-500'
-                      }`}
-                    >
-                      <span className="text-xl">{opt.icon}</span>
-                      <span className="text-xs">{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* PASSO 3: FREQUÊNCIA DE TREINO */}
-            {step === 3 && (
-              <div className="space-y-3">
-                <h3 className="text-sm sm:text-base font-bold text-slate-100">
-                  3. Qual a sua frequência atual de atividade física?
-                </h3>
-                <div className="space-y-2">
-                  {[
-                    { id: 'low', label: 'Sedentário ou menos de 2x na semana', icon: '🍃' },
-                    { id: 'medium', label: 'Regular: Treino 2 a 4x na semana com oscilações', icon: '⚔️' },
-                    { id: 'high', label: 'Atleta consistente: treino 5x+ e quero subir de rank no físico', icon: '🔥' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setWorkoutFrequency(opt.id)}
-                      className={`w-full p-3 rounded-xl border text-left flex items-center gap-3 transition-all ${
-                        workoutFrequency === opt.id
-                          ? 'border-shinobi-gold bg-shinobi-gold/10 font-semibold'
-                          : 'border-shinobi-border bg-shinobi-bg/60 text-slate-300 hover:border-slate-500'
-                      }`}
-                    >
-                      <span className="text-xl">{opt.icon}</span>
-                      <span className="text-xs">{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* PASSO 4: HÁBITO DE LEITURA E CONHECIMENTO */}
-            {step === 4 && (
-              <div className="space-y-3">
-                <h3 className="text-sm sm:text-base font-bold text-slate-100">
-                  4. Como está seu hábito diário de absorção de livros e estudos?
-                </h3>
-                <div className="space-y-2">
-                  {[
-                    { id: 'low', label: 'Raro: Não leio quase nada nos últimos meses', icon: '📭' },
-                    { id: 'medium', label: 'Inconstante: Leio alguns dias, mas perco o ritmo facilmente', icon: '📖' },
-                    { id: 'high', label: 'Diário: Leio todos os dias e busco aplicar o conhecimento', icon: '📚' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setReadingHabit(opt.id)}
-                      className={`w-full p-3 rounded-xl border text-left flex items-center gap-3 transition-all ${
-                        readingHabit === opt.id
-                          ? 'border-shinobi-gold bg-shinobi-gold/10 font-semibold'
-                          : 'border-shinobi-border bg-shinobi-bg/60 text-slate-300 hover:border-slate-500'
-                      }`}
-                    >
-                      <span className="text-xl">{opt.icon}</span>
-                      <span className="text-xs">{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* PASSO 5: MAIOR OBSTÁCULO */}
-            {step === 5 && (
-              <div className="space-y-3">
-                <h3 className="text-sm sm:text-base font-bold text-slate-100">
-                  5. Qual tem sido o seu maior inimigo nos hábitos passados?
-                </h3>
-                <div className="space-y-2">
-                  {[
-                    { id: 'procrastination', label: 'Atrito inicial: Adio o começo até o dia acabar', icon: '🛑' },
-                    { id: 'streak_break', label: 'Desmotivação pós-falha: Falho 1 dia e desisto da semana toda', icon: '💔' },
-                    { id: 'no_game', label: 'Falta de motivação: Apps tradicionais de hábitos são chatos e burocráticos', icon: '🥱' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setBiggestObstacle(opt.id)}
-                      className={`w-full p-3 rounded-xl border text-left flex items-center gap-3 transition-all ${
-                        biggestObstacle === opt.id
-                          ? 'border-amber-400 bg-amber-950/30 font-semibold'
-                          : 'border-shinobi-border bg-shinobi-bg/60 text-slate-300 hover:border-slate-500'
-                      }`}
-                    >
-                      <span className="text-xl">{opt.icon}</span>
-                      <span className="text-xs">{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* PASSO 6: CADASTRO COMPLETO DO GUERREIRO (NOME, EMAIL, WHATSAPP, SENHA) */}
-            {step === 6 && (
+            {/* PASSO 2: CADASTRO DO CAÇADOR (NOME, EMAIL, WHATSAPP, SENHA) */}
+            {step === totalSteps && (
               <div className="space-y-4">
                 <div>
                   <h3 className="text-sm sm:text-base font-bold text-slate-100">
-                    6. Registre-se como caçador
+                    Registre-se como caçador
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
                     Seus dados permitirão sincronizar seu progresso, subir de rank e acessar em qualquer dispositivo.
@@ -602,6 +468,19 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
             )}
 
             {/* Botões de Ação */}
+            {step === 1 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLoginModal(true);
+                  setErrorMessage(null);
+                }}
+                className="text-xs text-slate-400 hover:text-shinobi-gold flex items-center gap-1.5 transition-colors"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Já possui uma conta? <strong>Entrar</strong></span>
+              </button>
+            ) : (
             <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-shinobi-border">
               {step > 1 && (
                 <button
@@ -648,6 +527,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                 )}
               </button>
             </div>
+            )}
           </div>
         )}
       </div>

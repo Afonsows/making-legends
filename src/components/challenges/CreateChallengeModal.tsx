@@ -10,7 +10,7 @@ import { addDaysToDateString, getTodayString } from '../../core/dateUtils';
 import { Mission } from '../../core/types';
 import { MissionRank, PillarId } from '../../theme/types';
 import { Segmented, Sheet, Switch, pillarColor } from '../ui/kit';
-import { clampMissionRank, getMissionAccess, highestAllowedMissionRank } from '../../core/hunter';
+import { rankIdx } from '../../core/ranks';
 import { TemplatePicker } from '../missions/TemplatePicker';
 import { Plus, X } from 'lucide-react';
 
@@ -58,8 +58,11 @@ export const CreateChallengeModal: React.FC = () => {
   const [moveIds, setMoveIds] = useState<string[]>([]);
   const [newTitle, setNewTitle] = useState('');
   const [newPillar, setNewPillar] = useState<PillarId>('chakra');
-  const hunterLevel = useUserStore((s) => s.profile.level);
-  const [newRank, setNewRank] = useState<MissionRank>(() => (highestAllowedMissionRank(hunterLevel) === 'E' ? 'E' : 'D'));
+  // Ranks 2.0: hábito livre vale até o rank do atributo
+  const attrRanks = useUserStore((s) => s.profile.attributeRanks);
+  const capOf = (p: PillarId): MissionRank => attrRanks?.[p] || 'E';
+  const clampTo = (p: PillarId, r: MissionRank): MissionRank => (rankIdx(r) > rankIdx(capOf(p)) ? capOf(p) : r);
+  const [newRank, setNewRank] = useState<MissionRank>('E');
   const [error, setError] = useState<string | null>(null);
 
   // Origens possíveis dos hábitos: desafios com hábitos e os avulsos
@@ -114,7 +117,7 @@ export const CreateChallengeModal: React.FC = () => {
 
   const addDraft = () => {
     if (!newTitle.trim()) return;
-    setDrafts((list) => [...list, newDraft(newTitle.trim(), newPillar, newRank)]);
+    setDrafts((list) => [...list, newDraft(newTitle.trim(), newPillar, clampTo(newPillar, newRank))]);
     setNewTitle('');
   };
 
@@ -297,7 +300,7 @@ export const CreateChallengeModal: React.FC = () => {
                   <TemplatePicker
                     onPick={(t) => {
                       if (drafts.some((d) => d.title === t.title)) return;
-                      const rank = clampMissionRank(hunterLevel, t.rank);
+                      const rank = clampTo(t.pillarId, t.rank);
                       const r = getRankRewards(rank);
                       setDrafts((list) => [
                         ...list,
@@ -339,22 +342,21 @@ export const CreateChallengeModal: React.FC = () => {
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs text-ink3 mr-1">Esforço</span>
                     {RANKS.map((r) => {
-                      const access = getMissionAccess(hunterLevel, r);
-                      const locked = access.access === 'locked';
+                      const locked = rankIdx(r) > rankIdx(capOf(newPillar));
                       return (
                         <button
                           key={r}
                           type="button"
                           disabled={locked}
                           onClick={() => setNewRank(r)}
-                          className={`chip !h-8 !px-2.5 disabled:opacity-30 ${newRank === r ? 'chip-on' : ''} ${access.access === 'risk' ? '!border-warn/60' : ''}`}
-                          title={locked ? access.reason : `${getRankRewards(r).xp} XP${access.access === 'risk' ? ' · missão de risco' : ''}`}
+                          className={`chip !h-8 !px-2.5 disabled:opacity-30 ${clampTo(newPillar, newRank) === r ? 'chip-on' : ''}`}
+                          title={locked ? `Hábito livre vale até o rank do atributo (${capOf(newPillar)}). Para ir além, use o catálogo em "Nova missão".` : `${getRankRewards(r).xp} XP`}
                         >
                           {r}
                         </button>
                       );
                     })}
-                    <span className="text-xs text-ink3 ml-auto tabular whitespace-nowrap shrink-0">{getRankRewards(newRank).xp} XP</span>
+                    <span className="text-xs text-ink3 ml-auto tabular whitespace-nowrap shrink-0">{getRankRewards(clampTo(newPillar, newRank)).xp} XP</span>
                   </div>
                 </div>
               </div>
