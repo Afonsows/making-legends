@@ -9,7 +9,9 @@ import {
   Mission,
   DayRecord,
   Measure,
+  JournalEntry,
 } from '../core/types';
+import { JOURNAL_MAX_CHARS } from '../core/journal';
 import { PillarId, UserRankId } from '../theme/types';
 import { calculateXpGainWithBuffs } from '../core/xpEngine';
 import { logMindfulnessDay } from '../core/mindfulness';
@@ -243,6 +245,7 @@ export function migrateProfile(
   p.deletedCycles = asRecord<string>(p.deletedCycles);
   p.habitLinks = asRecord(p.habitLinks);
   p.questSpecs = asRecord<QuestSpec>(p.questSpecs);
+  p.journal = asRecord(p.journal);
   p.shieldedDates = Array.isArray(p.shieldedDates) ? p.shieldedDates.filter(isValidDateString) : [];
   p.purchasedItems = Array.isArray(p.purchasedItems) ? p.purchasedItems : [];
   p.extraShieldWeeks = Array.isArray(p.extraShieldWeeks) ? p.extraShieldWeeks : [];
@@ -373,6 +376,8 @@ interface UserStoreState {
   saveAssessment: (input: { answers: AssessmentAnswers; body: BodyData; result: AssessmentResult }) => void;
   /** Registra o aceite dos termos e/ou do uso de dados de saúde (versão do texto + quando). */
   recordConsents: (kinds: { terms?: boolean; health?: boolean }, version: string) => void;
+  /** Diário: grava (ou apaga, com texto vazio e sem humor) o registro de um dia. */
+  saveJournalEntry: (date: string, text: string, mood?: JournalEntry['mood']) => void;
   /** Missão do catálogo (atividade + quantidade) ou livre (`null`). */
   setQuestSpec: (missionId: string, spec: { activityId: string; amount?: number } | null) => void;
   closeRankUpModal: () => void;
@@ -1044,6 +1049,15 @@ export const useUserStore = create<UserStoreState>()(
           });
           commitLedger(ledger);
           return grant;
+        },
+
+        saveJournalEntry: (date, text, mood) => {
+          const at = stamp();
+          const clean = text.slice(0, JOURNAL_MAX_CHARS);
+          const entry: JournalEntry = clean.trim() || mood ? { date, text: clean, ...(mood ? { mood } : {}), at } : { date, text: '', at, deleted: true };
+          set((state) => ({
+            profile: touch({ ...state.profile, journal: { ...(state.profile.journal || {}), [date]: entry } }),
+          }));
         },
 
         recordConsents: (kinds, version) => {

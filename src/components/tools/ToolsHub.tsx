@@ -20,12 +20,14 @@ import {
   Check,
   Sparkles,
   ChevronRight,
-  Flame
+  Flame,
+  NotebookPen
 } from 'lucide-react';
 import { MindfulnessTrack } from './MindfulnessTrack';
+import { JournalTool } from './JournalTool';
 import { Segmented } from '../ui/kit';
 
-type ActiveTool = 'nutrition' | 'pomodoro' | 'books' | 'meditation' | 'seallock' | 'workout' | 'body' | null;
+type ActiveTool = 'nutrition' | 'pomodoro' | 'books' | 'meditation' | 'seallock' | 'workout' | 'body' | 'journal' | null;
 
 const TOOL_SHORT_LABEL: Record<string, string> = {
   nutrition: 'Nutrição',
@@ -35,6 +37,7 @@ const TOOL_SHORT_LABEL: Record<string, string> = {
   seallock: 'Bloqueio',
   workout: 'Treino',
   body: 'Corpo',
+  journal: 'Diário',
 };
 
 export const ToolsHub: React.FC = () => {
@@ -231,6 +234,7 @@ export const ToolsHub: React.FC = () => {
     { id: 'seallock', name: 'Selo de Bloqueio', icon: Lock, color: '#eab308', desc: 'Compromisso de foco e desintoxicação digital' },
     { id: 'workout', name: 'Registro de Treinamento', icon: Dumbbell, color: '#FF1341', desc: 'Registro de séries e exercícios de Força' },
     { id: 'body', name: 'Diário do Corpo', icon: Droplet, color: '#38bdf8', desc: 'Rastreador de hidratação e qualidade de sono' },
+    { id: 'journal', name: 'Diário do Caçador', icon: NotebookPen, color: '#38bdf8', desc: 'Registro do dia com humor e ditado por voz' },
   ];
 
   return (
@@ -256,6 +260,8 @@ export const ToolsHub: React.FC = () => {
       </div>
 
       {/* Conteúdo da Ferramenta Ativa */}
+
+      {activeTool === 'journal' && <JournalTool />}
 
       {/* 1. DIÁRIO DE NUTRIÇÃO */}
       {activeTool === 'nutrition' && (

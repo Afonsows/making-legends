@@ -4,6 +4,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { ATTRIBUTE_LABEL, RANK_RULES, slotsFor, letterOfRankId, nextRank } from '../../core/ranks';
 import { systemTheme } from '../../theme/system.theme';
 import { RankBadge, SystemWindow, pillarColor } from '../ui/kit';
+import { ShareCardButton } from '../status/ShareCardButton';
 
 /** Janela do Sistema quando um atributo sobe de rank (Missão de Prova concluída). */
 export const RankUpModal: React.FC = () => {
@@ -68,6 +69,10 @@ export const RankUpModal: React.FC = () => {
           <button type="button" onClick={close} className="btn btn-gold w-full mt-6">
             Confirmar
           </button>
+          <ShareCardButton
+            className="btn btn-ghost w-full mt-2"
+            headline={hunterUp ? `Novo rank: ${hunter.name}` : `${ATTRIBUTE_LABEL[pillarId]} subiu para o Rank ${to}`}
+          />
         </SystemWindow>
       </div>
     </div>

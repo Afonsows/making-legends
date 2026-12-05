@@ -12,7 +12,8 @@ import { PHYSICAL_PILLAR, PHYSICAL_XP_BONUS_PCT } from '../../core/xpEngine';
 import { CheckButton, RankBadge, Sheet, pillarColor } from '../ui/kit';
 import { MissionScene } from './MissionScene';
 import { tipForMission } from '../../core/tips';
-import { ArrowDown, ArrowUp, Check, ChevronRight, Pencil, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronRight, LifeBuoy, Pencil, Trash2 } from 'lucide-react';
+import { StuckHabitSheet } from './StuckHabitSheet';
 
 interface MissionCardProps {
   mission: Mission;
@@ -63,6 +64,7 @@ export const MissionCard: React.FC<MissionCardProps> = ({
 }) => {
   const { getPillar, getMissionRankInfo } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
+  const [isStuckOpen, setIsStuckOpen] = useState(false);
 
   const pillar = getPillar(mission.pillarId);
   // Ranks 2.0: o rank que vale (catálogo pela medida; livre, até o rank do atributo)
@@ -226,6 +228,18 @@ export const MissionCard: React.FC<MissionCardProps> = ({
             {done ? 'Desmarcar missão' : rankStatus.tag === 'trial' ? 'Concluir a Missão de Prova' : rankStatus.tag === 'challenge' ? 'Concluir o desafio' : 'Concluir missão'}
           </button>
 
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm w-full"
+            onClick={() => {
+              setIsOpen(false);
+              setIsStuckOpen(true);
+            }}
+          >
+            <LifeBuoy className="w-4 h-4" />
+            Travei neste hábito
+          </button>
+
           {(onEdit || onDelete || onMoveUp || onMoveDown) && (
             <div className="flex items-center gap-2">
               {onEdit && (
@@ -261,6 +275,7 @@ export const MissionCard: React.FC<MissionCardProps> = ({
           )}
         </div>
       </Sheet>
+      {isStuckOpen && <StuckHabitSheet mission={mission} isOpen={isStuckOpen} onClose={() => setIsStuckOpen(false)} />}
     </div>
   );
 };

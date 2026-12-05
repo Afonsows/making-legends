@@ -9,7 +9,7 @@
  */
 
 /** Muda quando uma versão nova mexer no formato dos dados salvos. */
-export const DATA_FORMAT_TAG = 'ranks2';
+export const DATA_FORMAT_TAG = 'diario1';
 
 const cloudKey = (userId: string) => `ml_cloud_backup_${DATA_FORMAT_TAG}_${userId}`;
 

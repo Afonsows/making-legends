@@ -235,6 +235,8 @@ export interface UserProfile {
   assessment?: StoredAssessment;
   /** Aceites de termos/privacidade e do uso de dados de saúde (LGPD), com a versão do texto. */
   consents?: Consents;
+  /** Diário (dia → registro). */
+  journal?: Record<string, JournalEntry>;
   /** Missões do catálogo: atividade e quantidade de cada missão (id → especificação). */
   questSpecs?: Record<string, QuestSpec>;
   /** Rank de cada atributo — DERIVADO da avaliação e do livro-razão, nunca mesclado. */
@@ -466,6 +468,18 @@ export interface UserChallenge {
 export interface ConsentRecord {
   version: string;
   at: string;
+}
+
+/** Diário: um registro por dia (texto, humor). Vale o editado por último; apagar deixa lápide. */
+export interface JournalEntry {
+  /** Dia (YYYY-MM-DD), também é a chave. */
+  date: string;
+  text: string;
+  /** 1 (péssimo) a 5 (ótimo). */
+  mood?: 1 | 2 | 3 | 4 | 5;
+  /** Instante da última edição. */
+  at: string;
+  deleted?: boolean;
 }
 
 export interface Consents {

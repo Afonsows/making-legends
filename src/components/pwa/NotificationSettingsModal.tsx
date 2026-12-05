@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useUserStore } from '../../state/useUserStore';
 import { X, Bell, Clock, Volume2, Check, Smartphone } from 'lucide-react';
 import { requestNotificationPermission, notificationsSupported, showSystemNotification } from '../../utils/reminders';
+import { subscribeToPush, unsubscribeFromPush } from '../../services/pushService';
 import { soundFx } from '../../utils/audio';
 import { SystemFrame } from '../ui/SystemFrame';
 
@@ -41,6 +42,10 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
         return;
       }
       showSystemNotification('Lembretes ativados 🍃', `Vou te chamar às ${morningTime} e às ${eveningTime}.`);
+      // Com push configurado, o aviso chega mesmo com o app fechado
+      void subscribeToPush({ morning: morningTime, evening: eveningTime });
+    } else {
+      void unsubscribeFromPush();
     }
     updateNotifications({ morningTime, eveningTime, enabled: finalEnabled, soundEnabled });
     if (soundEnabled) soundFx.playButtonClick();

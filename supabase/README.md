@@ -32,7 +32,7 @@ Antes do `db push` em produção, aplicar primeiro no **projeto de teste** (ver 
 - **Link de "esqueci a senha"**: em Authentication → URL Configuration, deixar `https://making-legends.vercel.app` como Site URL e incluir `https://making-legends.vercel.app/**` em Redirect URLs.
 - **Login com Google**: Authentication → Providers → Google, com o Client ID e o segredo do Google Cloud. Depois, na Vercel, `VITE_GOOGLE_LOGIN=1` para o botão aparecer.
 - **Sentry**: criar o projeto e pôr o DSN em `VITE_SENTRY_DSN` na Vercel.
-- **Web Push**: gerar as chaves VAPID, pôr a pública em `VITE_VAPID_PUBLIC_KEY` na Vercel e a privada numa Edge Function agendada que envia os lembretes.
+- **Web Push**: gerar as chaves VAPID (`npx web-push generate-vapid-keys`), pôr a pública em `VITE_VAPID_PUBLIC_KEY` na Vercel e a privada numa Edge Function agendada que envia os lembretes. O app já está pronto: com a chave pública, cada aparelho que liga os lembretes se inscreve sozinho e grava a inscrição em `push_subscriptions` (com os horários e o fuso); o service worker já mostra a notificação e abre o app no toque (`public/push-sw.js`).
 
 ## Próximo passo: XP validado no servidor
 
