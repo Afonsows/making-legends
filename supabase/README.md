@@ -11,6 +11,7 @@ Projeto em produção: `fqpgfnowhpgninqlnsgv` (organização "Mastigando Livros"
 | `20261205000400_waitlist_push.sql` | Lista de espera (só inserir) e inscrições de Web Push | Aplicada em 05/12/2026 |
 | `20261206000000_billing.sql` | Cobrança (Portão C): `app_config`, `plans`, `campaigns`, `checkouts`, `payments` e as funções `quote_plan`, `register_payment`, `recompute_subscription` e `my_entitlement` | Aplicada em 05/12/2026, com a cobrança **desligada** |
 | `20261207000000_metrics.sql` | Painel do Sistema (Portão B): `admins`, `am_i_admin()`, `admin_metrics()` e `feedback` (motivo de quem termina o teste sem assinar) | Aplicada em 05/12/2026 |
+| `20261208000000_push_reminders.sql` | Lembretes com o app fechado: `push_due()`, `claim_push_reminders()`, colunas de envio em `push_subscriptions`, `pg_cron` + `pg_net` e os agendamentos `push-reminders` (a cada 5 min) e `limpa-historico-cron` | Aplicada em 05/12/2026 |
 
 Aplicadas pelo editor SQL do painel, numa transação só, com o histórico gravado em
 `supabase_migrations.schema_migrations` (o `db push` do CLI pula as que já estão lá).
@@ -43,7 +44,6 @@ Antes do `db push` em produção, aplicar primeiro no **projeto de teste** (ver 
 - **Link de "esqueci a senha"**: em Authentication → URL Configuration, deixar `https://making-legends.vercel.app` como Site URL e incluir `https://making-legends.vercel.app/**` em Redirect URLs.
 - **Login com Google**: Authentication → Providers → Google, com o Client ID e o segredo do Google Cloud. Depois, na Vercel, `VITE_GOOGLE_LOGIN=1` para o botão aparecer.
 - **Sentry**: criar o projeto e pôr o DSN em `VITE_SENTRY_DSN` na Vercel.
-- **Web Push**: gerar as chaves VAPID (`npx web-push generate-vapid-keys`), pôr a pública em `VITE_VAPID_PUBLIC_KEY` na Vercel e a privada numa Edge Function agendada que envia os lembretes. O app já está pronto: com a chave pública, cada aparelho que liga os lembretes se inscreve sozinho e grava a inscrição em `push_subscriptions` (com os horários e o fuso); o service worker já mostra a notificação e abre o app no toque (`public/push-sw.js`).
 
 ## Cobrança (Portão C)
 
@@ -64,6 +64,7 @@ Plano grátis para sempre: 5 missões e 1 desafio, sequência, ranks, Diário do
 | :-- | :-- | :-- |
 | `checkout` | Recebe `{ plan, coupon }` da pessoa logada, calcula o preço, grava o checkout e devolve o link do Mercado Pago | Sim |
 | `mp-webhook` | Recebe a notificação do Mercado Pago, confere a assinatura (se `MP_WEBHOOK_SECRET` existir) e registra o pagamento | **Não** (`--no-verify-jwt`) |
+| `push-reminders` | Envia os lembretes de manhã e de noite (chamada pelo `pg_cron` com `x-cron-secret`) e a confirmação "Lembretes ativados" (pessoa logada, modo `test`) | **Não** (`--no-verify-jwt`): confere o segredo ou o JWT por conta própria |
 
 As duas foram publicadas em 05/12/2026. Sem `MP_ACCESS_TOKEN`, o webhook responde 503 (o Mercado Pago tenta de novo) e o checkout recusa com `cobranca_desligada` ou `nao_configurado`.
 
@@ -98,6 +99,15 @@ Tudo sai do banco, sem rastreador de terceiros: "usou o app num dia" = ganhou XP
 - **Pergunta de quem sai**: com a cobrança ligada, quem termina o teste sem assinar vê uma pergunta, uma vez só; a resposta vai para `feedback`.
 
 Para dar acesso a outra pessoa: `insert into public.admins (user_id) values ('<uuid>');`
+
+## Lembretes com o app fechado (Web Push)
+
+- **Aparelho**: quem liga os lembretes se inscreve (`src/services/pushService.ts`) e a inscrição vai para `push_subscriptions` com o fuso. Na abertura do app, uma vez por dia, a inscrição é conferida (quem já tinha os lembretes ligados passa a receber sozinho). Sair da conta ou desligar os lembretes apaga a inscrição. Com o push ativo no aparelho, o lembrete local fica quieto.
+- **Horários**: os do perfil (`notification_settings`), iguais em todos os aparelhos; o fuso é o de cada aparelho. Cada lembrete sai uma vez por dia, até 60 minutos depois do horário.
+- **Envio**: o `pg_cron` roda a cada 5 minutos e só chama a função quando `push_due()` tem alguém no horário. `claim_push_reminders()` devolve os lembretes e já marca como enviados. A função criptografa cada mensagem (`_shared/webpush.ts`, RFC 8291 e VAPID do RFC 8292, sem biblioteca; o teste confere com o exemplo do RFC) e apaga as inscrições que o navegador cancelou (404/410). Dez falhas seguidas tiram a inscrição da fila.
+- **Segredos da função**: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` e `PUSH_CRON_SECRET`. O mesmo segredo fica no Vault como `push_cron_secret`, de onde o agendamento lê. A chave pública também está em `pushService.ts` (ou em `VITE_VAPID_PUBLIC_KEY`).
+- **Trocar as chaves**: gerar um par P-256 novo, gravar os dois segredos e a pública no app. Os aparelhos refazem a inscrição sozinhos na próxima abertura.
+- **Ver se está rodando**: `select * from cron.job_run_details order by start_time desc limit 5;` e `select status_code, content from net._http_response order by id desc limit 5;`
 
 ## Próximo passo: XP validado no servidor
 

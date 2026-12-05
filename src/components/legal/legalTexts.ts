@@ -8,8 +8,9 @@
  * Mudou o texto? Troque LEGAL_VERSION: quem já aceitou vê o pedido de novo.
  * Ao ligar a cobrança (app_config.billing_enabled): tirar a frase "As vendas
  * ainda não abriram" dos Planos e trocar a versão. O e-mail de suporte já está lá.
- * A troca de versão também cobre os acréscimos de 05/12 (métricas gerais e a
- * resposta de quem termina o teste), que não mudam o que já era coletado.
+ * A troca de versão também cobre os acréscimos de 05/12 (métricas gerais, a
+ * resposta de quem termina o teste e o endereço dos lembretes com o app fechado,
+ * que só existe para quem liga), que não mudam o que já era coletado.
  */
 
 export const LEGAL_VERSION = '2026-12-05.2';
@@ -36,6 +37,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Dados de saúde e bem-estar (dados sensíveis): respostas da Avaliação de Despertar (frequência de exercício, sono, alimentação, água, altura, peso e se há restrição médica para atividade física), registros do Arsenal (nutrição, treino, água e sono), medidas corporais, fotos de antes e depois e o diário, se você usar.',
       'Pagamentos: plano escolhido, valor, data e situação do pagamento. Os dados do cartão e do Pix ficam com o Mercado Pago: o app nunca os recebe.',
       'Respostas que você decidir enviar, como o motivo de não assinar quando o teste grátis acaba.',
+      'Se você ligar os lembretes com o app fechado: o endereço de entrega que o navegador cria para o seu aparelho, o fuso horário e o nome do navegador. Desligar os lembretes ou sair da conta apaga esse endereço.',
       'Não coletamos localização, contatos, dados de publicidade nem a lista de apps do seu aparelho.',
     ],
   },
@@ -61,6 +63,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [
       'Sem conta, tudo fica só no seu aparelho. Com conta, os dados também ficam no Supabase (banco de dados e login) e o app é entregue pela Vercel (hospedagem). Eles agem como operadores, seguindo as nossas instruções.',
       'Ao assinar, o Mercado Pago processa o pagamento e recebe o seu e-mail e o valor. Ele nos informa só se o pagamento foi aprovado.',
+      'Os lembretes com o app fechado passam pelo serviço de notificação do seu navegador (Apple, Google, Mozilla ou Microsoft). A mensagem vai criptografada: só o seu aparelho consegue ler o texto.',
       'Esses serviços podem guardar dados fora do Brasil. Nesse caso, a transferência internacional segue o art. 33 da LGPD, com cláusulas de proteção dos próprios provedores.',
       'Não vendemos nem alugamos dados a ninguém.',
     ],

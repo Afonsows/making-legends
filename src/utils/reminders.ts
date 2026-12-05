@@ -4,11 +4,13 @@ import { calculateDailyXpProgress, goalOf } from '../core/streakEngine';
 import { dayGoalOfRankId } from '../core/ranks';
 import { getTodayString } from '../core/dateUtils';
 import { tipForMission } from '../core/tips';
+import { isPushActiveHere } from '../services/pushService';
 
 /**
  * Lembretes locais (manhã e noite).
- * Funcionam enquanto o app estiver aberto ou em segundo plano no aparelho —
- * notificações com o app totalmente fechado exigiriam um servidor de push.
+ * Funcionam enquanto o app estiver aberto ou em segundo plano no aparelho.
+ * Quando o aparelho recebe os lembretes pelo servidor (Web Push, services/pushService),
+ * os locais ficam quietos para não chegar o mesmo aviso duas vezes.
  */
 
 const SENT_KEY = 'ml_reminders_sent';
@@ -74,6 +76,7 @@ function checkReminders() {
   const { profile } = useUserStore.getState();
   const settings = profile.notificationSettings;
   if (!settings.enabled || !profile.hasCompletedOnboarding) return;
+  if (isPushActiveHere()) return;
 
   const now = new Date();
   const nowMin = now.getHours() * 60 + now.getMinutes();
