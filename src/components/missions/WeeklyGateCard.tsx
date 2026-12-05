@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { useUserStore } from '../../state/useUserStore';
+import { useUserStore, rankLevel } from '../../state/useUserStore';
 import { useTodayXp } from '../../state/challengeSelectors';
 import { getTodayString } from '../../core/dateUtils';
 import { computeWeeklyGate, gateGrantKey, GATE_DAYS } from '../../core/weeklyGate';
@@ -24,10 +24,10 @@ export const WeeklyGateCard: React.FC = () => {
         today,
         todayXp: xp.currentXp,
         todayTarget50: xp.target50PctXp,
-        level: profile.level,
+        level: rankLevel(profile),
         adversaries: originalAdversaries,
       }),
-    [profile.dayLog, profile.level, today, xp.currentXp, xp.target50PctXp]
+    [profile.dayLog, profile.currentRankId, today, xp.currentXp, xp.target50PctXp]
   );
 
   // Recompensa do portão: concedida ao limpar, estornada se o XP da semana cair.

@@ -17,7 +17,7 @@ export const ShopPanel: React.FC = () => {
   const { buyCosmetic, setAppearance, buyShieldScroll } = useUserStore();
   const { aura, frame, owned } = useHunterLook();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const rankAura = RANK_AURAS[getRankIdFromLevel(profile.level)];
+  const rankAura = RANK_AURAS[profile.currentRankId] || RANK_AURAS[getRankIdFromLevel(profile.level)];
   const shieldBoughtThisWeek = profile.extraShieldWeeks.includes(getWeekKey(getTodayString()));
 
   const feedback = (ok: boolean, text: string) => {

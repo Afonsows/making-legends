@@ -86,9 +86,9 @@ interface EditProfileModalProps {
 
 export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onClose }) => {
   const { profile, updateProfile, resetProgress } = useUserStore();
-  const { getRankByLevel } = useTheme();
+  const { getRankByLevel, theme } = useTheme();
 
-  const rankInfo = getRankByLevel(profile.level);
+  const rankInfo = theme.ranks[profile.currentRankId] || getRankByLevel(profile.level);
   const currentAvatar = avatarOf(profile);
 
   const [editName, setEditName] = useState(profile.name);

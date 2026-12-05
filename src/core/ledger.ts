@@ -29,6 +29,8 @@ export interface LedgerState {
 
 export const LEGACY_BASE_KEY = 'legacy:base';
 export const DAY_SUMMARY_PREFIX = 'day:';
+/** Perdas de dias não cumpridos (Ranks 2.0). Mesmo valor de `PENALTY_PREFIX` em ranks.ts. */
+export const PENALTY_KEY_PREFIX = 'penalty:';
 /** Lançamentos mais antigos que isso viram um resumo por dia (economiza espaço). */
 export const LEDGER_COMPACT_AFTER_DAYS = 90;
 /** Estornos são lembrados por este período para sincronizar outros aparelhos. */
@@ -63,10 +65,13 @@ export function deriveTotals(grants: Ledger): DerivedTotals {
   let ryo = 0;
   const pillarXp = emptyPillarXp();
 
+  let penaltyXp = 0;
+
   Object.values(grants || {}).forEach((g) => {
     if (!g) return;
     xp += g.xp || 0;
     ryo += g.ryo || 0;
+    if (g.key?.startsWith(PENALTY_KEY_PREFIX)) penaltyXp += g.xp || 0;
     if (g.pillarXp) {
       PILLARS.forEach((p) => (pillarXp[p] += g.pillarXp?.[p] || 0));
     } else if (g.pillarId && pillarXp[g.pillarId] !== undefined) {
@@ -76,6 +81,9 @@ export function deriveTotals(grants: Ledger): DerivedTotals {
 
   const totalXp = Math.max(0, Math.round(xp));
   const level = getLevelFromTotalXp(totalXp);
+  // A perda de dias não cumpridos tira XP (e pode baixar o nível), mas nunca Ouro:
+  // o Ouro das promoções de nível conta o nível sem as perdas.
+  const levelForRyo = getLevelFromTotalXp(Math.max(0, Math.round(xp - penaltyXp)));
   PILLARS.forEach((p) => (pillarXp[p] = Math.max(0, Math.round(pillarXp[p]))));
 
   return {
@@ -83,7 +91,7 @@ export function deriveTotals(grants: Ledger): DerivedTotals {
     pillarXp,
     level,
     currentRankId: getRankIdFromLevel(level),
-    ryo: Math.max(0, Math.round(ryo + getLevelUpRyoTotal(level))),
+    ryo: Math.max(0, Math.round(ryo + getLevelUpRyoTotal(levelForRyo))),
   };
 }
 
@@ -119,7 +127,9 @@ export function isFoldableKey(key: string): boolean {
     key.startsWith('habit:') ||
     key.startsWith('board:') ||
     key.startsWith('checkin:') ||
-    key.startsWith('retro:')
+    key.startsWith('retro:') ||
+    // Perdas só são calculadas para os últimos LEDGER_COMPACT_AFTER_DAYS dias, então podem ser resumidas
+    key.startsWith(PENALTY_KEY_PREFIX)
   );
 }
 
@@ -163,7 +173,14 @@ export function mergeLedgers(a: LedgerState, b: LedgerState): LedgerState {
 
 /** Resume os lançamentos de rotina anteriores a `cutoffDate` em um lançamento por dia. */
 export function compactLedger(grants: Ledger, cutoffDate: string): Ledger {
-  const old = Object.values(grants).filter((g) => isFoldableKey(g.key) && g.date < cutoffDate);
+  // Dias com subida de rank não são resumidos: o resumo juntaria os Pontos de Rank
+  // de antes e de depois da subida.
+  const rankUpDays = new Set(
+    Object.values(grants)
+      .filter((g) => g?.rankUp)
+      .map((g) => g.date)
+  );
+  const old = Object.values(grants).filter((g) => isFoldableKey(g.key) && g.date < cutoffDate && !rankUpDays.has(g.date));
   if (old.length === 0) return grants;
 
   const next: Ledger = { ...grants };
@@ -171,11 +188,29 @@ export function compactLedger(grants: Ledger, cutoffDate: string): Ledger {
     delete next[g.key];
     const key = `${DAY_SUMMARY_PREFIX}${g.date}`;
     const summary: RewardGrant = next[key]
-      ? { ...next[key], pillarXp: { ...(next[key].pillarXp || {}) } }
+      ? {
+          ...next[key],
+          pillarXp: { ...(next[key].pillarXp || {}) },
+          ...(next[key].pr ? { pr: { ...next[key].pr } } : {}),
+          ...(next[key].challenge ? { challenge: [...next[key].challenge!] } : {}),
+        }
       : { key, date: g.date, label: 'Resumo do dia', xp: 0, ryo: 0, pillarXp: {}, createdAt: g.createdAt };
     summary.xp += g.xp || 0;
     summary.ryo += g.ryo || 0;
-    if (g.pillarId) summary.pillarXp![g.pillarId] = (summary.pillarXp![g.pillarId] || 0) + (g.xp || 0);
+    if (g.pillarXp) {
+      PILLARS.forEach((p) => {
+        if (g.pillarXp?.[p]) summary.pillarXp![p] = (summary.pillarXp![p] || 0) + (g.pillarXp[p] || 0);
+      });
+    } else if (g.pillarId) {
+      summary.pillarXp![g.pillarId] = (summary.pillarXp![g.pillarId] || 0) + (g.xp || 0);
+    }
+    if (g.pr) {
+      summary.pr = { ...(summary.pr || {}) };
+      PILLARS.forEach((p) => {
+        if (g.pr?.[p]) summary.pr![p] = (summary.pr![p] || 0) + (g.pr[p] || 0);
+      });
+    }
+    if (g.challenge?.length) summary.challenge = Array.from(new Set([...(summary.challenge || []), ...g.challenge]));
     if ((g.createdAt || '') > (summary.createdAt || '')) summary.createdAt = g.createdAt;
     next[key] = summary;
   });

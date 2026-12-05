@@ -1,9 +1,10 @@
 import React from 'react';
-import { Bell, ChevronRight, Cloud, CloudOff } from 'lucide-react';
+import { Bell, ChevronRight, Cloud, CloudOff, Download } from 'lucide-react';
 import { useUserStore } from '../../state/useUserStore';
 import { ThemeMode, useUIStore } from '../../state/useUIStore';
 import { Segmented, Sheet, Switch } from '../ui/kit';
 import { appVersionLabel } from '../../utils/appUpdates';
+import { downloadBackupFile } from '../../utils/backup';
 
 interface SettingsSheetProps {
   isOpen: boolean;
@@ -88,6 +89,16 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               onClose();
               onOpenAuth();
             }}
+          />
+        </section>
+
+        <section>
+          <div className="t-label mb-1">Seus dados</div>
+          <Row
+            icon={Download}
+            title="Baixar cópia de segurança"
+            detail="Arquivo com seus dados deste aparelho e a cópia da nuvem"
+            onClick={downloadBackupFile}
           />
         </section>
 

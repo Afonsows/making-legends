@@ -14,6 +14,8 @@ import { ToolsHub } from './components/tools/ToolsHub';
 import { JourneyView } from './components/journey/JourneyView';
 import { OnboardingQuiz } from './components/onboarding/OnboardingQuiz';
 import { LevelUpModal } from './components/modals/LevelUpModal';
+import { RankUpModal } from './components/ranks/RankUpModal';
+import { AssessmentModal } from './components/ranks/AssessmentModal';
 import { BossVictoryModal } from './components/modals/BossVictoryModal';
 import { ChallengeResetModal } from './components/modals/ChallengeResetModal';
 import { ChallengeCompletionModal } from './components/modals/ChallengeCompletionModal';
@@ -185,6 +187,8 @@ export const AppContent: React.FC = () => {
 
       {/* Modais Globais do Sistema */}
       <LevelUpModal />
+      <RankUpModal />
+      <AssessmentModal />
       <BossVictoryModal />
       <ChallengeResetModal />
       <ChallengeCompletionModal />

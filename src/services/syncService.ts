@@ -1,3 +1,4 @@
+import { saveCloudBackupOnce } from '../utils/backup';
 import { supabase } from './supabase';
 import { UserProfile, Mission, ProtocolChallengeCycle, UserChallenge, DayRecord, RewardGrant } from '../core/types';
 import { getTodayString } from '../core/dateUtils';
@@ -45,6 +46,9 @@ interface CloudExtras {
   _dayWipe?: { from: string; at: string };
   _measures?: UserProfile['measures'];
   _resetEpoch?: string;
+  /** Ranks 2.0: avaliação de despertar e missões do catálogo. */
+  _assessment?: UserProfile['assessment'];
+  _questSpecs?: UserProfile['questSpecs'];
   _updatedAt?: string;
 }
 
@@ -210,6 +214,8 @@ class SyncService {
     ]);
     if (profileErr) throw profileErr;
     if (missionsErr) throw missionsErr;
+    // Cópia do que estava na nuvem antes da primeira sincronização desta versão
+    if (profileRow) saveCloudBackupOnce(userId, profileRow, missionRows || []);
 
     const local = this.localSnapshot();
     let merged: SyncSnapshot = local;
@@ -342,6 +348,8 @@ class SyncService {
       dayWipe: extras._dayWipe,
       measures: extras._measures,
       resetEpoch: extras._resetEpoch,
+      assessment: extras._assessment,
+      questSpecs: extras._questSpecs || {},
     };
 
     if (Number(extras._v || 0) >= 3) {
@@ -396,6 +404,8 @@ class SyncService {
       _dayWipe: profile.dayWipe,
       _measures: profile.measures,
       _resetEpoch: profile.resetEpoch,
+      _assessment: profile.assessment,
+      _questSpecs: profile.questSpecs,
       _updatedAt: profile.updatedAt || new Date().toISOString(),
     };
 

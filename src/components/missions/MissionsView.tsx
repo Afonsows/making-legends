@@ -46,9 +46,9 @@ export const MissionsView: React.FC<MissionsViewProps> = () => {
     setAddTo(undefined);
   };
 
-  const handleSave = (data: MissionDraft) => {
+  const handleSave = (data: MissionDraft): string | void => {
     if (editing) updateMission(editing.id, data);
-    else addMission(data, addTo ?? null);
+    else return addMission(data, addTo ?? null);
   };
 
   return (

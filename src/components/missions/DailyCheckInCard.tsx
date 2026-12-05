@@ -6,11 +6,22 @@ import { Menu, MenuItem, Ring, SystemWindow } from '../ui/kit';
 import { Check, Flame, Shield } from 'lucide-react';
 import { DailyXpProgress } from '../../core/dayLog';
 import { UserProfile } from '../../core/types';
+import { RANK_RULES, letterOfRankId } from '../../core/ranks';
+
+/** Quantas missões já pagaram XP hoje (o rank de caçador limita quantas pagam por dia). */
+const usePaidToday = (): { paid: number; slots: number } => {
+  const grants = useUserStore((s) => s.profile.grants);
+  const rankId = useUserStore((s) => s.profile.currentRankId);
+  const today = getTodayString();
+  const paid = Object.values(grants || {}).filter((g) => g && g.key.startsWith('mission:') && g.date === today && (g.xp || 0) > 0).length;
+  return { paid, slots: RANK_RULES.slots[letterOfRankId(rankId)] };
+};
 
 const WEEKDAY_INITIALS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
 /** Meta do dia: anel + XP feito / XP necessário para o dia contar na sequência. */
 const DayGoal: React.FC<{ xp: DailyXpProgress }> = ({ xp }) => {
+  const { paid, slots } = usePaidToday();
   const goal = Math.max(1, xp.target50PctXp);
   const ratio = xp.currentXp / goal;
   const done = xp.isUnlocked;
@@ -40,6 +51,10 @@ const DayGoal: React.FC<{ xp: DailyXpProgress }> = ({ xp }) => {
             : done
             ? 'Missão diária concluída. O que vier a mais é bônus.'
             : `Faltam ${xp.remainingXpToUnlock} XP para concluir a missão diária.`}
+        </p>
+        <p className={`text-[11px] mt-1 tabular ${paid >= slots ? 'text-warn' : 'text-ink3'}`}>
+          Missões que pagam hoje: {Math.min(paid, slots)}/{slots}
+          {paid >= slots ? ' · as próximas contam para a meta, sem XP' : ''}
         </p>
       </div>
     </div>
@@ -96,8 +111,8 @@ const WeekStrip: React.FC<{ profile: UserProfile; todayDone: boolean }> = ({ pro
 };
 
 /**
- * Cartão de abertura da tela "Hoje": a meta do dia (metade do XP de todos os
- * hábitos que valem hoje), a sequência e a semana. Os desafios vêm abaixo, cada um com os seus hábitos.
+ * Cartão de abertura da tela "Hoje": a meta do dia (de 50% a 85% do XP dos
+ * hábitos que valem hoje, conforme o rank de caçador), a sequência e a semana. Os desafios vêm abaixo, cada um com os seus hábitos.
  */
 export const DailyCheckInCard: React.FC<{ menuItems?: MenuItem[] }> = ({ menuItems }) => {
   const profile = useUserStore((s) => s.profile);

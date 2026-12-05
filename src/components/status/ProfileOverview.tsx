@@ -5,7 +5,9 @@ import { useChallengeViews, useTodayXp } from '../../state/challengeSelectors';
 import { addDaysToDateString, getTodayString, parseDate } from '../../core/dateUtils';
 import { SectionHeader, Stat } from '../ui/kit';
 import { AchievementsSection } from './Achievements';
-import { MissionAccessPanel, SkillsPanel, StatusPanel } from './HunterPanels';
+import { SkillsPanel, StatusPanel } from './HunterPanels';
+import { AttributeRanksPanel } from '../ranks/AttributeRanksPanel';
+import { rankLevel } from '../../state/useUserStore';
 import { BeforeAfterSection } from './BeforeAfter';
 import { WeekSummaryCard } from './WeekSummary';
 
@@ -212,8 +214,8 @@ export const ProfileOverview: React.FC<ProfileOverviewProps> = ({ onEditProfile,
       </div>
 
       {/* Habilidades e acesso às missões */}
-      <SkillsPanel level={profile.level} />
-      <MissionAccessPanel level={profile.level} />
+      <AttributeRanksPanel />
+      <SkillsPanel level={rankLevel(profile)} />
 
       {/* Resumo semanal */}
       <section>

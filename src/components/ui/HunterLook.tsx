@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { useUserStore } from '../../state/useUserStore';
+import { useUserStore, rankLevel } from '../../state/useUserStore';
 import { AuraStyle, Cosmetic, isCosmeticOwned, purchasedCosmetics, resolveAura, resolveFrame } from '../../core/cosmetics';
 import { UserProfile } from '../../core/types';
 import { AvatarView, hexToChannels } from './kit';
@@ -9,7 +9,7 @@ export function lookOf(profile: UserProfile): { aura: AuraStyle; frame: Cosmetic
   const purchased = purchasedCosmetics(profile.grants);
   const owned = (c: Cosmetic) => isCosmeticOwned(c, profile.bestStreak || 0, purchased);
   return {
-    aura: resolveAura(profile.level, profile.avatarConfig.aura, owned),
+    aura: resolveAura(rankLevel(profile), profile.avatarConfig.aura, owned),
     frame: resolveFrame(profile.avatarConfig.frame, profile.bestStreak || 0, owned),
     owned,
   };

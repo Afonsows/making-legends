@@ -13,6 +13,10 @@ interface UIStoreState {
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
 
+  // Avaliação de Despertar aberta (não é salva). 'dismissed' = "agora não" nesta abertura do app.
+  assessmentWindow: 'closed' | 'open' | 'dismissed';
+  setAssessmentWindow: (state: 'closed' | 'open' | 'dismissed') => void;
+
   // Filtros da lista de missões abertos/fechados
   isMissionFiltersOpen: boolean;
   toggleMissionFilters: () => void;
@@ -83,6 +87,9 @@ export const useUIStore = create<UIStoreState>()(
 
       activeTab: 'missions',
       setActiveTab: (tab) => set({ activeTab: tab }),
+
+      assessmentWindow: 'closed',
+      setAssessmentWindow: (assessmentWindow) => set({ assessmentWindow }),
 
       isMissionFiltersOpen: false,
       toggleMissionFilters: () => set((state) => ({ isMissionFiltersOpen: !state.isMissionFiltersOpen })),
@@ -159,7 +166,7 @@ export const useUIStore = create<UIStoreState>()(
       name: 'shinobi_ui_prefs_v1',
       // A aba aberta não é salva
       partialize: (state) => {
-        const { activeTab: _activeTab, ...rest } = state;
+        const { activeTab: _activeTab, assessmentWindow: _assessmentWindow, ...rest } = state;
         return rest;
       },
     }

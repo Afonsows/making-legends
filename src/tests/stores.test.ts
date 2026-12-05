@@ -39,6 +39,29 @@ import { useUIStore } from '../state/useUIStore';
 import { originalAdversaries } from '../core/adversariesData';
 import { getTodayString, addDaysToDateString } from '../core/dateUtils';
 import { deriveTotals } from '../core/ledger';
+import { allRanks, rankUpKey, RANK_RULES, dayPenaltyKey } from '../core/ranks';
+import { MissionRank } from '../theme/types';
+import { Mission } from '../core/types';
+
+/** Registro de um dia antigo, para que os dias seguintes sejam avaliados. */
+function seedDay(date: string) {
+  useUserStore.setState((s) => ({
+    profile: { ...s.profile, dayLog: { ...s.profile.dayLog, [date]: { date, xpEarned: 0, xpTarget: 100, completed: false, closed: true } } },
+  }));
+}
+
+/** Coloca todos os atributos num rank (avaliação feita no passado). */
+function placeAll(rank: MissionRank, at = '2026-01-01T00:00:00.000Z') {
+  const ranks = allRanks(rank);
+  useUserStore.setState((s) => ({
+    profile: {
+      ...s.profile,
+      assessment: { v: 2, answers: {}, body: {}, scores: { taijutsu: 0, chakra: 0, espirito: 0, ninjutsu: 0, genjutsu: 0 }, ranks, at, firstAt: at },
+      attributeRanks: ranks,
+    },
+  }));
+  useUserStore.getState().reconcile({ silent: true });
+}
 
 /** Dá Ouro ao shinobi do jeito certo: com um lançamento no livro-razão. */
 function seedRyo(amount: number) {
@@ -139,11 +162,13 @@ describe('missões: concluir e desfazer', () => {
   });
 
   it('editar o rank de uma missão já concluída troca a recompensa sem distorções', () => {
+    placeAll('C');
     const before = snapshot();
     const m = useHabitStore.getState().missions[0]; // Rank E
     useHabitStore.getState().toggleCompleteMission(m.id);
-    useHabitStore.getState().updateMission(m.id, { rank: 'S' });
-    expect(useUserStore.getState().profile.totalXp).toBeGreaterThan(300);
+    const xpAsE = useUserStore.getState().profile.totalXp;
+    useHabitStore.getState().updateMission(m.id, { rank: 'C' });
+    expect(useUserStore.getState().profile.totalXp).toBeGreaterThan(xpAsE);
     useHabitStore.getState().toggleCompleteMission(m.id);
     expect(snapshot()).toEqual(before);
   });
@@ -528,9 +553,9 @@ describe('loja', () => {
     expect(useUserStore.getState().buySoldierPill().success).toBe(true);
     expect(useUserStore.getState().profile.ryo).toBe(1400);
     expect(useUserStore.getState().buySoldierPill().success).toBe(false);
-    useHabitStore.getState().toggleCompleteMission(useHabitStore.getState().missions[2].id); // D 50 XP
-    const grant = useUserStore.getState().profile.grants[`mission:${useHabitStore.getState().missions[2].id}:${getTodayString()}`];
-    expect(grant.xp).toBeGreaterThan(50);
+    useHabitStore.getState().toggleCompleteMission(useHabitStore.getState().missions[0].id); // E 25 XP
+    const grant = useUserStore.getState().profile.grants[`mission:${useHabitStore.getState().missions[0].id}:${getTodayString()}`];
+    expect(grant.xp).toBeGreaterThan(25);
   });
 });
 
@@ -680,5 +705,135 @@ describe('liberdade do usuário: desafios, hábitos e preferências', () => {
 
     ui.togglePendingMissions();
     expect(useUIStore.getState().isPendingMissionsCollapsed).toBe(true);
+  });
+});
+
+describe('Ranks 2.0 nas missões', () => {
+  beforeEach(resetAll);
+
+  const addQuest = (pillarId: Mission['pillarId'], activityId: string, amount: number | undefined, rank: MissionRank) => {
+    const id = useHabitStore.getState().addMission({ title: activityId, pillarId, rank, xpReward: 0, timeOfDay: 'anytime', isCustom: true });
+    useUserStore.getState().setQuestSpec(id, { activityId, amount });
+    return id;
+  };
+  const grantOf = (id: string) => useUserStore.getState().profile.grants[`mission:${id}:${getTodayString()}`];
+  const done = (id: string) => useHabitStore.getState().missions.find((m) => m.id === id)!.isCompletedToday;
+
+  it('sem avaliação, todos os atributos começam em E', () => {
+    useUserStore.getState().reconcile({ silent: true });
+    const p = useUserStore.getState().profile;
+    expect(p.attributeRanks).toEqual(allRanks('E'));
+    expect(p.currentRankId).toBe('aspirante');
+  });
+
+  it('missão do catálogo dois ranks acima fica bloqueada', () => {
+    placeAll('E');
+    const id = addQuest('taijutsu', 'corrida', 10, 'C'); // corrida de 10 km = C
+    useHabitStore.getState().toggleCompleteMission(id);
+    expect(done(id)).toBe(false);
+    expect(grantOf(id)).toBeUndefined();
+    expect(useUserStore.getState().toasts.some((t) => t.title === 'Missão bloqueada pelo rank')).toBe(true);
+  });
+
+  it('missão livre acima do rank paga como o rank do atributo', () => {
+    placeAll('E');
+    const m = useHabitStore.getState().missions[3]; // Rank B livre
+    useHabitStore.getState().toggleCompleteMission(m.id);
+    expect(grantOf(m.id).questRank).toBe('E');
+    expect(grantOf(m.id).pr).toEqual({ [m.pillarId]: RANK_RULES.prFree });
+    expect(grantOf(m.id).xp).toBeLessThanOrEqual(40);
+  });
+
+  it('desafio de rank: +PR, bônus e só um por semana em cada atributo', () => {
+    placeAll('D');
+    const a = addQuest('taijutsu', 'corrida', 8, 'C');
+    const b = addQuest('taijutsu', 'corrida', 9, 'C');
+    useHabitStore.getState().toggleCompleteMission(a);
+    expect(done(a)).toBe(true);
+    expect(grantOf(a).challenge).toEqual(['taijutsu']);
+    expect(grantOf(a).pr).toEqual({ taijutsu: RANK_RULES.prChallenge });
+    useHabitStore.getState().toggleCompleteMission(b);
+    expect(done(b)).toBe(false);
+    // Desfazer devolve o desafio da semana
+    useHabitStore.getState().toggleCompleteMission(a);
+    useHabitStore.getState().toggleCompleteMission(b);
+    expect(done(b)).toBe(true);
+  });
+
+  it('desafio não entra na meta do dia', () => {
+    placeAll('D');
+    const before = useUserStore.getState().profile.dayLog[getTodayString()]?.xpTarget || 0;
+    addQuest('taijutsu', 'corrida', 8, 'C');
+    expect(useUserStore.getState().profile.dayLog[getTodayString()].xpTarget).toBe(before);
+  });
+
+  it('a meta do dia sobe com o rank de caçador', () => {
+    placeAll('C');
+    expect(useUserStore.getState().profile.dayLog[getTodayString()].goal).toBe(RANK_RULES.dayGoal.C);
+  });
+
+  it('acima do limite do dia a missão conta, mas não paga', () => {
+    placeAll('E'); // 5 missões pagam
+    const ms = useHabitStore.getState().missions;
+    ms.forEach((m) => useHabitStore.getState().toggleCompleteMission(m.id, { silent: true }));
+    const paid = ms.filter((m) => (grantOf(m.id)?.xp || 0) > 0);
+    expect(paid).toHaveLength(RANK_RULES.slots.E);
+    const unpaid = ms.find((m) => grantOf(m.id) && grantOf(m.id).xp === 0)!;
+    expect(unpaid).toBeDefined();
+    expect(done(unpaid.id)).toBe(true);
+  });
+
+  it('Missão de Prova promove o atributo; desmarcar desfaz a promoção', () => {
+    placeAll('E');
+    const user = useUserStore.getState();
+    const today = getTodayString();
+    // 200 PR e 2 desafios em semanas diferentes, depois da avaliação
+    user.grantReward({ key: 'test:pr', label: 'pr', baseXp: 0, baseRyo: 0, pr: { taijutsu: 200 } });
+    user.grantReward({ key: 'test:c1', label: 'c1', baseXp: 0, baseRyo: 0, challenge: ['taijutsu'], date: addDaysToDateString(today, -14) });
+    user.grantReward({ key: 'test:c2', label: 'c2', baseXp: 0, baseRyo: 0, challenge: ['taijutsu'], date: addDaysToDateString(today, -7) });
+    const ryoBefore = useUserStore.getState().profile.ryo;
+    const id = addQuest('taijutsu', 'corrida', 3, 'D'); // corrida de 3 km = D
+    useHabitStore.getState().toggleCompleteMission(id);
+    let p = useUserStore.getState().profile;
+    expect(p.attributeRanks?.taijutsu).toBe('D');
+    expect(p.grants[rankUpKey('taijutsu', 'D')]?.ryo).toBe(RANK_RULES.promotion.E.ryo);
+    expect(p.ryo).toBeGreaterThan(ryoBefore + RANK_RULES.promotion.E.ryo - 1);
+    expect(useUserStore.getState().activeRankUpModal).toMatchObject({ pillarId: 'taijutsu', from: 'E', to: 'D' });
+    useHabitStore.getState().toggleCompleteMission(id);
+    p = useUserStore.getState().profile;
+    expect(p.attributeRanks?.taijutsu).toBe('E');
+    expect(p.grants[rankUpKey('taijutsu', 'D')]).toBeUndefined();
+  });
+
+  it('dia não cumprido depois da avaliação custa 1/5 do XP; correção no dia seguinte desfaz', () => {
+    const today = getTodayString();
+    const yesterday = addDaysToDateString(today, -1);
+    seedDay(addDaysToDateString(today, -6));
+    placeAll('E', new Date(Date.parse(addDaysToDateString(today, -3) + 'T12:00:00')).toISOString());
+    useUserStore.getState().grantReward({ key: 'test:xp', label: 'xp', baseXp: 1000, baseRyo: 0, applyXpBuffs: false });
+    useUserStore.getState().reconcile({ silent: true });
+    const p = useUserStore.getState().profile;
+    const penalty = p.grants[dayPenaltyKey(yesterday)];
+    expect(penalty).toBeDefined();
+    const target = useHabitStore.getState().missions.reduce((acc, m) => acc + m.xpReward, 0);
+    expect(penalty.xp).toBe(-Math.round(target * RANK_RULES.penaltyFraction));
+    expect(p.ryo).toBe(deriveTotals({ ...p.grants, [penalty.key]: { ...penalty, xp: 0, pillarXp: {} } }).ryo);
+    // Corrige ontem: marca missões até bater a meta
+    useHabitStore.getState().missions.forEach((m) => useHabitStore.getState().toggleMissionOnDate(m.id, yesterday));
+    expect(useUserStore.getState().profile.grants[dayPenaltyKey(yesterday)]).toBeUndefined();
+  });
+
+  it('a perda de dias antigos (fora da janela) não é desfeita pela correção', () => {
+    const today = getTodayString();
+    const old = addDaysToDateString(today, -2);
+    seedDay(addDaysToDateString(today, -6));
+    placeAll('E', new Date(Date.parse(addDaysToDateString(today, -4) + 'T12:00:00')).toISOString());
+    useUserStore.getState().reconcile({ silent: true });
+    expect(useUserStore.getState().profile.grants[dayPenaltyKey(old)]).toBeDefined();
+    // O dia da avaliação não tem perda
+    expect(useUserStore.getState().profile.grants[dayPenaltyKey(addDaysToDateString(today, -4))]).toBeUndefined();
+    useHabitStore.getState().missions.forEach((m) => useHabitStore.getState().toggleMissionOnDate(m.id, old));
+    expect(useUserStore.getState().profile.dayLog[old].completed).toBe(true);
+    expect(useUserStore.getState().profile.grants[dayPenaltyKey(old)]).toBeDefined();
   });
 });

@@ -2,7 +2,7 @@ import React from 'react';
 import { useUserStore } from '../../state/useUserStore';
 import { useHabitStore } from '../../state/useHabitStore';
 import { useTheme } from '../../theme/ThemeContext';
-import { calculateDailyXpProgress } from '../../core/streakEngine';
+import { getTodayString } from '../../core/dateUtils';
 import { AppTab } from '../../state/useUIStore';
 import { Flame, Settings2 } from 'lucide-react';
 import { RankBadge } from '../ui/kit';
@@ -30,10 +30,11 @@ const TITLES: Record<AppTab, string> = {
 export const Navbar: React.FC<NavbarProps> = ({ activeTab, onOpenStatus, onOpenSettings, isCloudSynced }) => {
   const profile = useUserStore((s) => s.profile);
   const missions = useHabitStore((s) => s.missions);
-  const { getRankByLevel } = useTheme();
+  const { getRankByLevel, theme } = useTheme();
 
-  const rankInfo = getRankByLevel(profile.level);
-  const todayDone = calculateDailyXpProgress(missions).isUnlocked;
+  const rankInfo = theme.ranks[profile.currentRankId] || getRankByLevel(profile.level);
+  // Fonte da verdade do dia (já com a meta do rank e sem os desafios)
+  const todayDone = Boolean(profile.dayLog?.[getTodayString()]?.completed);
 
   const eyebrow: Record<AppTab, string> = {
     missions: new Date()

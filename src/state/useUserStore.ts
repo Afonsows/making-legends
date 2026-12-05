@@ -15,7 +15,8 @@ import { calculateXpGainWithBuffs } from '../core/xpEngine';
 import { logMindfulnessDay } from '../core/mindfulness';
 import { COSMETIC_GRANT_PREFIX, cosmeticById } from '../core/cosmetics';
 import { classChangeStatus, classXpBonusPct, resolveHunterClass, selectableClasses, skillEffectItems } from '../core/hunter';
-import { getDailyCheckInRyoBonus, calculateRyoGainWithBuffs } from '../core/ryoEngine';
+import { getDailyCheckInRyoBonus, calculateRyoGainWithBuffs, getDefaultRyoReward } from '../core/ryoEngine';
+import { systemTheme } from '../theme/system.theme';
 import {
   computeCurrentStreak,
   computeBestStreak,
@@ -46,7 +47,31 @@ import {
   emptyPillarXp,
 } from '../core/ledger';
 import { stableStringify } from '../core/syncMerge';
-import { getTodayString, addDaysToDateString, getWeekKey, isValidDateString } from '../core/dateUtils';
+import { getTodayString, addDaysToDateString, getWeekKey, isValidDateString, localDateFromIso } from '../core/dateUtils';
+import {
+  ATTRIBUTES,
+  ATTRIBUTE_LABEL,
+  CompletionPlan,
+  QuestSpec,
+  RANK_RULES,
+  RankState,
+  deriveRankState,
+  dayGoalOfRankId,
+  effectiveQuestRank,
+  hunterRankId,
+  hunterRankLetter,
+  isOptionalQuest,
+  nextRank,
+  placementOf,
+  planCompletion,
+  rankIdx,
+  rankLevelOf,
+  rankUpKey,
+  ranksOf,
+} from '../core/ranks';
+import { planPenalties } from '../core/penalties';
+import { StoredAssessment, ASSESSMENT_VERSION, AssessmentResult, AssessmentAnswers, BodyData } from '../core/assessment';
+import { MissionRank } from '../theme/types';
 import { allGameItems, STARTER_ITEMS } from '../core/itemsData';
 import { teachingCards } from '../core/cardsData';
 import { soundFx } from '../utils/audio';
@@ -147,6 +172,54 @@ function readPersistedMissions(): Mission[] {
 const asRecord = <T,>(value: unknown): Record<string, T> =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, T>) : {};
 
+// ─────────────────────────────────────────────────────────────
+// Ranks 2.0 (ver core/ranks.ts)
+// ─────────────────────────────────────────────────────────────
+
+/** Estado dos ranks de um perfil: sempre derivado da avaliação e do livro-razão. */
+export function rankStateOf(
+  profile: Pick<UserProfile, 'assessment' | 'grants' | 'dayLog'>,
+  today: string = getTodayString()
+): RankState {
+  return deriveRankState(placementOf(profile.assessment), profile.grants || {}, profile.dayLog || {}, today);
+}
+
+/** Ranks dos atributos e rank de caçador de um perfil. */
+export function derivedRanksOf(profile: Pick<UserProfile, 'assessment' | 'grants' | 'dayLog'>, today?: string) {
+  const attributeRanks = ranksOf(rankStateOf(profile, today));
+  return { attributeRanks, currentRankId: hunterRankId(attributeRanks) };
+}
+
+/** Nível equivalente ao rank de caçador (classes, habilidades, aura, bônus de Ouro, portão). */
+export const rankLevel = (profile: Pick<UserProfile, 'currentRankId'>): number => rankLevelOf(profile.currentRankId);
+
+/** Missão um rank acima do atributo (desafio): opcional, fora da meta do dia e da perda. */
+export function isOptionalMission(mission: Mission, profile: Pick<UserProfile, 'attributeRanks' | 'questSpecs'>): boolean {
+  const attrRank = profile.attributeRanks?.[mission.pillarId] || 'E';
+  const { rank, isCatalog } = effectiveQuestRank(mission, profile.questSpecs?.[mission.id], attrRank);
+  return isCatalog && isOptionalQuest(attrRank, rank);
+}
+
+/** Primeiro dia que pode ter perda: o dia seguinte à primeira avaliação. */
+export function penaltyStartDate(assessment?: StoredAssessment): string | null {
+  const first = localDateFromIso(assessment?.firstAt || assessment?.at);
+  return first ? addDaysToDateString(first, 1) : null;
+}
+
+/** XP base de uma missão: missão livre acima do rank do atributo paga como o rank do atributo. */
+export function missionBaseRewards(mission: Mission, questRank: MissionRank, isCatalog: boolean): { xp: number; ryo: number } {
+  const own = { xp: mission.xpReward, ryo: mission.ryoReward || 0 };
+  if (isCatalog || rankIdx(mission.rank) <= rankIdx(questRank)) return own;
+  const capped = rankRewardsOf(questRank);
+  return { xp: Math.min(own.xp || capped.xp, capped.xp), ryo: Math.min(own.ryo || capped.ryo, capped.ryo) };
+}
+
+/** Recompensa padrão de um rank de missão (mesma tabela de useHabitStore.getRankRewards). */
+function rankRewardsOf(rank: MissionRank): { xp: number; ryo: number } {
+  const info = systemTheme.missionRanks[rank] || systemTheme.missionRanks.D;
+  return { xp: info.xpReward, ryo: info.ryoReward || getDefaultRyoReward(rank) };
+}
+
 /**
  * Normaliza um perfil salvo (deste aparelho ou da nuvem) para o formato atual,
  * sem perder progresso. Pode rodar quantas vezes for.
@@ -169,6 +242,7 @@ export function migrateProfile(
   p.deletedMissions = asRecord<string>(p.deletedMissions);
   p.deletedCycles = asRecord<string>(p.deletedCycles);
   p.habitLinks = asRecord(p.habitLinks);
+  p.questSpecs = asRecord<QuestSpec>(p.questSpecs);
   p.shieldedDates = Array.isArray(p.shieldedDates) ? p.shieldedDates.filter(isValidDateString) : [];
   p.purchasedItems = Array.isArray(p.purchasedItems) ? p.purchasedItems : [];
   p.extraShieldWeeks = Array.isArray(p.extraShieldWeeks) ? p.extraShieldWeeks : [];
@@ -208,6 +282,8 @@ export function migrateProfile(
   p.bestStreak = Math.max(p.bestStreak || 0, computeBestStreak(p.dayLog, p.shieldedDates));
   p.currentStreak = computeCurrentStreak(p.dayLog, p.shieldedDates, today);
   p.unlockedCards = getReconciledUnlockedCards(countCompletedDays(p.dayLog));
+  // Ranks 2.0: rank de cada atributo e rank de caçador (não vêm mais do nível)
+  Object.assign(p, derivedRanksOf(p, today));
   return p;
 }
 
@@ -225,6 +301,21 @@ interface GrantParams {
   applyRyoBuffs?: boolean;
   dealDamage?: boolean;
   date?: string;
+  /** Ranks 2.0: multiplicadores do desafio de rank, PR e rank da missão. */
+  xpMultiplier?: number;
+  ryoMultiplier?: number;
+  pr?: Partial<Record<PillarId, number>>;
+  challenge?: PillarId[];
+  questRank?: MissionRank;
+}
+
+/** Subida de rank de um atributo (aviso na tela). */
+export interface RankUpNotice {
+  pillarId: PillarId;
+  from: MissionRank;
+  to: MissionRank;
+  hunterFrom: UserRankId;
+  hunterTo: UserRankId;
 }
 
 interface UserStoreState {
@@ -236,6 +327,8 @@ interface UserStoreState {
    */
   cloudGate: 'open' | 'pending';
   activeLevelUpModal: { oldLevel: number; newLevel: number; oldRank: UserRankId; newRank: UserRankId } | null;
+  /** Subida de rank de um atributo (Missão de Prova concluída). */
+  activeRankUpModal: RankUpNotice | null;
   /** Desafio no Modo Elite encerrado por uma falta (aviso). */
   activeResetModal: { challengeId: string } | null;
   /** Desafio que chegou ao fim (comemoração). */
@@ -272,6 +365,15 @@ interface UserStoreState {
 
   // Recompensas (livro-razão)
   isEliteActive: () => boolean;
+  /** Ranks 2.0: o que concluir esta missão hoje pagaria (ou por que está bloqueada). */
+  planMission: (mission: Mission) => CompletionPlan;
+  /** Concede a recompensa de uma missão concluída hoje, seguindo o plano. */
+  rewardMission: (mission: Mission, plan: CompletionPlan, key: string) => RewardGrant | null;
+  /** Grava a avaliação de despertar (refazer mantém XP, Ouro, desafios e histórico). */
+  saveAssessment: (input: { answers: AssessmentAnswers; body: BodyData; result: AssessmentResult }) => void;
+  /** Missão do catálogo (atividade + quantidade) ou livre (`null`). */
+  setQuestSpec: (missionId: string, spec: { activityId: string; amount?: number } | null) => void;
+  closeRankUpModal: () => void;
   isSoldierPillActive: () => boolean;
   grantReward: (params: GrantParams) => RewardGrant | null;
   revokeReward: (key: string) => RewardGrant | null;
@@ -332,8 +434,8 @@ export const useUserStore = create<UserStoreState>()(
         isEliteMode: profile.isHardModeEnabled,
         equippedItems: [
           ...profile.equippedItems.map((id) => allGameItems[id]).filter(Boolean),
-          // Habilidades do caçador (ex.: Vontade Inabalável = +1 escudo)
-          ...skillEffectItems(profile.level),
+          // Habilidades do caçador (ex.: Vontade Inabalável = +1 escudo) — liberadas pelo rank
+          ...skillEffectItems(rankLevel(profile)),
         ],
         extraShieldWeeks: profile.extraShieldWeeks,
       });
@@ -345,20 +447,47 @@ export const useUserStore = create<UserStoreState>()(
       const commitLedger = (ledger: LedgerState) => {
         const before = get().profile;
         const totals = deriveTotals(ledger.grants);
+        // Ranks 2.0: o rank vem da avaliação + promoções, não do nível
+        const ranks = derivedRanksOf({ ...before, grants: ledger.grants });
         const leveledUp = totals.level > before.level;
+        const promoted = before.attributeRanks
+          ? ATTRIBUTES.find((p) => rankIdx(ranks.attributeRanks[p]) > rankIdx(before.attributeRanks![p]))
+          : undefined;
 
         set((state) => ({
-          profile: touch({ ...state.profile, grants: ledger.grants, revoked: ledger.revoked, ...totals }),
-          activeLevelUpModal: leveledUp
-            ? { oldLevel: before.level, newLevel: totals.level, oldRank: before.currentRankId, newRank: totals.currentRankId }
-            : state.activeLevelUpModal,
+          profile: touch({ ...state.profile, grants: ledger.grants, revoked: ledger.revoked, ...totals, ...ranks }),
+          activeLevelUpModal:
+            leveledUp && !promoted
+              ? { oldLevel: before.level, newLevel: totals.level, oldRank: before.currentRankId, newRank: ranks.currentRankId }
+              : state.activeLevelUpModal,
+          activeRankUpModal: promoted
+            ? {
+                pillarId: promoted,
+                from: before.attributeRanks![promoted],
+                to: ranks.attributeRanks[promoted],
+                hunterFrom: before.currentRankId,
+                hunterTo: ranks.currentRankId,
+              }
+            : state.activeRankUpModal,
         }));
 
-        if (leveledUp) {
-          if (totals.currentRankId !== before.currentRankId) soundFx.playRankUp();
-          else soundFx.playLevelUp();
+        if (promoted) {
+          soundFx.playRankUp();
+          triggerLevelUpConfetti();
+        } else if (leveledUp) {
+          soundFx.playLevelUp();
           triggerLevelUpConfetti();
         }
+      };
+
+      /** Aplica de uma vez vários estornos e lançamentos (perdas de dias). */
+      const applyLedgerChanges = (remove: string[], add: RewardGrant[]) => {
+        if (remove.length === 0 && add.length === 0) return;
+        let ledger = ledgerOf(get().profile);
+        const at = stamp();
+        remove.forEach((key) => (ledger = removeGrant(ledger, key, at)));
+        add.forEach((grant) => (ledger = addGrant(ledger, grant)));
+        commitLedger(ledger);
       };
 
       /** Lança uma despesa de Ouro (compra). A chave garante que nunca é cobrada duas vezes. */
@@ -465,6 +594,43 @@ export const useUserStore = create<UserStoreState>()(
         return (mission: Mission, date: string) => habitActiveOn(mission, ctx.links, ctx.index, date);
       };
 
+      /** Missões que contam na meta do dia: as que valem, menos os desafios de rank (opcionais). */
+      const dayFilter = () => {
+        const isActive = missionFilter();
+        const profile = get().profile;
+        return (mission: Mission, date: string) => isActive(mission, date) && !isOptionalMission(mission, profile);
+      };
+
+      /** Perdas dos dias não cumpridos (desde o dia seguinte à avaliação). */
+      const reconcilePenalties = (today: string, silent?: boolean) => {
+        const profile = get().profile;
+        const startDate = penaltyStartDate(profile.assessment);
+        if (!startDate) return;
+        const plan = planPenalties({
+          today,
+          startDate,
+          dayLog: profile.dayLog,
+          missions: useHabitStore.getState().missions,
+          isActive: dayFilter(),
+          questSpecs: profile.questSpecs || {},
+          ranks: profile.attributeRanks || derivedRanksOf(profile, today).attributeRanks,
+          challenges: useChallengeStore.getState().challenges,
+          grants: profile.grants,
+          now: stamp(),
+        });
+        if (plan.add.length === 0 && plan.remove.length === 0) return;
+        applyLedgerChanges(plan.remove, plan.add);
+        const fresh = plan.add.filter((g) => !plan.remove.includes(g.key));
+        const lost = fresh.reduce((acc, g) => acc - (g.xp || 0), 0);
+        if (fresh.length > 0 && lost > 0 && !silent && get().profile.hasCompletedOnboarding) {
+          get().pushToast({
+            kind: 'warning',
+            title: fresh.length === 1 ? 'Dia não cumprido' : `${fresh.length} dias não cumpridos`,
+            message: `O Sistema cobrou ${lost} XP pelas missões que faltaram. Corrija ainda hoje para desfazer a perda de ontem.`,
+          });
+        }
+      };
+
       const reconcile = (options?: { silent?: boolean }) => {
         const today = getTodayString();
         const missions = useHabitStore.getState().missions;
@@ -479,6 +645,10 @@ export const useUserStore = create<UserStoreState>()(
         if (get().profile.isHardModeEnabled !== eliteNow) patchProfile({ isHardModeEnabled: eliteNow });
 
         const before = get().profile;
+        const ranksNow = derivedRanksOf(before, today);
+        if (stableStringify(ranksNow.attributeRanks) !== stableStringify(before.attributeRanks) || ranksNow.currentRankId !== before.currentRankId) {
+          patchProfile(ranksNow);
+        }
         const result = reconcileProgression(
           {
             dayLog: before.dayLog,
@@ -486,7 +656,14 @@ export const useUserStore = create<UserStoreState>()(
             shieldsThrough: before.shieldsThrough,
             bestStreak: before.bestStreak,
           },
-          { today, missions, shield: shieldContext(before), settlePast, isActive: missionFilter() }
+          {
+            today,
+            missions,
+            shield: shieldContext(before),
+            settlePast,
+            isActive: dayFilter(),
+            goalRatio: dayGoalOfRankId(ranksNow.currentRankId),
+          }
         );
 
         const unlockedCards = getReconciledUnlockedCards(result.completedDays);
@@ -513,6 +690,9 @@ export const useUserStore = create<UserStoreState>()(
         }
         patchProfile(patch);
 
+        // ── Perdas dos dias não cumpridos (Ranks 2.0) ──
+        if (settlePast) reconcilePenalties(today, options?.silent && before.lastActiveDate === today);
+
         // ── Reações aos eventos (som, avisos) ──
         result.events.forEach((event) => {
           if (event.type === 'shields_used') {
@@ -538,7 +718,7 @@ export const useUserStore = create<UserStoreState>()(
         const hasStipend = get().hasGrant(stipendKey);
         if (record?.completed && !hasStipend) {
           const after = get().profile;
-          const stipend = getDailyCheckInRyoBonus(after.currentStreak, after.level);
+          const stipend = getDailyCheckInRyoBonus(after.currentStreak, rankLevel(after));
           get().grantReward({
             key: stipendKey,
             label: 'Sequência de perseverança — bônus diário do Sistema',
@@ -577,6 +757,7 @@ export const useUserStore = create<UserStoreState>()(
         profile: createDefaultProfile(),
         cloudGate: 'open',
         activeLevelUpModal: null,
+        activeRankUpModal: null,
         activeResetModal: null,
         activeCompletionModal: null,
         isStartChallengeModalOpen: false,
@@ -613,7 +794,7 @@ export const useUserStore = create<UserStoreState>()(
           const { profile } = get();
           const current = profile.avatarConfig.classChoice || '';
           if (current === classId) return { ok: true };
-          if (classId && !selectableClasses(profile.level).some((c) => c.id === classId)) {
+          if (classId && !selectableClasses(rankLevel(profile)).some((c) => c.id === classId)) {
             return { ok: false, reason: 'Classe indisponível no seu rank.' };
           }
           const changes = profile.avatarConfig.classChanges || [];
@@ -764,14 +945,17 @@ export const useUserStore = create<UserStoreState>()(
           if (profile.grants?.[params.key]) return null;
           const equipped = get().getEquippedItems();
           // Relíquias + habilidades liberadas pelo rank (bônus de XP e de dano)
-          const withSkills = [...equipped, ...skillEffectItems(profile.level)];
-          const hunterClass = resolveHunterClass(profile.level, profile.pillarXp, profile.avatarConfig.classChoice);
+          const withSkills = [...equipped, ...skillEffectItems(rankLevel(profile))];
+          const hunterClass = resolveHunterClass(rankLevel(profile), profile.pillarXp, profile.avatarConfig.classChoice);
           const pillarId = params.pillarId;
+          // Desafio de rank: +25% de XP e +50% de Ouro sobre a base
+          const baseXp = Math.round(params.baseXp * (params.xpMultiplier || 1));
+          const baseRyo = Math.round(params.baseRyo * (params.ryoMultiplier || 1));
 
           const finalXp =
             params.applyXpBuffs === false || !pillarId
-              ? Math.max(0, Math.round(params.baseXp))
-              : calculateXpGainWithBuffs(params.baseXp, pillarId, withSkills, {
+              ? Math.max(0, Math.round(baseXp))
+              : calculateXpGainWithBuffs(baseXp, pillarId, withSkills, {
                   isEliteMode: get().isEliteActive(),
                   soldierPillActive: get().isSoldierPillActive(),
                   classBonusPct: classXpBonusPct(hunterClass, pillarId),
@@ -780,8 +964,8 @@ export const useUserStore = create<UserStoreState>()(
 
           const finalRyo =
             params.applyRyoBuffs === false
-              ? Math.max(0, Math.round(params.baseRyo))
-              : calculateRyoGainWithBuffs(params.baseRyo, profile.currentStreak, profile.level, equipped, pillarId).finalRyo;
+              ? Math.max(0, Math.round(baseRyo))
+              : calculateRyoGainWithBuffs(baseRyo, profile.currentStreak, rankLevel(profile), equipped, pillarId).finalRyo;
 
           const damage =
             params.dealDamage && finalXp > 0 && pillarId
@@ -796,6 +980,9 @@ export const useUserStore = create<UserStoreState>()(
             ryo: finalRyo,
             pillarId,
             damage: damage && damage.length ? damage : undefined,
+            ...(params.pr && Object.values(params.pr).some((v) => v) ? { pr: params.pr } : {}),
+            ...(params.challenge?.length ? { challenge: params.challenge } : {}),
+            ...(params.questRank ? { questRank: params.questRank } : {}),
             createdAt: stamp(),
           };
 
@@ -803,10 +990,99 @@ export const useUserStore = create<UserStoreState>()(
           return get().profile.grants[grant.key] || grant;
         },
 
+        planMission: (mission) => {
+          const profile = get().profile;
+          const today = getTodayString();
+          const state = rankStateOf(profile, today);
+          const attr = state[mission.pillarId];
+          const { rank, isCatalog } = effectiveQuestRank(mission, profile.questSpecs?.[mission.id], attr.rank);
+          const paidToday = Object.values(profile.grants || {}).filter(
+            (g) => g && g.key.startsWith('mission:') && g.date === today && (g.xp || 0) > 0
+          ).length;
+          return planCompletion(attr, rank, isCatalog, hunterRankLetter(ranksOf(state)), paidToday);
+        },
+
+        rewardMission: (mission, plan, key) => {
+          const base = missionBaseRewards(mission, plan.questRank, plan.isCatalog);
+          const pillarId = mission.pillarId;
+          const grant = get().grantReward({
+            key,
+            label: mission.title,
+            baseXp: plan.paid ? base.xp : 0,
+            baseRyo: plan.paid ? base.ryo : 0,
+            pillarId,
+            dealDamage: plan.paid,
+            xpMultiplier: plan.xpMultiplier,
+            ryoMultiplier: plan.ryoMultiplier,
+            pr: plan.pr ? { [pillarId]: plan.pr } : undefined,
+            challenge: plan.isChallenge ? [pillarId] : undefined,
+            questRank: plan.questRank,
+          });
+          if (!grant || !plan.isTrial) return grant;
+
+          // Missão de Prova: o atributo sobe um rank (estornada se a missão for desmarcada)
+          const profile = get().profile;
+          const from = profile.attributeRanks?.[pillarId] || rankStateOf(profile)[pillarId].rank;
+          const to = nextRank(from);
+          if (!to) return grant;
+          const upKey = rankUpKey(pillarId, to);
+          let ledger = ledgerOf(profile);
+          const stale = ledger.grants[upKey];
+          // Promoção de antes de uma avaliação refeita não vale mais: dá lugar à nova
+          if (stale && (stale.createdAt || '') <= placementOf(profile.assessment).at) ledger = removeGrant(ledger, upKey, stamp());
+          const createdAt = new Date(Math.max(Date.now(), Date.parse(grant.createdAt) + 1)).toISOString();
+          ledger = addGrant(ledger, {
+            key: upKey,
+            date: grant.date,
+            label: `Promoção: Rank ${to} em ${ATTRIBUTE_LABEL[pillarId]}`,
+            xp: 0,
+            ryo: RANK_RULES.promotion[from as Exclude<MissionRank, 'S'>].ryo,
+            rankUp: { pillarId, to, provaKey: key },
+            createdAt,
+          });
+          commitLedger(ledger);
+          return grant;
+        },
+
+        saveAssessment: ({ answers, body, result }) => {
+          const now = stamp();
+          const previous = get().profile.assessment;
+          const assessment: StoredAssessment = {
+            v: ASSESSMENT_VERSION,
+            answers,
+            body,
+            scores: result.scores,
+            ranks: result.ranks,
+            at: now,
+            firstAt: previous?.firstAt || previous?.at || now,
+          };
+          set((state) => ({ profile: touch({ ...state.profile, assessment }) }));
+          const ranks = derivedRanksOf(get().profile);
+          set((state) => ({ profile: { ...state.profile, ...ranks } }));
+          reconcile({ silent: true });
+        },
+
+        setQuestSpec: (missionId, spec) => {
+          const at = stamp();
+          const entry: QuestSpec = spec ? { activityId: spec.activityId, ...(spec.amount !== undefined ? { amount: spec.amount } : {}), at } : { activityId: '', at };
+          set((state) => ({
+            profile: touch({ ...state.profile, questSpecs: { ...(state.profile.questSpecs || {}), [missionId]: entry } }),
+          }));
+          // O rank da missão mudou: a meta do dia pode mudar (desafios ficam fora dela)
+          reconcile({ silent: true });
+        },
+
+        closeRankUpModal: () => set({ activeRankUpModal: null }),
+
         revokeReward: (key) => {
           const grant = get().profile.grants?.[key];
           if (!grant) return null;
-          commitLedger(removeGrant(ledgerOf(get().profile), key, stamp()));
+          // A promoção conquistada nesta Missão de Prova sai junto
+          let ledger = removeGrant(ledgerOf(get().profile), key, stamp());
+          Object.values(ledger.grants)
+            .filter((g) => g?.rankUp?.provaKey === key)
+            .forEach((g) => (ledger = removeGrant(ledger, g.key, stamp())));
+          commitLedger(ledger);
 
           if (grant.damage?.length) {
             const revivedIds = useDuelStore.getState().revertStrike(grant.damage);
@@ -945,7 +1221,9 @@ export const useUserStore = create<UserStoreState>()(
           const today = getTodayString();
           if (!isValidDateString(date) || date >= today) return;
           const missions = useHabitStore.getState().missions;
-          const record: DayRecord = recomputeDay(get().profile.dayLog[date], missions, date, stamp(), missionFilter());
+          const record: DayRecord = recomputeDay(get().profile.dayLog[date], missions, date, stamp(), dayFilter(), {
+            ratio: dayGoalOfRankId(get().profile.currentRankId),
+          });
           set((state) => ({ profile: touch({ ...state.profile, dayLog: { ...state.profile.dayLog, [date]: record } }) }));
           reconcile({ silent: true });
         },
@@ -955,12 +1233,13 @@ export const useUserStore = create<UserStoreState>()(
           const valid = Array.from(new Set(dates.filter((d) => isValidDateString(d) && d < today)));
           if (valid.length === 0) return;
           const missions = useHabitStore.getState().missions;
-          const isActive = missionFilter();
+          const isActive = dayFilter();
+          const ratio = dayGoalOfRankId(get().profile.currentRankId);
           const at = stamp();
           set((state) => {
             const dayLog = { ...state.profile.dayLog };
             valid.forEach((date) => {
-              dayLog[date] = recomputeDay(dayLog[date], missions, date, at, isActive, { recomputeTarget: true });
+              dayLog[date] = recomputeDay(dayLog[date], missions, date, at, isActive, { recomputeTarget: true, ratio });
             });
             return { profile: touch({ ...state.profile, dayLog }) };
           });

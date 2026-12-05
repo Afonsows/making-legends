@@ -8,6 +8,7 @@ import { habitActiveOn, makeChallengeContext } from '../core/challenges';
 import { useChallengeStore } from './useChallengeStore';
 import { getDefaultRyoReward, calculateRyoGainWithBuffs } from '../core/ryoEngine';
 import { useUserStore } from './useUserStore';
+import { CompletionPlan, RANK_RULES } from '../core/ranks';
 import { soundFx } from '../utils/audio';
 import { triggerMissionConfetti } from '../utils/confetti';
 
@@ -69,6 +70,12 @@ function sanitizeMission(m: Mission, todayStr: string): Mission {
 
 export const missionGrantKey = (missionId: string, date: string) => `mission:${missionId}:${date}`;
 
+/** Garante XP e Ouro base preenchidos (missões antigas podem não ter). */
+const withRewards = (mission: Mission): Mission => {
+  const base = getRankRewards(mission.rank);
+  return { ...mission, xpReward: mission.xpReward || base.xp, ryoReward: mission.ryoReward || base.ryo };
+};
+
 /** A missão vale nesta data (desafio em curso, não retirada)? */
 export function isMissionActiveOn(mission: Mission, date: string = getTodayString()): boolean {
   const links = useUserStore.getState().profile.habitLinks;
@@ -100,7 +107,8 @@ interface HabitStoreState {
   setFilterTimeOfDay: (time: TimeOfDay | 'all') => void;
   setSearchQuery: (query: string) => void;
 
-  toggleCompleteMission: (missionId: string) => void;
+  /** Marca/desmarca hoje. Missão bloqueada pelo rank não é marcada (aviso, salvo `silent`). */
+  toggleCompleteMission: (missionId: string, options?: { silent?: boolean }) => void;
   /** Marca uma missão em uma data já ocorrida, sem conceder recompensa retroativa. */
   toggleMissionOnDate: (missionId: string, date: string) => { success: boolean; isCompleted: boolean; reason?: string };
   completeAllMissionsToday: (ids?: string[]) => void;
@@ -172,6 +180,25 @@ export const useHabitStore = create<HabitStoreState>()(
         log(mission, 0, 0, 'reverted');
       };
 
+      /** Avisos dos Ranks 2.0 ao concluir: desafio, prova ou limite do dia. */
+      const announceCompletion = (plan: CompletionPlan) => {
+        const user = useUserStore.getState();
+        if (plan.isTrial) return; // a subida de rank tem a sua própria tela
+        if (plan.isChallenge) {
+          user.pushToast({
+            kind: 'reward',
+            title: 'Desafio de rank vencido',
+            message: `+${plan.pr} Pontos de Rank, +${RANK_RULES.challengeXpBonusPct}% de XP e +${RANK_RULES.challengeRyoBonusPct}% de Ouro. O próximo desafio deste atributo libera na semana que vem.`,
+          });
+        } else if (!plan.paid) {
+          user.pushToast({
+            kind: 'info',
+            title: 'Limite de missões do dia',
+            message: 'Esta missão conta para a meta do dia, mas não paga XP, Ouro nem Pontos de Rank: as missões que pagam hoje já foram feitas.',
+          });
+        }
+      };
+
       return {
         missions: initialMissions,
         missionLogs: [],
@@ -184,7 +211,7 @@ export const useHabitStore = create<HabitStoreState>()(
         setFilterTimeOfDay: (time) => set({ filterTimeOfDay: time }),
         setSearchQuery: (query) => set({ searchQuery: query }),
 
-        toggleCompleteMission: (missionId) => {
+        toggleCompleteMission: (missionId, options) => {
           // Garante que o dia virou antes de registrar (app aberto após a meia-noite)
           useUserStore.getState().checkDayTransition();
 
@@ -194,6 +221,16 @@ export const useHabitStore = create<HabitStoreState>()(
           const willBeCompleted = !(mission.completedDates || []).includes(todayStr);
           // Hábito de desafio encerrado, agendado ou retirado não é marcado hoje
           if (willBeCompleted && !isMissionActiveOn(mission, todayStr)) return;
+
+          // Ranks 2.0: o rank do atributo decide se a missão pode ser feita e o que ela paga
+          const plan = willBeCompleted ? useUserStore.getState().planMission(mission) : null;
+          if (plan && !plan.allowed) {
+            if (!options?.silent) {
+              soundFx.playMissionUndo();
+              useUserStore.getState().pushToast({ kind: 'warning', title: 'Missão bloqueada pelo rank', message: plan.reason });
+            }
+            return;
+          }
 
           set((state) => ({
             missions: state.missions.map((m) => {
@@ -210,18 +247,12 @@ export const useHabitStore = create<HabitStoreState>()(
           if (willBeCompleted) {
             soundFx.playMissionComplete();
             triggerMissionConfetti();
-            const base = getRankRewards(mission.rank);
-            const grant = userStore.grantReward({
-              key: missionGrantKey(mission.id, todayStr),
-              label: mission.title,
-              baseXp: mission.xpReward || base.xp,
-              baseRyo: mission.ryoReward || base.ryo,
-              pillarId: mission.pillarId,
-              dealDamage: true,
-            });
+            const grant = userStore.rewardMission(withRewards(mission), plan!, missionGrantKey(mission.id, todayStr));
             if (grant) {
               log(mission, grant.xp, grant.ryo, 'completed');
-              userStore.updateProfile({ missionsCompletedTotal: (userStore.profile.missionsCompletedTotal || 0) + 1 });
+              const latest = useUserStore.getState();
+              latest.updateProfile({ missionsCompletedTotal: (latest.profile.missionsCompletedTotal || 0) + 1 });
+              if (!options?.silent) announceCompletion(plan!);
             }
           } else {
             soundFx.playMissionUndo();
@@ -284,7 +315,7 @@ export const useHabitStore = create<HabitStoreState>()(
           );
           if (pending.length === 0) return;
           pending.forEach((m) => {
-            get().toggleCompleteMission(m.id);
+            get().toggleCompleteMission(m.id, { silent: true });
           });
         },
 
@@ -364,15 +395,19 @@ export const useHabitStore = create<HabitStoreState>()(
 
           if (completedToday && (rankChanged || pillarChanged)) {
             const after = get().missions.find((m) => m.id === id)!;
-            const grant = useUserStore.getState().grantReward({
-              key: missionGrantKey(after.id, getTodayString()),
-              label: after.title,
-              baseXp: after.xpReward,
-              baseRyo: after.ryoReward || rewards.ryo,
-              pillarId: after.pillarId,
-              dealDamage: true,
-            });
-            if (grant) log(after, grant.xp, grant.ryo, 'completed');
+            const plan = useUserStore.getState().planMission(after);
+            if (plan.allowed) {
+              const grant = useUserStore.getState().rewardMission(withRewards(after), plan, missionGrantKey(after.id, getTodayString()));
+              if (grant) log(after, grant.xp, grant.ryo, 'completed');
+            } else {
+              // O novo rank não pode ser feito hoje: a marcação de hoje sai
+              const today = getTodayString();
+              set((state) => ({
+                missions: state.missions.map((m) =>
+                  m.id === id ? { ...m, completedDates: (m.completedDates || []).filter((d) => d !== today), isCompletedToday: false } : m
+                ),
+              }));
+            }
           }
           useUserStore.getState().touch();
           useUserStore.getState().reconcile({ silent: true });

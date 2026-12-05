@@ -1,9 +1,32 @@
 import { UserProfile, Mission, UserChallenge, DayRecord } from './types';
 import { mergeLedgers, deriveTotals, LedgerState } from './ledger';
 import { mergeDayLogs } from './dayLog';
-import { isValidDateString } from './dateUtils';
+import { getTodayString, isValidDateString, localDateFromIso } from './dateUtils';
 import { mergeChallengeLists, mergeHabitLinks } from './challenges';
 import { mergeMeasures } from './measures';
+import { deriveRankState, hunterRankId, placementOf, QuestSpec, ranksOf } from './ranks';
+import type { StoredAssessment } from './assessment';
+
+/** Avaliação: vale a feita por último; a primeira avaliação da conta é a mais antiga dos dois lados. */
+export function mergeAssessments(a?: StoredAssessment, b?: StoredAssessment): StoredAssessment | undefined {
+  if (!a || !b) return a || b;
+  const winner = (b.at || '') > (a.at || '') ? b : a;
+  const firstAt = [a.firstAt || a.at, b.firstAt || b.at].filter(Boolean).sort()[0] || winner.firstAt;
+  return winner.firstAt === firstAt ? winner : { ...winner, firstAt };
+}
+
+/** Missões do catálogo: por missão, vence a especificação editada por último. */
+export function mergeQuestSpecs(
+  a: Record<string, QuestSpec> = {},
+  b: Record<string, QuestSpec> = {}
+): Record<string, QuestSpec> {
+  const out: Record<string, QuestSpec> = { ...a };
+  Object.entries(b).forEach(([id, spec]) => {
+    if (!spec) return;
+    if (!out[id] || (spec.at || '') > (out[id].at || '')) out[id] = spec;
+  });
+  return out;
+}
 
 /**
  * MESCLAGEM ENTRE APARELHOS
@@ -18,6 +41,7 @@ import { mergeMeasures } from './measures';
  *  - Desafios                 por id; definição/decisão mais recente vence;
  *                              marcações do quadro, célula a célula
  *  - Vínculo hábito → desafio  o mais recente vence
+ *  - Avaliação, catálogo       a mais recente vence (ranks são derivados depois)
  *  - Preferências e textos    vence o lado editado por último
  *  - Reset completo           o reset mais recente vence por inteiro
  *
@@ -199,6 +223,12 @@ export function mergeSnapshots(local: SyncSnapshot, cloud: SyncSnapshot, options
   );
 
   const totals = deriveTotals(ledger.grants);
+  const assessment = mergeAssessments(lp.assessment, cp.assessment);
+  const questSpecs = mergeQuestSpecs(lp.questSpecs, cp.questSpecs);
+  // Ranks 2.0: o rank sai da avaliação e das promoções do livro-razão, não do nível
+  const attributeRanks = ranksOf(
+    deriveRankState(placementOf(assessment), ledger.grants, dayLog, localDateFromIso(now) || getTodayString())
+  );
 
   // 2. Preferências: lado editado por último; o resto: união / máximo
   const profile: UserProfile = {
@@ -214,6 +244,10 @@ export function mergeSnapshots(local: SyncSnapshot, cloud: SyncSnapshot, options
     grants: ledger.grants,
     revoked: ledger.revoked,
     ...totals,
+    assessment,
+    questSpecs,
+    attributeRanks,
+    currentRankId: hunterRankId(attributeRanks),
 
     dayLog,
     shieldedDates,

@@ -127,9 +127,9 @@ export const ChallengeDetailModal: React.FC = () => {
     openStartChallengeModal(challenge.id);
   };
 
-  const handleSaveHabit = (data: MissionDraft) => {
+  const handleSaveHabit = (data: MissionDraft): string | void => {
     if (editingHabit) updateMission(editingHabit.id, data);
-    else addMission(data, challenge.id);
+    else return addMission(data, challenge.id);
   };
 
   return (
