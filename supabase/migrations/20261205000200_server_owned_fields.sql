@@ -27,10 +27,10 @@ returns trigger
 language plpgsql
 set search_path = ''
 as $$
-declare
-  jwt_role text := coalesce(current_setting('request.jwt.claims', true)::json ->> 'role', '');
 begin
-  if jwt_role <> 'service_role' then
+  -- Só o que chega pelo app (papéis anon/authenticated da API) é barrado;
+  -- service_role (webhook) e o painel/SQL do dono gravam normalmente.
+  if current_user in ('anon', 'authenticated') then
     if tg_op = 'INSERT' then
       new.subscription_status := 'trial';
     else

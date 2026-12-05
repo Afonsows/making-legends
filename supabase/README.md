@@ -1,19 +1,28 @@
 # Banco de dados (Supabase)
 
-Projeto em produção: `fqpgfnowhpgninqlnsgv`. As migrações desta pasta são **rascunhos ainda não aplicados**:
-o banco de produção continua como estava. Elas versionam o que o app usa e o que o Portão E precisa no servidor.
+Projeto em produção: `fqpgfnowhpgninqlnsgv` (organização "Mastigando Livros", plano Free).
 
-| Arquivo | O que faz | Seguro no projeto atual? |
+| Arquivo | O que faz | Em produção |
 | :-- | :-- | :-- |
-| `20261205000000_baseline.sql` | Tabelas `profiles` e `missions`, índice e RLS por pessoa | Sim: `create table if not exists` não mexe nas tabelas que já existem; as políticas novas só somam às que existem |
-| `20261205000100_delete_my_account.sql` | Função `delete_my_account()` (apaga missões, perfil e login) | Sim |
-| `20261205000200_server_owned_fields.sql` | Tabela `subscriptions` (só o servidor escreve) e gatilho que ignora o `subscription_status` enviado pelo aparelho | Sim (o app não usa a assinatura para liberar nada ainda) |
-| `20261205000300_avatars_storage.sql` | Bucket `avatars` com uma pasta por pessoa | Sim |
-| `20261205000400_waitlist_push.sql` | Lista de espera (só inserir) e inscrições de Web Push | Sim |
+| `20261205000000_baseline.sql` | Tabelas `profiles` e `missions`, índice e RLS por pessoa | Só registrado: as tabelas e políticas equivalentes já existiam |
+| `20261205000100_delete_my_account.sql` | Função `delete_my_account()` (apaga missões, perfil e login; o resto cai em cascata) | Aplicada em 05/12/2026 |
+| `20261205000200_server_owned_fields.sql` | Tabela `subscriptions` (só o servidor escreve) e gatilho que ignora o `subscription_status` enviado pelo app | Aplicada em 05/12/2026 |
+| `20261205000300_avatars_storage.sql` | Bucket `avatars` com uma pasta por pessoa | **Não aplicada**: o app ainda guarda a foto em `avatar_config`; aplicar quando a foto passar para o Storage |
+| `20261205000400_waitlist_push.sql` | Lista de espera (só inserir) e inscrições de Web Push | Aplicada em 05/12/2026 |
 
-## Como aplicar (precisa da conta dona do projeto)
+Aplicadas pelo editor SQL do painel, numa transação só, com o histórico gravado em
+`supabase_migrations.schema_migrations` (o `db push` do CLI pula as que já estão lá).
+Antes, uma cópia de `profiles` e `missions` foi guardada em `backup.profiles_20261205` e
+`backup.missions_20261205` (schema fora da API, com RLS). Testes feitos: exclusão de conta e
+gatilho da assinatura (numa transação desfeita) e uma inscrição real na lista de espera (apagada depois).
 
-O Supabase CLI desta máquina está logado em outra conta e não enxerga o projeto. Com a conta certa:
+Regras de acesso que já existiam: em `profiles`, `missions`, `mission_logs`, `duel_progress`,
+`nutrition_logs`, `body_journal` e `training_logs`, cada pessoa só lê e grava o que é dela.
+
+## Como aplicar as próximas (precisa da conta dona do projeto)
+
+O Supabase CLI desta máquina usa a variável de ambiente `SUPABASE_ACCESS_TOKEN` de outra conta (Lion Solutions).
+Para o CLI, use um token da conta dona (Account → Access Tokens) só no comando. Sem isso, use o editor SQL do painel.
 
 ```powershell
 npx supabase login
