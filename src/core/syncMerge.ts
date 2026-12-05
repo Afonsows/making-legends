@@ -1,4 +1,4 @@
-import { UserProfile, Mission, UserChallenge, DayRecord } from './types';
+import { UserProfile, Mission, UserChallenge, DayRecord, Consents } from './types';
 import { mergeLedgers, deriveTotals, LedgerState } from './ledger';
 import { mergeDayLogs } from './dayLog';
 import { getTodayString, isValidDateString, localDateFromIso } from './dateUtils';
@@ -13,6 +13,16 @@ export function mergeAssessments(a?: StoredAssessment, b?: StoredAssessment): St
   const winner = (b.at || '') > (a.at || '') ? b : a;
   const firstAt = [a.firstAt || a.at, b.firstAt || b.at].filter(Boolean).sort()[0] || winner.firstAt;
   return winner.firstAt === firstAt ? winner : { ...winner, firstAt };
+}
+
+/** Aceites (termos, saúde): por tipo, vale o mais recente. */
+export function mergeConsents(a: Consents = {}, b: Consents = {}): Consents | undefined {
+  const out: Consents = { ...a };
+  (Object.keys(b) as (keyof Consents)[]).forEach((k) => {
+    const rec = b[k];
+    if (rec && (!out[k] || (rec.at || '') > (out[k]!.at || ''))) out[k] = rec;
+  });
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** Missões do catálogo: por missão, vence a especificação editada por último. */
@@ -246,6 +256,7 @@ export function mergeSnapshots(local: SyncSnapshot, cloud: SyncSnapshot, options
     ...totals,
     assessment,
     questSpecs,
+    consents: mergeConsents(lp.consents, cp.consents),
     attributeRanks,
     currentRankId: hunterRankId(attributeRanks),
 

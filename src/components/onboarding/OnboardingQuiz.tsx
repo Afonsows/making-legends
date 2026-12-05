@@ -7,6 +7,8 @@ import { soundFx } from '../../utils/audio';
 import { supabase } from '../../services/supabase';
 import { syncService } from '../../services/syncService';
 import { friendlyAuthError, needsEmailConfirmation, requestPasswordReset, resendConfirmation } from '../../services/authFlows';
+import { ConsentChecks, ConsentState, consentMissing } from '../legal/ConsentChecks';
+import { LEGAL_VERSION } from '../legal/legalTexts';
 import {
   Sparkles,
   ChevronRight,
@@ -49,6 +51,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [consent, setConsent] = useState<ConsentState>({ terms: false, health: false });
 
   // Estados de Login Direto
   const [loginEmail, setLoginEmail] = useState('');
@@ -113,12 +116,18 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
       setErrorMessage('Por favor, informe um e-mail válido para sua conta.');
       return;
     }
-    if (!userWhatsapp.trim() || userWhatsapp.replace(/\D/g, '').length < 10) {
-      setErrorMessage('Por favor, informe seu WhatsApp com DDD.');
+    // WhatsApp é opcional (só guardamos o que usamos); se vier, precisa ter DDD
+    if (userWhatsapp.trim() && userWhatsapp.replace(/\D/g, '').length < 10) {
+      setErrorMessage('Confira o WhatsApp: precisa ter DDD (ou deixe em branco).');
       return;
     }
     if (!userPassword || userPassword.length < 6) {
       setErrorMessage('A senha precisa ter no mínimo 6 caracteres.');
+      return;
+    }
+    const missingConsent = consentMissing(consent);
+    if (missingConsent) {
+      setErrorMessage(missingConsent);
       return;
     }
 
@@ -146,6 +155,7 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
       }
 
       const user = data.user;
+      if (user) useUserStore.getState().recordConsents({ terms: true, health: true }, LEGAL_VERSION);
       if (needsEmailConfirmation(data)) {
         // O projeto exige confirmar o e-mail: começa neste aparelho e sobe para a nuvem ao entrar
         applyQuizMissions();
@@ -466,11 +476,10 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                   {/* WhatsApp */}
                   <div className="space-y-1">
                     <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-emerald-400" /> WhatsApp com DDD
+                      <Phone className="w-3.5 h-3.5 text-emerald-400" /> WhatsApp com DDD (opcional)
                     </label>
                     <input
                       type="tel"
-                      required
                       placeholder="(11) 99999-9999"
                       value={userWhatsapp}
                       onChange={(e) => setUserWhatsapp(formatWhatsapp(e.target.value))}
@@ -492,6 +501,8 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
                       className="w-full bg-shinobi-bg border border-shinobi-border rounded-xl px-3.5 py-2.5 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-shinobi-gold transition-colors"
                     />
                   </div>
+
+                  <ConsentChecks value={consent} onChange={setConsent} />
                 </div>
               </div>
             )}
@@ -505,6 +516,15 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinishOnboardi
               >
                 Começar sem conta (salvo só neste aparelho — dá para conectar depois)
               </button>
+            )}
+            {step === totalSteps && (
+              <p className="text-[10.5px] text-slate-500 text-center -mt-2">
+                Ao começar, você concorda com os{' '}
+                <a href="/termos" target="_blank" rel="noopener" className="underline">
+                  Termos de uso
+                </a>
+                . Sem conta, nada sai deste aparelho.
+              </p>
             )}
 
             {/* Botões de Ação */}

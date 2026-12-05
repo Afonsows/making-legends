@@ -371,6 +371,8 @@ interface UserStoreState {
   rewardMission: (mission: Mission, plan: CompletionPlan, key: string) => RewardGrant | null;
   /** Grava a avaliação de despertar (refazer mantém XP, Ouro, desafios e histórico). */
   saveAssessment: (input: { answers: AssessmentAnswers; body: BodyData; result: AssessmentResult }) => void;
+  /** Registra o aceite dos termos e/ou do uso de dados de saúde (versão do texto + quando). */
+  recordConsents: (kinds: { terms?: boolean; health?: boolean }, version: string) => void;
   /** Missão do catálogo (atividade + quantidade) ou livre (`null`). */
   setQuestSpec: (missionId: string, spec: { activityId: string; amount?: number } | null) => void;
   closeRankUpModal: () => void;
@@ -1042,6 +1044,20 @@ export const useUserStore = create<UserStoreState>()(
           });
           commitLedger(ledger);
           return grant;
+        },
+
+        recordConsents: (kinds, version) => {
+          const at = stamp();
+          set((state) => ({
+            profile: touch({
+              ...state.profile,
+              consents: {
+                ...(state.profile.consents || {}),
+                ...(kinds.terms ? { terms: { version, at } } : {}),
+                ...(kinds.health ? { health: { version, at } } : {}),
+              },
+            }),
+          }));
         },
 
         saveAssessment: ({ answers, body, result }) => {
