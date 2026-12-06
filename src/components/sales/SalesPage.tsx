@@ -612,21 +612,25 @@ const SalesPage: React.FC = () => {
 
         {/* ── O problema (obstáculos) ── */}
         <section id="problema" className="problem" aria-labelledby="problem-t">
-          <div className="problem-copy">
-            <Reveal fx="wipe">
-              <h2 id="problem-t">O problema não é força de vontade.</h2>
-            </Reveal>
-            <Reveal delay={150}>
-              <p>
-                Você sabe o que precisa fazer: treinar, dormir melhor, ler, largar o celular. O que some é o motivo para continuar no dia em que a vontade acaba.
-              </p>
-            </Reveal>
+          {/* As duas colunas ficam num bloco só delas: o texto preso (sticky) para no fim
+              da lista e não passa por cima da frase final. */}
+          <div className="problem-grid">
+            <div className="problem-copy">
+              <Reveal fx="wipe">
+                <h2 id="problem-t">O problema não é força de vontade.</h2>
+              </Reveal>
+              <Reveal delay={150}>
+                <p>
+                  Você sabe o que precisa fazer: treinar, dormir melhor, ler, largar o celular. O que some é o motivo para continuar no dia em que a vontade acaba.
+                </p>
+              </Reveal>
+            </div>
+            <ol className="warns">
+              {WARNINGS.map((w, i) => (
+                <Warning key={w} text={w} i={i} />
+              ))}
+            </ol>
           </div>
-          <ol className="warns">
-            {WARNINGS.map((w, i) => (
-              <Warning key={w} text={w} i={i} />
-            ))}
-          </ol>
           <Reveal className="problem-end" fx="rise">
             <p>
               Isso não é defeito seu. <strong>É falta de um sistema.</strong>
